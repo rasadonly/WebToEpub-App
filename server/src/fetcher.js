@@ -5097,6 +5097,23 @@ async function tocMvlempyr(startUrl) {
 }
 
 
+// --- LunoxScans (lunoxscans.com): a Madara-based novel site whose chapter
+// list is custom markup (a.lunox-chapter-item, newest first). The generic
+// TOC picks up the series page itself as a bogus first chapter and keeps
+// the date inside each title, so use the site's own list: the
+// .lunox-chapter-name span is the clean title, and href="#" entries are
+// locked (premium) chapters with no URL (linksFrom already skips those).
+// Chapter text comes from the generic parser (.reading-content).
+async function tocLunox(startUrl) {
+  const html = await smartGetText(startUrl);
+  const u = new URL(startUrl);
+  const items = linksFrom(html, u.origin, "a.lunox-chapter-item", ".lunox-chapter-name")
+    .filter((i) => /\/chapter-\d+\/?$/.test(i.url));
+  const num = (x) => parseInt(x.url.match(/\/chapter-(\d+)\/?$/)?.[1] || "0", 10);
+  return dedupeByUrl(items).sort((a, b) => num(a) - num(b));
+}
+
+
 // --- Foxteller (foxteller.com): chapter text comes from POST /aux_dem with
 // the page's own d (novel id) / e (chapter id) variables + CSRF token; the
 // payload is base64 with A-F substituted by %R?& tokens.
@@ -6514,6 +6531,7 @@ const MAJOR_SITES = [
   [/(^|\.)fictionpress\.com$/, "fanfiction"],
   [/(^|\.)pandanovel\.co$/, "lightnovelworld"],
   [/(^|\.)mvlempyr\.(com|io)$/, "mvlempyr"],
+  [/(^|\.)lunoxscans\.com$/, "lunox"],
   [/(^|\.)timotxt\.com$/, "timotxt"],
   [/(^|\.)wuxia\.click$/, "wuxiaclick"],
   [/(^|\.)piaotia\.com$/, "piaotia"],
@@ -6829,6 +6847,8 @@ export async function fetchChapterLinks(tocUrl, linkSelector = "") {
         return tocTruyenNhabo(tocUrl);
       case "mvlempyr":
         return tocMvlempyr(tocUrl);
+      case "lunox":
+        return tocLunox(tocUrl);
       case "timotxt":
         return tocTimotxt(tocUrl);
       case "wuxiaclick":
