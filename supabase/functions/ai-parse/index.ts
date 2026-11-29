@@ -1,6 +1,6 @@
 // AI proxy for the WebToEpub AiClient — OpenAI-compatible chat completions.
-// Provider chain: Lovable AI Gateway -> NVIDIA (auto model discovery).
-// Used to auto-detect selectors on unknown/failed sites.
+// Provider: NVIDIA only (Lovable AI Gateway removed — the project no longer
+// uses Lovable). Used to auto-detect selectors on unknown/failed sites.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -106,7 +106,6 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const lovKey = Deno.env.get("LOVABLE_API_KEY");
     const nvKey = Deno.env.get("NVIDIA_API_KEY");
 
     const body = await req.json();
@@ -114,28 +113,12 @@ Deno.serve(async (req) => {
     if (messages.length === 0) return json({ error: "messages required" }, 400);
 
     const temperature = typeof body?.temperature === "number" ? body.temperature : 0;
-    // Optional: force a provider ("lovable" | "nvidia") for diagnostics.
+    // Optional: force a provider ("nvidia") for diagnostics.
     const provider = typeof body?.provider === "string" ? body.provider : "";
     const errors: string[] = [];
 
-    // 1) Lovable AI Gateway (primary)
-    if (lovKey && (!provider || provider === "lovable")) {
-      try {
-        const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Lovable-API-Key": lovKey },
-          body: JSON.stringify({ model: "google/gemini-3.5-flash", messages, temperature }),
-        });
-        if (res.ok) return passthrough(await res.text(), res.status, res.headers.get("Content-Type"));
-        errors.push(`lovable:${res.status}`);
-        console.warn(`[ai-parse] Lovable AI failed ${res.status}: ${(await res.text()).slice(0, 200)}`);
-      } catch (e) {
-        errors.push(`lovable:${e instanceof Error ? e.message : String(e)}`);
-      }
-    }
-
-    // 2) NVIDIA (fallback) — auto-picks a working model; skips models that are down or slow.
-    if (nvKey && (!provider || provider === "nvidia" || provider === "lovable")) {
+    // NVIDIA only — auto-picks a working model; skips models that are down or slow.
+    if (nvKey && (!provider || provider === "nvidia")) {
       const r = await tryNvidia(nvKey, messages, temperature, errors);
       if (r) return r;
 
