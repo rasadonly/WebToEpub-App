@@ -520,6 +520,21 @@ export async function searchNoBadNovelBooks(
 }
 
 /**
+ * Search mvlempyr.io's catalogue on the server (WP catalogue API, cached
+ * 6 h in memory — the first search after a cold start takes ~15 s).
+ * Needs the backend to be up; it throws when it is not.
+ */
+export async function searchMvlempyrBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/mvlempyr/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
  * Search read-novel.com's catalogue on the server
  * (POST /e/search/index.php). Needs the backend to be up; it throws
  * when it is not.

@@ -14,7 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { engineSearch, cancelSearch, engineLoadMetadata, EngineSearchResult } from '@/utils/webtoepub/bridge';
 import LibrarySuggestion from './LibrarySuggestion';
 import { normalizeBookSearch } from '@/utils/librarySearch';
-import { backendToc, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchLightNovelToBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchWuxiadreamsBooks, searchMubooksBooks, searchReadNovelBooks, searchNoBadNovelBooks } from '@/utils/backend';
+import { backendToc, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchLightNovelToBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchWuxiadreamsBooks, searchMubooksBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks } from '@/utils/backend';
 import { LiveStats } from '@/components/LiveStats';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
@@ -511,6 +511,9 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
       const nobadnovelPromise = isBackendEnabled()
         ? searchNoBadNovelBooks(query, 10).then(makeMerge('nobadnovel.com')).catch(() => {})
         : Promise.resolve();
+      const mvlempyrPromise = isBackendEnabled()
+        ? searchMvlempyrBooks(query, 10).then(makeMerge('mvlempyr.io')).catch(() => {})
+        : Promise.resolve();
       await Promise.all([
         engineSearch(
           query,
@@ -541,6 +544,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
         mubooksPromise,
         readNovelPromise,
         nobadnovelPromise,
+        mvlempyrPromise,
       ]);
       setSearchStatus('');
     } catch (err) {

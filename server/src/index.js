@@ -30,6 +30,7 @@ import {
   searchMubooks,
   searchReadNovel,
   searchNoBadNovel,
+  searchMvlempyr,
   lncrawlAuthHeader,
 } from "./fetcher.js";
 import { buildEpub, sanitizeFilename, writeChapterFile, countEpubChapters, epubTitle } from "./epub.js";
@@ -463,6 +464,22 @@ app.get("/api/nobadnovel/search", async (req, res) => {
       50
     );
     const results = await searchNoBadNovel(q, limit);
+    res.json({ results });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Search mvlempyr.io's catalogue (WP catalogue API, cached 6 h in memory).
+app.get("/api/mvlempyr/search", async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    if (!q) return res.status(400).json({ error: "q required" });
+    const limit = Math.min(
+      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
+      50
+    );
+    const results = await searchMvlempyr(q, limit);
     res.json({ results });
   } catch (e) {
     res.status(500).json({ error: e.message });
