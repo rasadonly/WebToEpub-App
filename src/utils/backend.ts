@@ -505,6 +505,21 @@ export async function searchMubooksBooks(
 }
 
 /**
+ * Search nobadnovel.com's catalogue on the server (paginated /series
+ * listing, filtered by title). Needs the backend to be up; it throws
+ * when it is not.
+ */
+export async function searchNoBadNovelBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/nobadnovel/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
  * Search read-novel.com's catalogue on the server
  * (POST /e/search/index.php). Needs the backend to be up; it throws
  * when it is not.
