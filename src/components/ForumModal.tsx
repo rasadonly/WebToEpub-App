@@ -482,7 +482,7 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
         avatar_url,
         edit_token: token,
       })
-      .select()
+      .select('id,title,body,category,author_name,avatar_url,is_pinned,comment_count,created_at,updated_at')
       .single();
     setPosting(false);
     if (error || !data) {
@@ -543,7 +543,7 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
         avatar_url,
         edit_token: token,
       })
-      .select()
+      .select('id,title,body,category,author_name,avatar_url,is_pinned,comment_count,created_at,updated_at')
       .single();
     setReqPosting(false);
     if (error || !data) {
@@ -629,7 +629,7 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
         avatar_url,
         edit_token: token,
       })
-      .select()
+      .select('id,thread_id,body,author_name,avatar_url,created_at,updated_at')
       .single();
     setPostingComment(false);
     if (error || !data) {
@@ -687,7 +687,7 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
       const { data: cData, error } = await supabase
         .from('forum_comments')
         .insert({ thread_id: activeThread.id, body, author_name: name, avatar_url, edit_token: token })
-        .select()
+        .select('id,thread_id,body,author_name,avatar_url,created_at,updated_at')
         .single();
       if (error || !cData) {
         throw new Error('Posting the thank-you note failed. Please add a comment so we can credit you.');
