@@ -14,7 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { engineSearch, cancelSearch, engineLoadMetadata, EngineSearchResult } from '@/utils/webtoepub/bridge';
 import LibrarySuggestion from './LibrarySuggestion';
 import { normalizeBookSearch } from '@/utils/librarySearch';
-import { backendToc, hostNeedsHeroku, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchLightNovelToBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchWuxiadreamsBooks, searchMubooksBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks } from '@/utils/backend';
+import { backendToc, hostNeedsHeroku, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchLightNovelToBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchWuxiadreamsBooks, searchMubooksBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks, searchAlphapolisBooks } from '@/utils/backend';
 import { LiveStats } from '@/components/LiveStats';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
@@ -514,6 +514,10 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
       const mvlempyrPromise = isBackendEnabled()
         ? searchMvlempyrBooks(query, 10).then(makeMerge('mvlempyr.io')).catch(() => {})
         : Promise.resolve();
+      // Alphapolis catalogue search runs alongside too; same guarantee.
+      const alphapolisPromise = isBackendEnabled()
+        ? searchAlphapolisBooks(query, 10).then(makeMerge('alphapolis.co.jp')).catch(() => {})
+        : Promise.resolve();
       await Promise.all([
         engineSearch(
           query,
@@ -545,6 +549,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
         readNovelPromise,
         nobadnovelPromise,
         mvlempyrPromise,
+        alphapolisPromise,
       ]);
       setSearchStatus('');
     } catch (err) {

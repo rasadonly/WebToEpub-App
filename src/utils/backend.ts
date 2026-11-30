@@ -554,6 +554,20 @@ export async function searchMubooksBooks(
 }
 
 /**
+ * Search alphapolis.co.jp on the server (GET /search?query=...).
+ * Needs the backend to be up; it throws when it is not.
+ */
+export async function searchAlphapolisBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/alphapolis/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
  * Search nobadnovel.com's catalogue on the server (paginated /series
  * listing, filtered by title). Needs the backend to be up; it throws
  * when it is not.

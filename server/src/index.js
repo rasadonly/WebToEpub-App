@@ -31,6 +31,7 @@ import {
   searchReadNovel,
   searchNoBadNovel,
   searchMvlempyr,
+  searchAlphapolis,
   lncrawlAuthHeader,
 } from "./fetcher.js";
 import { buildEpub, sanitizeFilename, writeChapterFile, countEpubChapters, epubTitle } from "./epub.js";
@@ -573,7 +574,22 @@ app.get("/api/readnovel/search", async (req, res) => {
   }
 });
 
-
+// Search alphapolis.co.jp (GET /search?query=...; results normalized to
+// the /novel/<novelId> work page).
+app.get("/api/alphapolis/search", async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    if (!q) return res.status(400).json({ error: "q required" });
+    const limit = Math.min(
+      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
+      50
+    );
+    const results = await searchAlphapolis(q, limit);
+    res.json({ results });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
 
 // ── CORS proxy ────────────────────────────────────────────────────────────────
 // The browser can't fetch most novel sites directly due to CORS restrictions.
