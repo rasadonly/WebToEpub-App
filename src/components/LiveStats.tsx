@@ -1,19 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Activity, Users } from 'lucide-react';
-import { fetchCombinedStats, isBackendEnabled } from '@/utils/backend';
+import { fetchCombinedStats, getVisitorId, isBackendEnabled } from '@/utils/backend';
 
 interface Stats {
   activeJobs: number;
   activeUsers: number;
-}
-
-function visitorId(): string {
-  let id = localStorage.getItem('visitorId');
-  if (!id) {
-    id = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    localStorage.setItem('visitorId', id);
-  }
-  return id;
 }
 
 /** Small live counter of server activity, pinned in the top-right corner. */
@@ -33,7 +24,7 @@ export function LiveStats() {
         // users are unioned by visitor id so one person polling both
         // backends is counted once. Null when no backend answers, so the
         // pill hides instead of showing stale numbers.
-        const combined = await fetchCombinedStats(visitorId(), window.location.origin);
+        const combined = await fetchCombinedStats(getVisitorId(), window.location.origin);
         if (!combined) throw new Error('stats failed');
         if (!cancelled) {
           // In development/preview, we show combined global stats (matching production).

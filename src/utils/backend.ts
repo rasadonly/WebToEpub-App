@@ -323,7 +323,7 @@ export function setBackendEnabled(enabled: boolean) {
 
 export interface BackendJob {
   id: string;
-  status: 'queued' | 'running' | 'done' | 'error' | 'cancelled';
+  status: 'queued' | 'running' | 'done' | 'done_with_errors' | 'error' | 'cancelled';
   phase: string;
   total: number;
   completed: number;
@@ -333,10 +333,22 @@ export interface BackendJob {
   size: number;
   filename: string;
   ready: boolean;
+  /** Source table-of-contents URL (the job's link). */
+  tocUrl?: string;
+  /** Submitter's per-browser visitor id (random token, not personal data). */
+  uid?: string;
+  createdAt?: number;
+  updatedAt?: number;
   libraryUrl?: string;
   libraryPageUrl?: string;
   libraryStatus?: 'uploading' | 'saved' | 'failed';
   libraryError?: string;
+}
+
+/** One job as listed by a backend, tagged with which backend holds it. */
+export interface AdminJob extends BackendJob {
+  backend: string;
+  backendName: string;
 }
 
 
@@ -724,15 +736,61 @@ export async function backendStartJob(payload: {
   selector?: string;
 }): Promise<BackendJob> {
   // Send the job to whichever server is least busy right now, then pin it
-  // there — jobs live in that server's memory.
+  // there — jobs live in that server's memory. Include this browser's
+  // visitor id so the Admin Panel can show who submitted the job.
   const base = await pickLeastLoadedBackend();
   const job = await api<BackendJob>('/api/jobs', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, uid: getVisitorId() }),
   }, 60_000, base);
   saveActiveJobId(job.id, base);
   return job;
+}
+
+/**
+ * This browser's per-visitor id: a random token kept in localStorage, the
+ * same one LiveStats reports to /api/stats. Not personal data — it only
+ * lets the Admin Panel group jobs by the browser that submitted them.
+ */
+export function getVisitorId(): string {
+  try {
+    let id = localStorage.getItem('visitorId');
+    if (!id) {
+      id = `v-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      localStorage.setItem('visitorId', id);
+    }
+    return id;
+  } catch {
+    return 'unknown';
+  }
+}
+
+/**
+ * Lists every job held by every backend (newest first per backend), each
+ * tagged with the backend that holds it. A backend that does not answer
+ * is skipped, not fatal — the rest still list.
+ */
+export async function fetchAllJobs(): Promise<AdminJob[]> {
+  const results = await Promise.all(
+    BACKEND_URLS.map(async (base) => {
+      try {
+        const { jobs } = await api<{ count: number; jobs: BackendJob[] }>(
+          '/api/jobs', undefined, 20_000, base,
+        );
+        return (jobs || []).map((j) => ({
+          ...j,
+          backend: base,
+          backendName: backendName(base),
+        }));
+      } catch {
+        return [];
+      }
+    }),
+  );
+  return results
+    .flat()
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 }
 
 export async function backendJobStatus(id: string): Promise<BackendJob> {

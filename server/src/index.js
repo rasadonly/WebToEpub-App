@@ -754,6 +754,7 @@ app.post("/api/jobs", async (req, res) => {
     metadata = {},
     options = {},
     selector = "",
+    uid = "",
   } = req.body || {};
 
   if (!tocUrl && !Array.isArray(providedChapters)) {
@@ -775,6 +776,10 @@ app.post("/api/jobs", async (req, res) => {
     file: null,
     createdAt: Date.now(),
     updatedAt: Date.now(),
+    // Source link + the submitter's per-browser visitor id (random token,
+    // not personal data) so the Admin Panel can show who submitted a job.
+    tocUrl: String(tocUrl || ""),
+    uid: String(uid || "").slice(0, 64),
   };
   const spec = { tocUrl, providedChapters, metadata, options, selector };
   jobs.set(id, job);
@@ -1378,6 +1383,17 @@ async function restoreRemoteJobs() {
     }
   }
 }
+
+// Job list for the Admin Panel: every job this backend holds, newest
+// first, capped at 200. Each entry carries the source link (tocUrl) and
+// the submitter's visitor id (uid) so the panel can show who submitted
+// it, where it came from and how it ended.
+app.get("/api/jobs", (_req, res) => {
+  const all = [...jobs.values()]
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    .slice(0, 200);
+  res.json({ count: all.length, jobs: all.map(publicJob) });
+});
 
 app.get("/api/jobs/:id", (req, res) => {
   const job = jobs.get(req.params.id);
