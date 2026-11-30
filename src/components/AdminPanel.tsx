@@ -286,12 +286,12 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
         </DialogTrigger>
       )}
 
-      <DialogContent className="max-w-4xl w-[calc(100vw-1rem)] max-h-[90dvh] sm:max-h-[85vh] overflow-y-auto p-3 sm:p-6">
+      <DialogContent className="max-w-4xl w-[calc(100vw-1rem)] max-h-[90dvh] sm:max-h-[85vh] overflow-y-auto overflow-x-hidden p-3 sm:p-6">
         <DialogHeader>
           <DialogTitle>Admin Panel</DialogTitle>
         </DialogHeader>
         
-        <div className="space-y-6">
+        <div className="min-w-0 w-full space-y-6">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
@@ -413,7 +413,7 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
                         <span className="flex items-center gap-1.5 min-w-0">
                           <span className={`h-2 w-2 shrink-0 rounded-full ${b.up ? 'bg-green-500' : 'bg-red-500'}`} />
                           <span className="font-medium">{b.name}</span>
-                          <span className="text-muted-foreground truncate">{b.url.replace(/^https?:\/\//, '')}</span>
+                          <span className="text-muted-foreground truncate min-w-0">{b.url.replace(/^https?:\/\//, '')}</span>
                         </span>
                         <span className="flex items-center gap-2 pl-3.5 sm:pl-0">
                           <span className="text-muted-foreground">
