@@ -1,4 +1,5 @@
 import ConversionForm from '@/components/ConversionForm';
+import AdBanner from '@/components/AdBanner';
 import ProgressLog from '@/components/ProgressLog';
 import ChapterManager from '@/components/ChapterManager';
 import { useEpubConverter } from '@/hooks/useEpubConverter';
@@ -125,6 +126,9 @@ const Index = () => {
             onDownload={downloadServerJob}
           />
         </div>
+
+        {/* Single inline banner ad, below the converter */}
+        <AdBanner />
 
         {/* Reset Button */}
         {(progress.status === 'complete' || progress.status === 'error') && (
