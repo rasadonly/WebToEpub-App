@@ -14,7 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { engineSearch, cancelSearch, engineLoadMetadata, EngineSearchResult } from '@/utils/webtoepub/bridge';
 import LibrarySuggestion from './LibrarySuggestion';
 import { normalizeBookSearch } from '@/utils/librarySearch';
-import { backendToc, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchLightNovelToBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchWuxiadreamsBooks, searchMubooksBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks } from '@/utils/backend';
+import { backendToc, hostNeedsHeroku, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchLightNovelToBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchWuxiadreamsBooks, searchMubooksBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks } from '@/utils/backend';
 import { LiveStats } from '@/components/LiveStats';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
@@ -949,6 +949,16 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                 </div>
               )}
             </div>
+
+            {/* This site is having trouble — it runs on Heroku, not the other servers. */}
+            {hasUrl && hostNeedsHeroku(trimmed) && (
+              <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-left">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                <p className="text-xs leading-relaxed text-foreground/80">
+                  This site is having trouble right now, so your download will run on our Heroku server instead of the other servers. It may be slow or fail — if it does, please try again later.
+                </p>
+              </div>
+            )}
 
             {/* How to use */}
             {!isSearching && searchResults.length === 0 && !isConverting && (

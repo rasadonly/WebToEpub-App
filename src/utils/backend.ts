@@ -40,6 +40,37 @@ export const BACKEND_SUPPORTED_HOSTS: readonly string[] = [
   'zenithtls.com',
 ];
 
+/**
+ * Sites that are having trouble right now (verified live 2026-11-30).
+ * Downloads from these hosts are routed to the Heroku server instead of
+ * the load-balanced pool — Heroku is the default, most-tested backend.
+ * Evidence: ~/workspace/failing-sites-investigation-2026-11-30.md
+ * - webnovel.com, fanfiction.net: hard Cloudflare-blocked on all three
+ *   backends (even the chapter list fails). Heroku is no better, but it
+ *   is the default and the one place a future fix would land first.
+ * - shanghaifantasy.com, czbooks.net, mydramanovel.com, mochistar.org:
+ *   rate-limited under the 16-way chapter burst; a gentle 2-at-a-time
+ *   throttle is pending deploy. Until then they are flaky on every
+ *   backend and Heroku is the steadiest of the three.
+ * Remove a host here once it converts reliably again.
+ */
+export const HEROKU_ONLY_HOSTS: readonly string[] = [
+  'webnovel.com',
+  'fanfiction.net',
+  'shanghaifantasy.com',
+  'czbooks.net',
+  'mydramanovel.com',
+  'mochistar.org',
+];
+
+/** True when a novel URL belongs to a site routed to Heroku only. */
+export function hostNeedsHeroku(url: string | undefined): boolean {
+  if (!url) return false;
+  let host = '';
+  try { host = new URL(url).hostname.toLowerCase(); } catch { return false; }
+  return HEROKU_ONLY_HOSTS.some(h => host === h || host.endsWith(`.${h}`));
+}
+
 /** Domains reported live by the backend's /api/sites (185 entries). */
 const SITES_CACHE_KEY = 'backend_sites_v1';
 let dynamicHosts: Set<string> | null = null;
@@ -742,12 +773,25 @@ export async function backendStartJob(payload: {
   // Send the job to whichever server is least busy right now, then pin it
   // there — jobs live in that server's memory. Include this browser's
   // visitor id so the Admin Panel can show who submitted the job.
-  const base = await pickLeastLoadedBackend();
-  const job = await api<BackendJob>('/api/jobs', {
+  // Sites in HEROKU_ONLY_HOSTS always go to Heroku instead of the pool
+  // (they are having trouble on the other servers). If Heroku doesn't
+  // answer, fall back to the least-loaded backend rather than failing.
+  const pinned = getPinnedBackendUrl();
+  const needsHeroku = !pinned && hostNeedsHeroku(payload.tocUrl);
+  let base = pinned ?? (needsHeroku ? HEROKU_BACKEND_URL : await pickLeastLoadedBackend());
+  const post = (b: string) => api<BackendJob>('/api/jobs', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...payload, uid: getVisitorId() }),
-  }, 60_000, base);
+  }, 60_000, b);
+  let job: BackendJob;
+  try {
+    job = await post(base);
+  } catch (e) {
+    if (!needsHeroku) throw e;
+    base = await pickLeastLoadedBackend();
+    job = await post(base);
+  }
   saveActiveJobId(job.id, base);
   return job;
 }

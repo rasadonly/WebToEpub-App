@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { ExternalLink, Globe, Loader2, RefreshCw } from 'lucide-react';
 import { engineListSupportedHosts } from '@/utils/webtoepub/bridge';
+import { HEROKU_ONLY_HOSTS } from '@/utils/backend';
 import {
   SiteHealth,
   SiteStatus,
@@ -150,6 +151,19 @@ export function SupportedSites({ open, onOpenChange, hideTrigger }: { open?: boo
             Supported Novel Websites{hosts.length ? ` (${hosts.length} sites)` : ''}
           </DialogTitle>
         </DialogHeader>
+
+        {/* Sites having trouble — these run on the Heroku server, not the other servers. */}
+        <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg">
+          <h3 className="font-medium mb-1">Sites having trouble right now</h3>
+          <p className="text-sm text-muted-foreground mb-2">
+            These sites are blocking or rate-limiting our servers. For them, please use the Heroku server instead of Northflank or Render — the app sends these downloads to Heroku automatically.
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {HEROKU_ONLY_HOSTS.map(host => (
+              <Badge key={host} variant="secondary" className="text-xs">{host}</Badge>
+            ))}
+          </div>
+        </div>
 
         {hosts.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">

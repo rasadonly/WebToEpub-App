@@ -1077,7 +1077,14 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   // rate-limits after a burst of ~8 requests — at 16 concurrent fetches
   // half the chapters came back empty and the anti-bot rule killed the job.
   // 2-at-a-time stays under the burst limit.
-  const gentle = /snowytranslations\.com|noveli\.to/i.test(list[0]?.url || "");
+  // 2026-11-30: same burst-rate-limit pattern verified live on four more
+  // sites — shanghaifantasy.com (died at 35-36%), czbooks.net (4-6%),
+  // mydramanovel.com (55-61%), mochistar.org (63-98%) — while sequential
+  // chapter fetches from the same backends return real content. So they
+  // get the gentle pool too. webnovel.com and fanfiction.net are NOT here:
+  // both are hard Cloudflare-blocked on all routes on all three backends,
+  // and no pacing fixes a hard block.
+  const gentle = /snowytranslations\.com|noveli\.to|shanghaifantasy\.com|czbooks\.net|mydramanovel\.com|mochistar\.org/i.test(list[0]?.url || "");
   const poolSize = gentle ? 2 : CONCURRENCY;
 
   const results = await mapPool(list, poolSize, async (c, i) => {
