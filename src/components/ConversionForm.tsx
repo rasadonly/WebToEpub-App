@@ -955,12 +955,12 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
               )}
             </div>
 
-            {/* This site is having trouble — it runs on Heroku, not the other servers. */}
+            {/* This site is having trouble — it runs on Heroku. */}
             {hasUrl && hostNeedsHeroku(trimmed) && (
               <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-left">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
                 <p className="text-xs leading-relaxed text-foreground/80">
-                  This site is having trouble right now, so your download will run on our Heroku server instead of the other servers. It may be slow or fail — if it does, please try again later.
+                  This site is having trouble right now, so your download will run on our Heroku server. It may be slow or fail — if it does, please try again later.
                 </p>
               </div>
             )}

@@ -15,8 +15,13 @@ export const NORTHFLANK_BACKEND_URL = 'https://http--webtoepub--x8x9vf48w98g.cod
 export const RENDER_BACKEND_URL = 'https://webtoepub-server.onrender.com';
 export const DEFAULT_BACKEND_URL = HEROKU_BACKEND_URL;
 
-/** Every known backend, tried in order when the active one is unreachable. */
-export const BACKEND_URLS: readonly string[] = [HEROKU_BACKEND_URL, NORTHFLANK_BACKEND_URL, RENDER_BACKEND_URL];
+/**
+ * Backends in use. Heroku only for now (user, 2026-12-01) — Northflank and
+ * Render are disabled, no load balancing. To re-enable, add their URLs
+ * back here. NORTHFLANK_BACKEND_URL / RENDER_BACKEND_URL below stay
+ * defined so re-enabling is a one-line change.
+ */
+export const BACKEND_URLS: readonly string[] = [HEROKU_BACKEND_URL];
 
 /**
  * Hostnames that have a dedicated server-side parser in fetcher.js.
@@ -154,7 +159,9 @@ export function getBackendUrl(): string {
   const stored = localStorage.getItem(URL_KEY);
   if (stored) {
     const cleaned = stored.trim().replace(/\/$/, '');
-    if (cleaned.includes('hf.space') || cleaned.includes('huggingface.co')) {
+    // Drop pins to backends that are no longer in use (e.g. a stale
+    // Northflank/Render pin) so traffic can't leak to a disabled backend.
+    if (cleaned.includes('hf.space') || cleaned.includes('huggingface.co') || !BACKEND_URLS.includes(cleaned)) {
       localStorage.removeItem(URL_KEY);
     } else {
       return cleaned;
@@ -195,7 +202,7 @@ export async function pickLeastLoadedBackend(): Promise<string> {
   const stored = localStorage.getItem(URL_KEY);
   if (stored) {
     const cleaned = stored.trim().replace(/\/$/, '');
-    if (cleaned.includes('hf.space') || cleaned.includes('huggingface.co')) {
+    if (cleaned.includes('hf.space') || cleaned.includes('huggingface.co') || !BACKEND_URLS.includes(cleaned)) {
       localStorage.removeItem(URL_KEY);
     } else {
       return cleaned;
@@ -233,7 +240,7 @@ export function getPinnedBackendUrl(): string | null {
   const stored = localStorage.getItem(URL_KEY);
   if (!stored) return null;
   const cleaned = stored.trim().replace(/\/$/, '');
-  if (cleaned.includes('hf.space') || cleaned.includes('huggingface.co')) {
+  if (cleaned.includes('hf.space') || cleaned.includes('huggingface.co') || !BACKEND_URLS.includes(cleaned)) {
     localStorage.removeItem(URL_KEY);
     return null;
   }

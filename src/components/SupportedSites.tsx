@@ -156,7 +156,7 @@ export function SupportedSites({ open, onOpenChange, hideTrigger }: { open?: boo
         <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg">
           <h3 className="font-medium mb-1">Sites having trouble right now</h3>
           <p className="text-sm text-muted-foreground mb-2">
-            These sites are blocking or rate-limiting our servers. For them, please use the Heroku server instead of Northflank or Render — the app sends these downloads to Heroku automatically.
+            These sites are blocking or rate-limiting our servers. The app sends these downloads to Heroku automatically.
           </p>
           <div className="flex flex-wrap gap-1.5">
             {HEROKU_ONLY_HOSTS.map(host => (

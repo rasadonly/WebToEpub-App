@@ -16,8 +16,6 @@ import {
   backendHealthy,
   DEFAULT_BACKEND_URL,
   HEROKU_BACKEND_URL,
-  NORTHFLANK_BACKEND_URL,
-  RENDER_BACKEND_URL,
   getPinnedBackendUrl,
   clearBackendUrl,
   backendStatuses,
@@ -326,10 +324,10 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
                       setPinnedUrl(null);
                       setServerUrl(getBackendUrl());
                       refreshBackends();
-                      toast({ title: 'Load balancing on — jobs spread across all backends' });
+                      toast({ title: 'Heroku only — all jobs go to Heroku' });
                     }}
                   >
-                    Auto (all)
+                    Auto
                   </Button>
                   <Button
                     type="button"
@@ -339,27 +337,11 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
                   >
                     Heroku
                   </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={pinnedUrl === NORTHFLANK_BACKEND_URL ? 'default' : 'outline'}
-                    onClick={() => setServerUrl(NORTHFLANK_BACKEND_URL)}
-                  >
-                    Northflank
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={pinnedUrl === RENDER_BACKEND_URL ? 'default' : 'outline'}
-                    onClick={() => setServerUrl(RENDER_BACKEND_URL)}
-                  >
-                    Render
-                  </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {pinnedUrl === null
-                    ? 'No pin — new jobs go to the least-loaded backend.'
-                    : 'Pinned to one backend — jobs will not spread until Auto is picked.'}
+                    ? 'No pin — all jobs go to Heroku (the only backend).'
+                    : 'Pinned to Heroku.'}
                 </p>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Input
