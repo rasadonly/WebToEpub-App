@@ -1517,6 +1517,21 @@ function readnovelEuPageProps(html) {
   return data?.props?.pageProps || null;
 }
 
+/**
+ * The chapter number the title itself states ("Chapter 27 ...", "CH 29").
+ * The site's toc item `number` is NOT the reading order — it is the order
+ * the chapters were imported, so a novel can arrive rotated (e.g. "The Cop
+ * with Supernatural Power" lists number=1 as "Chapter 27" and number=22
+ * as "Chapter 1"). The chapter page confirms it: URL ...-22 serves
+ * "Chapter 1", URL ...-1 serves "Chapter 27". So the TOC must be ordered
+ * by the title's number, while the URL keeps using the item's number
+ * (that is how the site addresses the chapter).
+ */
+function readnovelEuTitleNumber(title) {
+  const m = String(title || "").match(/^\s*(?:chapter|ch)\.?\s*(\d+)/i);
+  return m ? parseInt(m[1], 10) : null;
+}
+
 async function tocReadNovelEu(tocUrl) {
   const slug = readnovelEuNovelSlug(tocUrl);
   if (!slug)
@@ -1541,10 +1556,15 @@ async function tocReadNovelEu(tocUrl) {
     for (const item of props?.toc?.items || []) {
       const n = item?.number;
       if (typeof n !== "number" || byNumber.has(n)) continue;
+      const title = item.title || `Chapter ${n}`;
+      // Sort by the number the title states (the true reading order);
+      // fall back to the item's number when the title carries none.
+      const sortNum = readnovelEuTitleNumber(title) ?? n;
       byNumber.set(n, {
         url: `${READNOVELEU_ORIGIN}/chapter/${encodeURIComponent(slug)}-${n}`,
-        title: item.title || `Chapter ${n}`,
+        title,
         _num: n,
+        _sort: sortNum,
       });
     }
   };
@@ -1564,7 +1584,9 @@ async function tocReadNovelEu(tocUrl) {
       collect(readnovelEuPageProps(html));
     }
   }
-  const out = [...byNumber.values()].sort((a, b) => a._num - b._num);
+  const out = [...byNumber.values()].sort(
+    (a, b) => a._sort - b._sort || a._num - b._num
+  );
   if (!out.length)
     throw new Error("ReadNovelEU: no chapters found for this novel");
   return out;
