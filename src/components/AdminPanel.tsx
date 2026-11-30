@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Settings, Server, RefreshCw, Search, AlertTriangle } from 'lucide-react';
+import { Settings, Server, RefreshCw, Search, AlertTriangle, X, Download, RotateCcw, Trash2, Activity, Power } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import {
@@ -24,6 +24,15 @@ import {
   BackendStatus,
   fetchAllJobs,
   AdminJob,
+  cancelAdminJob,
+  downloadAdminJob,
+  retryAdminJob,
+  fetchLibrarySummary,
+  LibraryEntry,
+  deleteLibraryFile,
+  fetchSiteHealth,
+  SiteHealth,
+  restartBackend,
 } from '@/utils/backend';
 
 /** Short display form of a visitor id (random per-browser token). */
@@ -71,6 +80,13 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
   const [jobsLoading, setJobsLoading] = useState(false);
   const [jobsError, setJobsError] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [library, setLibrary] = useState<{ totalBooks: number; totalBytes: number; recent: LibraryEntry[] } | null>(null);
+  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [librarySearch, setLibrarySearch] = useState('');
+  const [siteHealth, setSiteHealth] = useState<SiteHealth[] | null>(null);
+  const [siteHealthLoading, setSiteHealthLoading] = useState(false);
+  const [busyJobId, setBusyJobId] = useState<string | null>(null);
+  const [restartingBackend, setRestartingBackend] = useState<string | null>(null);
   const { toast } = useToast();
 
   const refreshBackends = async () => {
@@ -90,11 +106,85 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
     }
   };
 
+  const refreshLibrary = async () => {
+    setLibraryLoading(true);
+    try {
+      setLibrary(await fetchLibrarySummary());
+    } catch {
+      toast({ title: 'Could not load the library', variant: 'destructive' });
+    } finally {
+      setLibraryLoading(false);
+    }
+  };
+
+  const runSiteHealthCheck = async () => {
+    setSiteHealthLoading(true);
+    try {
+      setSiteHealth(await fetchSiteHealth());
+    } catch {
+      toast({ title: 'Site health check failed', variant: 'destructive' });
+    } finally {
+      setSiteHealthLoading(false);
+    }
+  };
+
+  const handleCancelJob = async (job: AdminJob) => {
+    setBusyJobId(job.id);
+    try {
+      await cancelAdminJob(job);
+      toast({ title: `Cancelled "${job.title}"` });
+      await refreshJobs();
+    } catch {
+      toast({ title: 'Could not cancel the job', variant: 'destructive' });
+    } finally {
+      setBusyJobId(null);
+    }
+  };
+
+  const handleRetryJob = async (job: AdminJob) => {
+    setBusyJobId(job.id);
+    try {
+      await retryAdminJob(job);
+      toast({ title: `Retrying "${job.title}"` });
+      await refreshJobs();
+    } catch {
+      toast({ title: 'Could not retry the job', variant: 'destructive' });
+    } finally {
+      setBusyJobId(null);
+    }
+  };
+
+  const handleDeleteLibraryFile = async (entry: LibraryEntry) => {
+    if (!window.confirm(`Delete "${entry.title}" from the library? This cannot be undone.`)) return;
+    try {
+      await deleteLibraryFile(entry.path);
+      toast({ title: `Deleted "${entry.title}"` });
+      await refreshLibrary();
+    } catch {
+      toast({ title: 'Could not delete that file', variant: 'destructive' });
+    }
+  };
+
+  const handleRestartBackend = async (url: string, name: string) => {
+    if (!window.confirm(`Restart the ${name} backend? It will be unavailable for a minute while it comes back up.`)) return;
+    setRestartingBackend(url);
+    try {
+      await restartBackend(url);
+      toast({ title: `${name} is restarting — give it a minute to come back` });
+    } catch {
+      toast({ title: 'Restart request failed', variant: 'destructive' });
+    } finally {
+      setRestartingBackend(null);
+      refreshBackends();
+    }
+  };
+
   // Load jobs when the panel opens after login, then keep them fresh
   // while it stays open (active jobs move fast).
   useEffect(() => {
     if (!isAuthenticated || !open) return;
     refreshJobs();
+    refreshLibrary();
     const timer = window.setInterval(refreshJobs, 15_000);
     return () => window.clearInterval(timer);
   }, [isAuthenticated, open]);
@@ -325,8 +415,22 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
                           <span className="font-medium">{b.name}</span>
                           <span className="text-muted-foreground truncate">{b.url.replace(/^https?:\/\//, '')}</span>
                         </span>
-                        <span className="pl-3.5 text-muted-foreground sm:pl-0">
-                          {b.up ? `${b.runningJobs} running · ${b.queuedJobs} queued` : 'unreachable'}
+                        <span className="flex items-center gap-2 pl-3.5 sm:pl-0">
+                          <span className="text-muted-foreground">
+                            {b.up ? `${b.runningJobs} running · ${b.queuedJobs} queued` : 'unreachable'}
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-6 px-1.5 text-xs"
+                            disabled={restartingBackend === b.url}
+                            onClick={() => handleRestartBackend(b.url, b.name)}
+                            title={`Restart ${b.name}`}
+                          >
+                            <Power className="h-3 w-3" />
+                            <span className="ml-1">Restart</span>
+                          </Button>
                         </span>
                       </div>
                     ))
@@ -375,11 +479,22 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
                       {j.tocUrl}
                     </a>
                   )}
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span title={j.uid || ''}>User: <span className="font-mono">{shortUid(j.uid)}</span></span>
                     <span>Server: <span className="font-medium text-foreground">{j.backendName}</span></span>
                     <span>{j.phase}</span>
                     <span>{timeAgo(j.updatedAt)}</span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-6 px-1.5 text-xs text-red-600 hover:text-red-700 dark:text-red-400"
+                      disabled={busyJobId === j.id}
+                      onClick={() => handleCancelJob(j)}
+                    >
+                      <X className="h-3 w-3" />
+                      <span className="ml-1">Cancel</span>
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -424,7 +539,7 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
                       {j.tocUrl}
                     </a>
                   )}
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span title={j.uid || ''}>User: <span className="font-mono">{shortUid(j.uid)}</span></span>
                     <span>Server: <span className="font-medium text-foreground">{j.backendName}</span></span>
                     <span>
@@ -433,6 +548,31 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
                       </span>
                     </span>
                     <span>{timeAgo(j.updatedAt)}</span>
+                    {(j.status === 'done' || j.status === 'done_with_errors') && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 px-1.5 text-xs"
+                        onClick={() => downloadAdminJob(j)}
+                      >
+                        <Download className="h-3 w-3" />
+                        <span className="ml-1">Download EPUB</span>
+                      </Button>
+                    )}
+                    {(j.status === 'error' || j.status === 'cancelled' || j.status === 'done_with_errors') && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 px-1.5 text-xs"
+                        disabled={busyJobId === j.id}
+                        onClick={() => handleRetryJob(j)}
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        <span className="ml-1">Retry</span>
+                      </Button>
+                    )}
                   </div>
                   {j.error && (
                     <p className="text-xs text-red-600 dark:text-red-400 break-words">{j.error}</p>
@@ -468,6 +608,104 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
               </CardContent>
             </Card>
           )}
+
+          {/* ---- Library: totals + newest EPUBs, delete a bad one ---- */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center justify-between">
+                <span>Library</span>
+                <Button type="button" size="sm" variant="ghost" onClick={refreshLibrary} disabled={libraryLoading}>
+                  <RefreshCw className={`h-3.5 w-3.5 ${libraryLoading ? 'animate-spin' : ''}`} />
+                  <span className="ml-1">Refresh</span>
+                </Button>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {library ? (
+                <p className="text-sm">
+                  <span className="font-medium">{library.totalBooks.toLocaleString()}</span> EPUBs ·{' '}
+                  <span className="font-medium">{(library.totalBytes / 1e9).toFixed(1)} GB</span> total
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">{libraryLoading ? 'Loading library…' : 'Library not loaded yet.'}</p>
+              )}
+              <div className="relative">
+                <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={librarySearch}
+                  onChange={(e) => setLibrarySearch(e.target.value)}
+                  placeholder="Search recent EPUBs by title…"
+                  className="pl-8"
+                />
+              </div>
+              {(() => {
+                const lq = librarySearch.trim().toLowerCase();
+                const shown = (library?.recent || []).filter((e) =>
+                  !lq || e.title.toLowerCase().includes(lq) || e.path.toLowerCase().includes(lq),
+                );
+                if (shown.length === 0) {
+                  return <p className="text-xs text-muted-foreground">{lq ? 'No recent EPUB matches that search.' : 'No recent EPUBs to show.'}</p>;
+                }
+                return shown.map((e) => (
+                  <div key={e.path} className="flex flex-col gap-1 rounded-lg border border-border px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium break-words">{e.title}</p>
+                      <p className="text-xs text-muted-foreground truncate">{e.path} · {(e.size / 1e6).toFixed(1)} MB</p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-fit shrink-0 px-2 text-xs text-red-600 hover:text-red-700 dark:text-red-400"
+                      onClick={() => handleDeleteLibraryFile(e)}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span className="ml-1">Delete</span>
+                    </Button>
+                  </div>
+                ));
+              })()}
+            </CardContent>
+          </Card>
+
+          {/* ---- Site health: probe the top sites live ---- */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center justify-between">
+                <span className="flex items-center gap-2">
+                  <Activity className="h-4 w-4" />
+                  Site health
+                </span>
+                <Button type="button" size="sm" variant="outline" onClick={runSiteHealthCheck} disabled={siteHealthLoading}>
+                  {siteHealthLoading ? 'Checking…' : 'Check now'}
+                </Button>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {!siteHealth && (
+                <p className="text-xs text-muted-foreground">
+                  Probes the 15 most-used novel sites from a backend and shows which answer and which are blocked.
+                </p>
+              )}
+              {siteHealth && siteHealth.map((s) => (
+                <div key={s.domain} className="flex flex-col gap-0.5 rounded-lg border border-border px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${s.ok ? 'bg-green-500' : 'bg-red-500'}`} />
+                    <span className="font-medium break-words">{s.domain}</span>
+                  </span>
+                  <span className="shrink-0 pl-3.5 text-xs text-muted-foreground sm:pl-0">
+                    {s.ok
+                      ? `reachable · ${s.ms}ms`
+                      : s.blocked
+                        ? 'blocked (anti-bot)'
+                        : s.error
+                          ? `unreachable · ${s.error}`
+                          : `HTTP ${s.status || '—'}`}
+                  </span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         </div>
       </DialogContent>
     </Dialog>

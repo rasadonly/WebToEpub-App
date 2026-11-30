@@ -337,6 +337,10 @@ export interface BackendJob {
   tocUrl?: string;
   /** Submitter's per-browser visitor id (random token, not personal data). */
   uid?: string;
+  /** Chapter range the job was submitted with, so it can be retried exactly. */
+  chapterRange?: { useAll?: boolean; start?: number; end?: number } | null;
+  /** Custom content selector the job was submitted with. */
+  selector?: string;
   createdAt?: number;
   updatedAt?: number;
   libraryUrl?: string;
@@ -791,6 +795,98 @@ export async function fetchAllJobs(): Promise<AdminJob[]> {
   return results
     .flat()
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+
+/** Cancel a job on the backend that holds it (Admin Panel). */
+export async function cancelAdminJob(job: AdminJob): Promise<void> {
+  await api(`/api/jobs/${job.id}/cancel`, { method: 'POST' }, 15_000, job.backend);
+}
+
+/** Download a finished job's EPUB from the backend that holds it. */
+export function downloadAdminJob(job: AdminJob): void {
+  const a = document.createElement('a');
+  a.href = `${job.backend.replace(/\/$/, '')}/api/jobs/${job.id}/download`;
+  a.download = job.filename.endsWith('.epub') ? job.filename : `${job.filename}.epub`;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => a.remove(), 500);
+}
+
+/**
+ * Retry a failed job: re-submit it with the exact same source link, title,
+ * chapter range and selector. The new job goes to the least-loaded backend.
+ */
+export async function retryAdminJob(job: AdminJob): Promise<BackendJob> {
+  return backendStartJob({
+    tocUrl: job.tocUrl,
+    metadata: { title: job.title },
+    options: job.chapterRange ? { chapterRange: job.chapterRange } : undefined,
+    selector: job.selector || undefined,
+  });
+}
+
+/** One library file as the Admin Panel shows it. */
+export interface LibraryEntry {
+  path: string;
+  size: number;
+  title: string;
+}
+
+/** Library totals + the most recent EPUBs, for the Admin Panel. */
+export async function fetchLibrarySummary(): Promise<{
+  totalBooks: number;
+  totalBytes: number;
+  recent: LibraryEntry[];
+}> {
+  const { f } = await api<{ at: number; repo: string; f: [string, number][] }>(
+    '/api/library', undefined, 30_000, HEROKU_BACKEND_URL,
+  );
+  const epubs = (f || []).filter(([p]) => /\.epub$/i.test(p));
+  const totalBytes = epubs.reduce((sum, [, size]) => sum + (size || 0), 0);
+  const recent = [...epubs]
+    .sort((a, b) => (b[0] > a[0] ? 1 : -1))
+    .slice(0, 20)
+    .map(([path, size]) => ({
+      path,
+      size,
+      title: path.split('/').pop()?.replace(/\.epub$/i, '').replace(/[-_]/g, ' ') || path,
+    }));
+  return { totalBooks: epubs.length, totalBytes, recent };
+}
+
+/** Delete one EPUB from the shared library (Admin Panel). */
+export async function deleteLibraryFile(path: string): Promise<void> {
+  await api('/api/library/delete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path }),
+  }, 30_000, HEROKU_BACKEND_URL);
+}
+
+/** One site's live reachability as probed by a backend. */
+export interface SiteHealth {
+  domain: string;
+  ok: boolean;
+  status: number;
+  blocked: boolean;
+  ms: number;
+  error?: string;
+}
+
+/** Probe the top novel sites from the least-loaded backend. */
+export async function fetchSiteHealth(): Promise<SiteHealth[]> {
+  const base = await pickLeastLoadedBackend();
+  const { sites } = await api<{ at: number; sites: SiteHealth[] }>(
+    '/api/sites/health', undefined, 60_000, base,
+  );
+  return sites || [];
+}
+
+/** Restart one backend. The platform restarts the process on its own. */
+export async function restartBackend(backendUrl: string): Promise<void> {
+  await api('/api/admin/restart', { method: 'POST' }, 15_000, backendUrl);
 }
 
 export async function backendJobStatus(id: string): Promise<BackendJob> {

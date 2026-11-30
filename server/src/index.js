@@ -146,6 +146,21 @@ app.get("/api/library", async (req, res) => {
   }
 });
 
+// Admin Panel: delete one EPUB from the shared library. The path must be a
+// books/ EPUB so this endpoint cannot remove anything else from the dataset.
+app.post("/api/library/delete", express.json(), async (req, res) => {
+  const path = String(req.body?.path || "");
+  if (!/^books\/[^/]+\/[^/]+\.epub$/i.test(path)) {
+    return res.status(400).json({ error: "path must be a books/<date>/<name>.epub file" });
+  }
+  try {
+    await deleteFromLibrary(path);
+    res.json({ ok: true, path });
+  } catch (e) {
+    res.status(500).json({ error: String(e?.message || e) });
+  }
+});
+
 // Community share: a forum reader uploads an EPUB for a book request and the
 // file is committed to the shared library so everyone can download it. The
 // raw request body IS the EPUB; the book title and sharer name travel in
@@ -320,6 +335,62 @@ app.get("/api/sites/lookup", (req, res) => {
     /* treat the input as a bare hostname */
   }
   res.json({ hostname, config: lookupSiteConfig(hostname) });
+});
+
+// Admin Panel: probe the most-used novel sites and report which ones answer
+// from this server right now. A site that returns a Cloudflare challenge or
+// an error here is the same one whose jobs will fail with the anti-bot
+// message — this surfaces it before a user hits it.
+const HEALTH_PROBE_SITES = [
+  "novelfull.com",
+  "freewebnovel.com",
+  "novelfire.net",
+  "readnovel.eu",
+  "webnovel.com",
+  "scribblehub.com",
+  "wuxiaworld.site",
+  "novgo.net",
+  "novelbuddy.com",
+  "novelarrow.com",
+  "lunoxscans.com",
+  "mvlempyr.io",
+  "nobadnovel.com",
+  "lightnovel.to",
+  "fanfiction.net",
+];
+app.get("/api/sites/health", async (_req, res) => {
+  const probe = async (domain) => {
+    const started = Date.now();
+    try {
+      // smartGetText uses the server's own proxy routes (CF Worker, Lovable,
+      // CodeTabs, corsproxy, direct), so this tests what conversions will
+      // actually hit — a plain fetch would fail on Cloudflare sites even
+      // when the server can read them fine.
+      const text = await smartGetText(`https://${domain}/`, 5000, 12000);
+      const blocked = /just a moment|attention required|checking your browser|cloudflare|verify you are human/i.test(
+        String(text || "").slice(0, 2000),
+      );
+      return {
+        domain,
+        ok: !blocked && String(text || "").length > 500,
+        status: blocked ? 403 : 200,
+        blocked,
+        ms: Date.now() - started,
+      };
+    } catch (e) {
+      return { domain, ok: false, status: 0, blocked: false, ms: Date.now() - started, error: String(e?.message || e).slice(0, 120) };
+    }
+  };
+  const results = await Promise.all(HEALTH_PROBE_SITES.map(probe));
+  res.json({ at: Date.now(), sites: results });
+});
+
+// Admin Panel: restart this backend. The platform (Heroku / Northflank /
+// Render) restarts a process that exits, so the service comes back on its
+// own. The response is flushed first, then the process exits.
+app.post("/api/admin/restart", (_req, res) => {
+  res.json({ ok: true, restarting: true });
+  setTimeout(() => process.exit(1), 500);
 });
 
 // Search the lncrawl catalogue (existing novels only — no cross-source
@@ -778,8 +849,12 @@ app.post("/api/jobs", async (req, res) => {
     updatedAt: Date.now(),
     // Source link + the submitter's per-browser visitor id (random token,
     // not personal data) so the Admin Panel can show who submitted a job.
+    // chapterRange + selector ride along so the panel can retry a failed
+    // job with the exact same scope.
     tocUrl: String(tocUrl || ""),
     uid: String(uid || "").slice(0, 64),
+    chapterRange: options?.chapterRange || null,
+    selector: String(selector || ""),
   };
   const spec = { tocUrl, providedChapters, metadata, options, selector };
   jobs.set(id, job);
