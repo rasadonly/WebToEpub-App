@@ -12,10 +12,11 @@ const JOB_KEY = 'backendJobId';
 
 export const HEROKU_BACKEND_URL = 'https://link-to-epub-37130-dfa858b712fc.herokuapp.com';
 export const NORTHFLANK_BACKEND_URL = 'https://http--webtoepub--x8x9vf48w98g.code.run';
+export const RENDER_BACKEND_URL = 'https://webtoepub-server.onrender.com';
 export const DEFAULT_BACKEND_URL = HEROKU_BACKEND_URL;
 
 /** Every known backend, tried in order when the active one is unreachable. */
-export const BACKEND_URLS: readonly string[] = [HEROKU_BACKEND_URL, NORTHFLANK_BACKEND_URL];
+export const BACKEND_URLS: readonly string[] = [HEROKU_BACKEND_URL, NORTHFLANK_BACKEND_URL, RENDER_BACKEND_URL];
 
 /**
  * Hostnames that have a dedicated server-side parser in fetcher.js.
@@ -208,11 +209,12 @@ export function getPinnedBackendUrl(): string | null {
   return cleaned;
 }
 
-/** Display name for a backend URL (Heroku / Northflank / hostname). */
+/** Display name for a backend URL (Heroku / Northflank / Render / hostname). */
 export function backendName(url: string): string {
   const clean = String(url || '').replace(/\/$/, '');
   if (clean === HEROKU_BACKEND_URL) return 'Heroku';
   if (clean === NORTHFLANK_BACKEND_URL) return 'Northflank';
+  if (clean === RENDER_BACKEND_URL) return 'Render';
   try {
     return new URL(clean).hostname;
   } catch {

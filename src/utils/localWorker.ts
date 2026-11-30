@@ -39,7 +39,6 @@ export const CORS_PROXY_LIST: Array<{ name: string; url: string }> = [
   { name: "cors.lol", url: "https://api.cors.lol/?url=" },
   { name: "allorigins", url: "https://api.allorigins.win/raw?url=" },
   { name: "alwaysdata", url: "https://prasadghanwat.alwaysdata.net/?url=" },
-  { name: "render-proxy", url: "https://render-proxy-1-181c.onrender.com/?url=" },
 ];
 
 export const aiContentSelectors = [
@@ -84,7 +83,7 @@ function buildProxyUrl(proxyBase: string, targetUrl: string): string {
 const PROBE_NAME_TO_LIST: Record<string, string> = {
   cfworker: "CF Worker Proxy", lovable: "Lovable Proxy", codetabs: "codetabs",
   corsproxy: "corsproxy.io", corslol: "cors.lol", allorigins: "allorigins",
-  alwaysdata: "alwaysdata", render: "render-proxy",
+  alwaysdata: "alwaysdata",
 };
 
 function getActiveCorsProxies(targetUrl?: string): Array<(url: string) => string> {
@@ -128,7 +127,7 @@ async function httpGet(url: string, extra: Record<string, string> = {}): Promise
   const cookieAwareProxies = () => {
     const backends = getBackendProxies();
     const own = CORS_PROXY_LIST.filter((p) =>
-      /lovable\.app|alwaysdata\.net|onrender\.com/.test(p.url)
+      /lovable\.app|alwaysdata\.net/.test(p.url)
     );
     const list = [...backends, ...own];
     return (list.length ? list : CORS_PROXY_LIST).map(

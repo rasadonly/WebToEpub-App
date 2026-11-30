@@ -341,10 +341,7 @@ class HttpClient {
             let controllerMap = new Map();
             let racePromises = [];
 
-            let renderProxyUrl = proxiesToTry.find(u => u.includes("render-proxy-1-181c.onrender.com"));
-            let raceProxies = proxiesToTry.filter(u => u !== renderProxyUrl);
-
-            for (let proxyUrl of raceProxies) {
+            for (let proxyUrl of proxiesToTry) {
                 const ctrl = new AbortController();
                 controllerMap.set(proxyUrl, ctrl);
                 let fetchUrl = proxyUrl + encodeURIComponent(url.trim());
@@ -460,53 +457,6 @@ class HttpClient {
 
                 return ret;
             } catch (aggregateErr) {
-                // Main proxies failed, try Render proxy as fallback
-                if (renderProxyUrl) {
-                    console.warn(`[WebToEpub] All main proxies failed. Trying fallback Render proxy: ${renderProxyUrl}`);
-                    try {
-                        const fetchUrl = renderProxyUrl + encodeURIComponent(url.trim());
-                        const fetchOpts = Object.assign({}, wrapOptions.fetchOptions, {
-                            credentials: "omit"
-                        });
-                        let response = await fetch(fetchUrl, fetchOpts);
-                        if (!response.ok) throw new Error(`${response.status}`);
-                        let text = await response.clone().text();
-                        if (HttpClient.isCloudflareBlock(text)) throw new Error("Cloudflare block page");
-
-                        let proxyWrapOptions = Object.assign({}, wrapOptions, {
-                            isProxyAttempt: true,
-                            isFinalProxyAttempt: true
-                        });
-                        let ret = await HttpClient.checkResponseAndGetData(url, proxyWrapOptions, response);
-                        
-                        if (proxyWrapOptions.parser?.isCustomError(ret)) {
-                            let CustomErrorResponse = proxyWrapOptions.parser.setCustomErrorResponse(url, proxyWrapOptions, ret);
-                            return proxyWrapOptions.errorHandler.onResponseError(
-                                CustomErrorResponse.url,
-                                CustomErrorResponse.wrapOptions,
-                                CustomErrorResponse.response,
-                                CustomErrorResponse.errorMessage
-                            );
-                        }
-
-                        if (!HttpClient.isUsableResult(ret, proxyWrapOptions)) {
-                            throw new Error("Render proxy returned an unusable (non-HTML) response");
-                        }
-                        HttpClient.noteProxySuccess();
-
-                        if (HttpClient.corsProxyUrl !== renderProxyUrl) {
-                            console.log(`[WebToEpub] Switching to winning proxy: ${renderProxyUrl}`);
-                            HttpClient.corsProxyUrl = renderProxyUrl;
-                            HttpClient.updateCorsProxyUi();
-                        }
-                        raceResolvers.resolve();
-                        HttpClient.proxyRacePromise = null;
-                        return ret;
-                    } catch (renderErr) {
-                        console.warn(`[WebToEpub] Fallback Render proxy also failed: ${renderErr.message}`);
-                    }
-                }
-
                 raceResolvers.reject(aggregateErr);
                 HttpClient.proxyRacePromise = null;
 
@@ -875,8 +825,7 @@ HttpClient.CORS_PROXIES = [
     { name: "corsproxy.io", url: "https://corsproxy.io/?url=" },
     { name: "CORS.lol", url: "https://api.cors.lol/?url=" },
     { name: "AllOrigins", url: "https://api.allorigins.win/raw?url=" },
-    { name: "Alwaysdata", url: "https://prasadghanwat.alwaysdata.net/?url=" },
-    { name: "Render Proxy", url: "https://render-proxy-1-181c.onrender.com/?url=" }
+    { name: "Alwaysdata", url: "https://prasadghanwat.alwaysdata.net/?url=" }
 ];
 HttpClient.corsProxyUrl = HttpClient.CORS_PROXIES[0].url;
 HttpClient.enableCorsProxy = true;

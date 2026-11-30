@@ -20,6 +20,7 @@ import {
   DEFAULT_BACKEND_URL,
   HEROKU_BACKEND_URL,
   NORTHFLANK_BACKEND_URL,
+  RENDER_BACKEND_URL,
   getPinnedBackendUrl,
   clearBackendUrl,
   backendStatuses,
@@ -274,10 +275,10 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
                       setPinnedUrl(null);
                       setServerUrl(getBackendUrl());
                       refreshBackends();
-                      toast({ title: 'Load balancing on — jobs spread across both backends' });
+                      toast({ title: 'Load balancing on — jobs spread across all backends' });
                     }}
                   >
-                    Auto (both)
+                    Auto (all)
                   </Button>
                   <Button
                     type="button"
@@ -294,6 +295,14 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
                     onClick={() => setServerUrl(NORTHFLANK_BACKEND_URL)}
                   >
                     Northflank
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={pinnedUrl === RENDER_BACKEND_URL ? 'default' : 'outline'}
+                    onClick={() => setServerUrl(RENDER_BACKEND_URL)}
+                  >
+                    Render
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
