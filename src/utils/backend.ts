@@ -575,6 +575,62 @@ export async function searchAlphapolisBooks(
 }
 
 /**
+ * Search asianovel.net on the server (GET /?s=...).
+ * Needs the backend to be up; it throws when it is not.
+ */
+export async function searchAsianovelBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/asianovel/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
+ * Search literotica.com on the server (GET search.literotica.com/?query=...).
+ * Needs the backend to be up; it throws when it is not.
+ */
+export async function searchLiteroticaBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/literotica/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
+ * Search dasuitl.com on the server (GET /?s=...).
+ * Needs the backend to be up; it throws when it is not.
+ */
+export async function searchDasuitlBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/dasuitl/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
+ * Search xiaxuenovels.xyz on the server (GET /?s=...).
+ * Needs the backend to be up; it throws when it is not.
+ */
+export async function searchXiaxueNovelsBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/xiaxuenovels/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
  * Search nobadnovel.com's catalogue on the server (paginated /series
  * listing, filtered by title). Needs the backend to be up; it throws
  * when it is not.

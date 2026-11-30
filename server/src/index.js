@@ -32,6 +32,10 @@ import {
   searchNoBadNovel,
   searchMvlempyr,
   searchAlphapolis,
+  searchAsianovel,
+  searchLiterotica,
+  searchDasuitl,
+  searchXiaxueNovels,
   lncrawlAuthHeader,
 } from "./fetcher.js";
 import { buildEpub, sanitizeFilename, writeChapterFile, countEpubChapters, epubTitle } from "./epub.js";
@@ -585,6 +589,74 @@ app.get("/api/alphapolis/search", async (req, res) => {
       50
     );
     const results = await searchAlphapolis(q, limit);
+    res.json({ results });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Search asianovel.net (GET /?s=...; results are <article> cards linking
+// to /story/<id>/).
+app.get("/api/asianovel/search", async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    if (!q) return res.status(400).json({ error: "q required" });
+    const limit = Math.min(
+      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
+      50
+    );
+    const results = await searchAsianovel(q, limit);
+    res.json({ results });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Search literotica.com (GET search.literotica.com/?query=...; results are
+// /s/<slug> story links).
+app.get("/api/literotica/search", async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    if (!q) return res.status(400).json({ error: "q required" });
+    const limit = Math.min(
+      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
+      50
+    );
+    const results = await searchLiterotica(q, limit);
+    res.json({ results });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Search dasuitl.com (GET /?s=...; only type-page novel pages are
+// returned, not chapter posts).
+app.get("/api/dasuitl/search", async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    if (!q) return res.status(400).json({ error: "q required" });
+    const limit = Math.min(
+      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
+      50
+    );
+    const results = await searchDasuitl(q, limit);
+    res.json({ results });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Search xiaxuenovels.xyz (GET /?s=...; only type-page novel pages are
+// returned, not chapter posts; the /novels/ listing page is excluded).
+app.get("/api/xiaxuenovels/search", async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    if (!q) return res.status(400).json({ error: "q required" });
+    const limit = Math.min(
+      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
+      50
+    );
+    const results = await searchXiaxueNovels(q, limit);
     res.json({ results });
   } catch (e) {
     res.status(500).json({ error: e.message });

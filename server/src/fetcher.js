@@ -2860,6 +2860,153 @@ export async function searchAlphapolis(query, limit = 10) {
   return out;
 }
 
+// Search asianovel.net (GET /?s=...; results are <article> cards, each
+// linking to /story/<id>/). The card title lives in the cover image alt
+// when present, else in the card text after the description ellipsis and
+// before the author @handle. Verified live 2026-12-01 (probe, query
+// "Price of Love"): the story /story/3927/ comes back first.
+export async function searchAsianovel(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://www.asianovel.net/?s=${encodeURIComponent(q)}`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  for (const art of doc.querySelectorAll("article")) {
+    const a = art.querySelector("a[href]");
+    if (!a) continue;
+    const href = unwrapProxyUrl(a.getAttribute("href") || "");
+    const m = href.match(/\/story\/(\d+)\/?(?:[?#]|$)/i);
+    if (!m) continue;
+    const abs = `https://www.asianovel.net/story/${m[1]}/`;
+    if (seen.has(abs)) continue;
+    let title = "";
+    const img = art.querySelector("img");
+    if (img) title = (img.getAttribute("alt") || "").trim();
+    if (!title) {
+      const text = (art.textContent || "").replace(/\s+/g, " ").trim();
+      if (text.includes("\u2026") && text.includes(" @")) {
+        const after = text.split("\u2026").pop() || "";
+        title = (after.split(" @")[0] || "").trim();
+      }
+    }
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// Search literotica.com (GET search.literotica.com/?query=...; results are
+// /s/<slug> story links, title in the <h4> inside the link). The bare
+// search URL is just the search page and ?q= returns nothing — ?query= is
+// the working parameter. A /s/ chapter link resolves to its full series
+// via tocLiterotica, so returning /s/ links is correct. Verified live
+// 2026-12-01 (probe, query "dragon"): 50 story links.
+export async function searchLiterotica(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://search.literotica.com/?query=${encodeURIComponent(q)}`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  for (const a of doc.querySelectorAll("a[href]")) {
+    const href = unwrapProxyUrl(a.getAttribute("href") || "");
+    const m = href.match(/literotica\.com\/s\/([a-z0-9][a-z0-9\-]*)/i);
+    if (!m) continue;
+    const abs = `https://www.literotica.com/s/${m[1]}`;
+    if (seen.has(abs)) continue;
+    const title = (a.textContent || "").trim();
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// Search dasuitl.com (GET /?s=...; WordPress search — results are
+// <article> elements, a mix of chapter posts (type-post, under /wn/) and
+// novel pages (type-page, at the site root). Only the novel pages are
+// usable search results. Verified live 2026-12-01 (probe, query
+// "Child Actor"): the novel page comes back as a type-page article.
+export async function searchDasuitl(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://dasuitl.com/?s=${encodeURIComponent(q)}`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  for (const art of doc.querySelectorAll("article")) {
+    const cls = art.getAttribute("class") || "";
+    if (!cls.includes("type-page")) continue;
+    const a = art.querySelector("a[href]");
+    if (!a) continue;
+    const href = unwrapProxyUrl(a.getAttribute("href") || "");
+    const m = href.match(/^https:\/\/dasuitl\.com\/([^\/]+)\/?(?:[?#]|$)/i);
+    if (!m) continue;
+    if (m[1].toLowerCase() === "wn") continue;
+    const abs = `https://dasuitl.com/${m[1]}/`;
+    if (seen.has(abs)) continue;
+    const title = (a.textContent || "").trim();
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// Search xiaxuenovels.xyz (GET /?s=...; WordPress search — results are
+// <article> elements, a mix of chapter posts (type-post) and novel pages
+// (type-page). Only the novel pages are usable; the /novels/ listing page
+// is a type-page too and must be excluded. Verified live 2026-12-01
+// (probe, query "Bleach"): "Bleach: Secret Intentions" is the first
+// type-page result.
+export async function searchXiaxueNovels(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://xiaxuenovels.xyz/?s=${encodeURIComponent(q)}`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  for (const art of doc.querySelectorAll("article")) {
+    const cls = art.getAttribute("class") || "";
+    if (!cls.includes("type-page")) continue;
+    const a = art.querySelector("a[href]");
+    if (!a) continue;
+    const href = unwrapProxyUrl(a.getAttribute("href") || "");
+    const m = href.match(/^https:\/\/xiaxuenovels\.xyz\/([^\/]+)\/?(?:[?#]|$)/i);
+    if (!m) continue;
+    if (m[1].toLowerCase() === "novels") continue;
+    const abs = `https://xiaxuenovels.xyz/${m[1]}/`;
+    if (seen.has(abs)) continue;
+    const title = (a.textContent || "").trim();
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 async function tocNovelPing(url) {
   const slug = novelPingSlug(url);
   if (!slug)
@@ -6145,6 +6292,38 @@ async function tocAsianovel(startUrl) {
 }
 
 
+// --- XiaXueNovels (xiaxuenovels.xyz): the novel page mixes two chapter URL
+// patterns — the original /chapter-N-slug/ (ch 1-23) and the revised
+// /bsi-chapter-N-slug/ (ch 16-223) — plus a stray cross-novel link and
+// trashed posts. The generic path collects all 244 links, but the list is
+// "impure" (stray + trashed), so its AI chapter filter runs and keeps only
+// 131-223. Collect both patterns under the novel's own slug, prefer the
+// revised pattern on overlap, sort by chapter number. Chapter 54 has no
+// valid link on the site (its only link points to another novel), so the
+// full list is 1-53 + 55-223 = 222 chapters.
+async function tocXiaxueNovels(startUrl) {
+  const html = await smartGetText(startUrl);
+  const u = new URL(startUrl);
+  const slug = u.pathname.split("/").filter(Boolean).pop();
+  if (!slug) return [];
+  const items = linksFrom(html, u.origin, "div.sp-body a").filter((i) => i.url.includes("/" + slug + "/"));
+  const byNum = new Map();
+  for (const item of items) {
+    const m = item.url.match(/(?:bsi-)?chapter-(\d+)[-/]/);
+    if (!m) continue;
+    const n = parseInt(m[1], 10);
+    const revised = item.url.includes("/bsi-chapter-");
+    const prev = byNum.get(n);
+    if (!prev || (revised && !prev.revised)) {
+      byNum.set(n, { url: item.url, title: item.title, revised });
+    }
+  }
+  return [...byNum.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, v]) => ({ url: v.url, title: v.title }));
+}
+
+
 // --- Sonako wiki (sonako.fandom.com / sonako.wikia.com): series pages are
 // MediaWiki project pages; the sweep harvests wiki furniture. The series
 // page's WIKITEXT (via the MW API) is the authoritative ordered chapter
@@ -6844,6 +7023,7 @@ export function siteKey(hostname) {
   if (host.includes("mtl-novel.com")) return "mtlnovelcom";
   if (host.includes("wntl.net")) return "wntl";
   if (host.includes("novelnow.com")) return "novelnow";
+  if (host.includes("xiaxuenovels.xyz")) return "xiaxuenovels";
   if (host.includes("lncrawl.bitanon.dev")) return "lncrawl";
   if (host.includes("noveli.to")) return "noveli";
   if (host.includes("lightnovel.to")) return "lightnovelto";
@@ -7101,6 +7281,8 @@ export async function fetchChapterLinks(tocUrl, linkSelector = "") {
         return tocWntl(tocUrl);
       case "novelnow":
         return tocNovelnow(tocUrl);
+      case "xiaxuenovels":
+        return tocXiaxueNovels(tocUrl);
 
       default:
         return [];

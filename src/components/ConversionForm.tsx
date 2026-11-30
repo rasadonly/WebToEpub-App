@@ -14,7 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { engineSearch, cancelSearch, engineLoadMetadata, EngineSearchResult } from '@/utils/webtoepub/bridge';
 import LibrarySuggestion from './LibrarySuggestion';
 import { normalizeBookSearch } from '@/utils/librarySearch';
-import { backendToc, hostNeedsHeroku, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchLightNovelToBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchWuxiadreamsBooks, searchMubooksBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks, searchAlphapolisBooks } from '@/utils/backend';
+import { backendToc, hostNeedsHeroku, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchLightNovelToBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchWuxiadreamsBooks, searchMubooksBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks, searchAlphapolisBooks, searchAsianovelBooks, searchLiteroticaBooks, searchDasuitlBooks, searchXiaxueNovelsBooks } from '@/utils/backend';
 import { LiveStats } from '@/components/LiveStats';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
@@ -518,6 +518,19 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
       const alphapolisPromise = isBackendEnabled()
         ? searchAlphapolisBooks(query, 10).then(makeMerge('alphapolis.co.jp')).catch(() => {})
         : Promise.resolve();
+      // The four newly verified sites run alongside too; same guarantee.
+      const asianovelPromise = isBackendEnabled()
+        ? searchAsianovelBooks(query, 10).then(makeMerge('asianovel.net')).catch(() => {})
+        : Promise.resolve();
+      const literoticaPromise = isBackendEnabled()
+        ? searchLiteroticaBooks(query, 10).then(makeMerge('literotica.com')).catch(() => {})
+        : Promise.resolve();
+      const dasuitlPromise = isBackendEnabled()
+        ? searchDasuitlBooks(query, 10).then(makeMerge('dasuitl.com')).catch(() => {})
+        : Promise.resolve();
+      const xiaxueNovelsPromise = isBackendEnabled()
+        ? searchXiaxueNovelsBooks(query, 10).then(makeMerge('xiaxuenovels.xyz')).catch(() => {})
+        : Promise.resolve();
       await Promise.all([
         engineSearch(
           query,
@@ -550,6 +563,10 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
         nobadnovelPromise,
         mvlempyrPromise,
         alphapolisPromise,
+        asianovelPromise,
+        literoticaPromise,
+        dasuitlPromise,
+        xiaxueNovelsPromise,
       ]);
       setSearchStatus('');
     } catch (err) {
