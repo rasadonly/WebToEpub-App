@@ -36,6 +36,8 @@ import {
   searchLiterotica,
   searchDasuitl,
   searchXiaxueNovels,
+  searchNovelbuddy,
+  searchNovelphoenix,
   lncrawlAuthHeader,
 } from "./fetcher.js";
 import { buildEpub, sanitizeFilename, writeChapterFile, countEpubChapters, epubTitle } from "./epub.js";
@@ -657,6 +659,38 @@ app.get("/api/xiaxuenovels/search", async (req, res) => {
       50
     );
     const results = await searchXiaxueNovels(q, limit);
+    res.json({ results });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Search novelbuddy.com/.me (JSON API api.novelbuddy.me/titles/search).
+app.get("/api/novelbuddy/search", async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    if (!q) return res.status(400).json({ error: "q required" });
+    const limit = Math.min(
+      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
+      50
+    );
+    const results = await searchNovelbuddy(q, limit);
+    res.json({ results });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Search novelphoenix.com (GET /search?keyword=...&type=title).
+app.get("/api/novelphoenix/search", async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    if (!q) return res.status(400).json({ error: "q required" });
+    const limit = Math.min(
+      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
+      50
+    );
+    const results = await searchNovelphoenix(q, limit);
     res.json({ results });
   } catch (e) {
     res.status(500).json({ error: e.message });

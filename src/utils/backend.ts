@@ -631,6 +631,35 @@ export async function searchXiaxueNovelsBooks(
 }
 
 /**
+ * Search novelbuddy.com/.me on the server (JSON API
+ * api.novelbuddy.me/titles/search). Needs the backend to be up; it throws
+ * when it is not.
+ */
+export async function searchNovelbuddyBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/novelbuddy/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
+ * Search novelphoenix.com on the server (GET /search?keyword=...&type=title).
+ * Needs the backend to be up; it throws when it is not.
+ */
+export async function searchNovelphoenixBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/novelphoenix/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
  * Search nobadnovel.com's catalogue on the server (paginated /series
  * listing, filtered by title). Needs the backend to be up; it throws
  * when it is not.

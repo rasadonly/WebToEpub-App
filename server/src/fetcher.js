@@ -136,6 +136,9 @@ const CF_PROTECTED = [
   /(^|\.)novelgo\.id$/i,
   /(^|\.)novelfire\.(net|com|io)$/i,
   /(^|\.)novelbuddy\.(com|io)$/i,
+  // Direct fetch 403s from datacenter IPs (verified live 2026-12-05) —
+  // the Lovable proxy serves the pages fine, so proxies go first.
+  /(^|\.)novelphoenix\.com$/i,
   /(^|\.)hako\.vn$/i,
   /(^|\.)docln\.(net|sbs)$/i,
   // Next.js app that renders chapter text client-side
@@ -3007,6 +3010,86 @@ export async function searchXiaxueNovels(query, limit = 10) {
   return out;
 }
 
+// Search novelbuddy.com/.me via the JSON API the NovelSourcery extension
+// uses: GET api.novelbuddy.me/titles/search?q=...&limit=...&page=1 returns
+// {success, data: {items: [{name, url: "/<slug>", slug, ...}]}, message}.
+// Verified live 2026-12-05: "shadow slave" returns Shadow Slave first,
+// nonsense "zzzzqqqq" returns items: []. (The site's own search page and
+// the older API were the ones returning errors — this route works.)
+export async function searchNovelbuddy(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const data = await getJson(
+    `https://api.novelbuddy.me/titles/search?q=${encodeURIComponent(q)}&limit=${limit}&page=1`,
+    12000
+  );
+  const items = data?.data?.items;
+  if (!data?.success || !Array.isArray(items)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const it of items) {
+    const name = (it.name || "").trim();
+    const rel = it.url || (it.slug ? `/${it.slug}` : "");
+    if (!name || !rel) continue;
+    const abs = `https://novelbuddy.me${rel.startsWith("/") ? rel : "/" + rel}`;
+    if (seen.has(abs)) continue;
+    seen.add(abs);
+    out.push({ title: name, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// Search novelphoenix.com (GET /search?keyword=...&type=title&page=1;
+// results are li.novel-item rows, title in h4.novel-title, link to
+// /novel/<slug>). Two traps, both verified live 2026-12-05: (1) a no-match
+// page still renders 12 popular novels under section#popular-novels, so
+// those rows are skipped — real results sit outside that section; (2) the
+// search page is served via the Lovable proxy, so hrefs are proxy-wrapped
+// and must be unwrapped. Title text carries "Rank N / Ch. N" after the
+// first line, so only the first line is kept.
+export async function searchNovelphoenix(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://novelphoenix.com/search?keyword=${encodeURIComponent(q)}&type=title&page=1`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const inPopular = (el) => {
+    let p = el;
+    while (p) {
+      const cls = (p.getAttribute && p.getAttribute("class")) || "";
+      if (cls.split(/\s+/).includes("popular-novels")) return true;
+      p = p.parentElement;
+    }
+    return false;
+  };
+  const out = [];
+  const seen = new Set();
+  for (const li of doc.querySelectorAll("li.novel-item")) {
+    if (inPopular(li)) continue;
+    const a = li.querySelector("h4.novel-title a") || li.querySelector("a[href]");
+    if (!a) continue;
+    let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+    if (raw.startsWith("/")) raw = "https://novelphoenix.com" + raw;
+    const m = raw.match(/novelphoenix\.com\/novel\/([a-z0-9][a-z0-9\-]*)/i);
+    if (!m) continue;
+    const abs = `https://novelphoenix.com/novel/${m[1]}`;
+    if (seen.has(abs)) continue;
+    // Trim BEFORE splitting: the anchor text starts with a newline, so
+    // splitting the raw text yields an empty first line (caught live
+    // 2026-12-05 — every result was dropped by the title check).
+    const title = (a.textContent || "").trim().split("\n")[0].trim();
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 async function tocNovelPing(url) {
   const slug = novelPingSlug(url);
   if (!slug)
@@ -3656,6 +3739,7 @@ export function supportedDomains() {
     "novgo.me",
     "novelbuddy.com",
     "novelbuddy.me",
+    "novelphoenix.com",
     "webnovelonline.com",
     "crescentmoon.blog",
     "novelarrow.com",
@@ -6686,6 +6770,45 @@ async function bodyReadNovelMtl(url) {
   return extractWithSelector(doc, "#content, .chapter-content, #chr-content");
 }
 
+// --- NovelPhoenix (novelphoenix.com) ---
+// Chapter list is paginated at /novel/<slug>/chapters?page=N, 100 per page
+// (verified live 2026-12-05: Shadow Slave page 1 = ch 1–100). Direct fetch
+// 403s from datacenter IPs, so smartGetText (proxy routes) is used here.
+// Chapter pages carry the prose in div#content (10,471 chars for ch 1).
+async function tocNovelphoenix(url) {
+  const m = String(url).match(/novelphoenix\.com\/novel\/([a-z0-9][a-z0-9\-]*)/i);
+  if (!m) throw new Error("NovelPhoenix: no novel slug in URL");
+  const slug = m[1];
+  const base = `https://novelphoenix.com/novel/${slug}`;
+  const byNum = new Map();
+  for (let page = 1; page <= 200; page++) {
+    const html = await smartGetText(`${base}/chapters?page=${page}`, 15000, 45000);
+    const doc = parseHtml(html);
+    const links = [...doc.querySelectorAll("ul.chapter-list li a[href]")];
+    if (!links.length) break;
+    for (const a of links) {
+      let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+      if (raw.startsWith("/")) raw = "https://novelphoenix.com" + raw;
+      const cm = raw.match(/\/chapter-(\d+)/);
+      if (!cm) continue;
+      const num = Number(cm[1]);
+      if (!byNum.has(num)) {
+        const strong = a.querySelector("strong.chapter-title");
+        const title =
+          (strong ? strong.textContent.trim() : "") ||
+          (a.textContent || "").replace(/\s+/g, " ").trim() ||
+          `Chapter ${num}`;
+        byNum.set(num, { url: raw, title });
+      }
+    }
+    if (links.length < 100) break;
+  }
+  if (!byNum.size) throw new Error("NovelPhoenix: no chapters found");
+  return [...byNum.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, e]) => e);
+}
+
 // --- Novelight (novelight.net) ---
 async function tocHoneyfeed(url) {
   const m = new URL(url).pathname.match(/\/novels\/(\d+)/);
@@ -7111,6 +7234,7 @@ export function siteKey(hostname) {
   if (host.includes("wntl.net")) return "wntl";
   if (host.includes("novelnow.com")) return "novelnow";
   if (host.includes("xiaxuenovels.xyz")) return "xiaxuenovels";
+  if (host.includes("novelphoenix.com")) return "novelphoenix";
   if (host.includes("lncrawl.bitanon.dev")) return "lncrawl";
   if (host.includes("noveli.to")) return "noveli";
   if (host.includes("lightnovel.to")) return "lightnovelto";
@@ -7343,6 +7467,8 @@ export async function fetchChapterLinks(tocUrl, linkSelector = "") {
         return tocShanghaiFantasy(tocUrl);
       case "alicesw":
         return tocAlicesw(tocUrl);
+      case "novelphoenix":
+        return tocNovelphoenix(tocUrl);
       case "matchanovels":
         return tocMatchaNovels(tocUrl);
       // New sites
@@ -7511,6 +7637,8 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyShanghaiFantasy(chapterUrl);
       case "alicesw":
         return bodyGeneric(chapterUrl, ".read-content, .j_readContent");
+      case "novelphoenix":
+        return bodyGeneric(chapterUrl, "#content");
       case "matchanovels":
         return bodyGeneric(chapterUrl, ".mn-lector");
       // New sites
