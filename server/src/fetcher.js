@@ -3090,6 +3090,39 @@ export async function searchNovelphoenix(query, limit = 10) {
   return out;
 }
 
+// Search truyenfull.live (GET /tim-kiem/?tukhoa=...; results are
+// h3.truyen-title links inside .list-truyen rows, pointing at
+// /<slug>/). Verified live 2026-12-06: "dau pha thuong khung" returns the
+// exact novel first; a no-match page shows a "Không tìm thấy" notice.
+// Results are scoped to .list-truyen so the no-match page's related
+// list (if any) cannot leak in as false hits.
+export async function searchTruyenfull(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://truyenfull.live/tim-kiem/?tukhoa=${encodeURIComponent(q)}`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  for (const a of doc.querySelectorAll(".list-truyen h3.truyen-title a")) {
+    let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+    if (raw.startsWith("/")) raw = "https://truyenfull.live" + raw;
+    const m = raw.match(/truyenfull\.live\/([a-z0-9][a-z0-9\-]*)\/?(?:[?#]|$)/i);
+    if (!m) continue;
+    const abs = `https://truyenfull.live/${m[1]}/`;
+    if (seen.has(abs)) continue;
+    const title = (a.textContent || "").trim().split("\n")[0].trim();
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 async function tocNovelPing(url) {
   const slug = novelPingSlug(url);
   if (!slug)
@@ -3740,6 +3773,7 @@ export function supportedDomains() {
     "novelbuddy.com",
     "novelbuddy.me",
     "novelphoenix.com",
+    "truyenfull.live",
     "webnovelonline.com",
     "crescentmoon.blog",
     "novelarrow.com",
@@ -6809,6 +6843,62 @@ async function tocNovelphoenix(url) {
     .map(([, e]) => e);
 }
 
+// --- TruyenFull (truyenfull.live) ---
+// Chapter list is paginated at /<slug>/trang-N/, 50 per page (verified
+// live 2026-12-06: Đấu Phá Thương Khung page 1 = ch 1–50, page 2 =
+// ch 51–100, pagination runs to /trang-33/). Total pages come from the
+// hidden input#total-page, falling back to the largest /trang-N/ link,
+// falling back to walking until a page has no chapter links. Chapter
+// pages carry the prose in div#chapter-c (8,761 chars for ch 1).
+async function tocTruyenfull(url) {
+  const m = String(url).match(/truyenfull\.live\/([a-z0-9][a-z0-9\-]*)/i);
+  if (!m) throw new Error("TruyenFull: no novel slug in URL");
+  const slug = m[1];
+  const base = `https://truyenfull.live/${slug}`;
+  const byNum = new Map();
+  const collect = (doc) => {
+    const links = [...doc.querySelectorAll("ul.list-chapter a[href]")];
+    const all = links.length ? links : [...doc.querySelectorAll("a[href*=/chuong-]")];
+    for (const a of all) {
+      let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+      if (raw.startsWith("/")) raw = "https://truyenfull.live" + raw;
+      const cm = raw.match(/\/chuong-(\d+)\//);
+      if (!cm) continue;
+      const num = Number(cm[1]);
+      if (!byNum.has(num)) {
+        const title =
+          (a.textContent || "").replace(/\s+/g, " ").trim() || `Chương ${num}`;
+        byNum.set(num, { url: raw, title });
+      }
+    }
+    return all.length;
+  };
+  const firstHtml = await smartGetText(`${base}/`, 15000, 45000);
+  const firstDoc = parseHtml(firstHtml);
+  collect(firstDoc);
+  let total = 1;
+  const totalInput = firstDoc.querySelector("input#total-page");
+  const totalVal = totalInput ? Number(totalInput.getAttribute("value")) : NaN;
+  if (Number.isFinite(totalVal) && totalVal > 0) {
+    total = totalVal;
+  } else {
+    for (const a of firstDoc.querySelectorAll("a[href*=/trang-]")) {
+      const pm = (a.getAttribute("href") || "").match(/\/trang-(\d+)\//);
+      if (pm) total = Math.max(total, Number(pm[1]));
+    }
+  }
+  total = Math.min(total, 200);
+  for (let page = 2; page <= total; page++) {
+    const html = await smartGetText(`${base}/trang-${page}/`, 15000, 45000);
+    const doc = parseHtml(html);
+    if (!collect(doc)) break;
+  }
+  if (!byNum.size) throw new Error("TruyenFull: no chapters found");
+  return [...byNum.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, e]) => e);
+}
+
 // --- Novelight (novelight.net) ---
 async function tocHoneyfeed(url) {
   const m = new URL(url).pathname.match(/\/novels\/(\d+)/);
@@ -7235,6 +7325,7 @@ export function siteKey(hostname) {
   if (host.includes("novelnow.com")) return "novelnow";
   if (host.includes("xiaxuenovels.xyz")) return "xiaxuenovels";
   if (host.includes("novelphoenix.com")) return "novelphoenix";
+  if (host.includes("truyenfull.")) return "truyenfull";
   if (host.includes("lncrawl.bitanon.dev")) return "lncrawl";
   if (host.includes("noveli.to")) return "noveli";
   if (host.includes("lightnovel.to")) return "lightnovelto";
@@ -7469,6 +7560,8 @@ export async function fetchChapterLinks(tocUrl, linkSelector = "") {
         return tocAlicesw(tocUrl);
       case "novelphoenix":
         return tocNovelphoenix(tocUrl);
+      case "truyenfull":
+        return tocTruyenfull(tocUrl);
       case "matchanovels":
         return tocMatchaNovels(tocUrl);
       // New sites
@@ -7639,6 +7732,8 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyGeneric(chapterUrl, ".read-content, .j_readContent");
       case "novelphoenix":
         return bodyGeneric(chapterUrl, "#content");
+      case "truyenfull":
+        return bodyGeneric(chapterUrl, "#chapter-c");
       case "matchanovels":
         return bodyGeneric(chapterUrl, ".mn-lector");
       // New sites

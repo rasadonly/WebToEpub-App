@@ -38,6 +38,7 @@ import {
   searchXiaxueNovels,
   searchNovelbuddy,
   searchNovelphoenix,
+  searchTruyenfull,
   lncrawlAuthHeader,
 } from "./fetcher.js";
 import { buildEpub, sanitizeFilename, writeChapterFile, countEpubChapters, epubTitle } from "./epub.js";
@@ -691,6 +692,22 @@ app.get("/api/novelphoenix/search", async (req, res) => {
       50
     );
     const results = await searchNovelphoenix(q, limit);
+    res.json({ results });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Search truyenfull.live (GET /tim-kiem/?tukhoa=...).
+app.get("/api/truyenfull/search", async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    if (!q) return res.status(400).json({ error: "q required" });
+    const limit = Math.min(
+      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
+      50
+    );
+    const results = await searchTruyenfull(q, limit);
     res.json({ results });
   } catch (e) {
     res.status(500).json({ error: e.message });

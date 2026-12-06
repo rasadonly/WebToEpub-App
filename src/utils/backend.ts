@@ -660,6 +660,20 @@ export async function searchNovelphoenixBooks(
 }
 
 /**
+ * Search truyenfull.live on the server (GET /tim-kiem/?tukhoa=...).
+ * Needs the backend to be up; it throws when it is not.
+ */
+export async function searchTruyenfullBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/truyenfull/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
  * Search nobadnovel.com's catalogue on the server (paginated /series
  * listing, filtered by title). Needs the backend to be up; it throws
  * when it is not.
