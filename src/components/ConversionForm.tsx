@@ -14,7 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { engineSearch, cancelSearch, engineLoadMetadata, EngineSearchResult } from '@/utils/webtoepub/bridge';
 import LibrarySuggestion from './LibrarySuggestion';
 import { normalizeBookSearch } from '@/utils/librarySearch';
-import { backendToc, hostNeedsHeroku, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchLightNovelToBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchWuxiadreamsBooks, searchMubooksBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks, searchAlphapolisBooks, searchAsianovelBooks, searchLiteroticaBooks, searchDasuitlBooks, searchXiaxueNovelsBooks, searchNovelbuddyBooks, searchNovelphoenixBooks, searchTruyenfullBooks } from '@/utils/backend';
+import { backendToc, hostNeedsHeroku, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchLightNovelToBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchWuxiadreamsBooks, searchMubooksBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks, searchAlphapolisBooks, searchAsianovelBooks, searchLiteroticaBooks, searchDasuitlBooks, searchXiaxueNovelsBooks, searchNovelbuddyBooks, searchNovelphoenixBooks, searchTruyenfullBooks, searchSkynovelsBooks, searchChireadsBooks, searchNovelFranceBooks, searchXperimentalhamidBooks } from '@/utils/backend';
 import { LiveStats } from '@/components/LiveStats';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
@@ -540,6 +540,18 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
       const truyenfullPromise = isBackendEnabled()
         ? searchTruyenfullBooks(query, 10).then(makeMerge('truyenfull.live')).catch(() => {})
         : Promise.resolve();
+      const skynovelsPromise = isBackendEnabled()
+        ? searchSkynovelsBooks(query, 10).then(makeMerge('skynovels.net')).catch(() => {})
+        : Promise.resolve();
+      const chireadsPromise = isBackendEnabled()
+        ? searchChireadsBooks(query, 10).then(makeMerge('chireads.com')).catch(() => {})
+        : Promise.resolve();
+      const novelfrancePromise = isBackendEnabled()
+        ? searchNovelFranceBooks(query, 10).then(makeMerge('novelfrance.fr')).catch(() => {})
+        : Promise.resolve();
+      const xperimentalhamidPromise = isBackendEnabled()
+        ? searchXperimentalhamidBooks(query, 10).then(makeMerge('xperimentalhamid.com')).catch(() => {})
+        : Promise.resolve();
       await Promise.all([
         engineSearch(
           query,
@@ -579,6 +591,10 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
         novelbuddyPromise,
         novelphoenixPromise,
         truyenfullPromise,
+        skynovelsPromise,
+        chireadsPromise,
+        novelfrancePromise,
+        xperimentalhamidPromise,
       ]);
       setSearchStatus('');
     } catch (err) {

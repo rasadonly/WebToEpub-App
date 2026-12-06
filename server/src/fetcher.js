@@ -3126,6 +3126,165 @@ export async function searchTruyenfull(query, limit = 10) {
   return out;
 }
 
+// Search skynovels.net (Spanish) via its JSON API:
+// GET api.skynovels.net/api/novels?q=...&limit=...&page=1 returns
+// {total, novels: [{id, nvl_name (slug), nvl_title, nvl_writer,
+// nvl_chapters, ...}]}. Verified live 2026-12-06: "reencarnado" returns
+// 99 (first: El Asesino Reencarnado es un Espadachín Genio);
+// "?search=" is ignored by the API (returns the full 743-novel list),
+// so q= is the working param. Nonsense "zzzzqqqq" returns 1 spurious
+// fuzzy hit (a different novel each time) — a fuzzy-matcher quirk, not
+// a fake search (99 real vs 1 spurious). HTML pages are an Angular SPA
+// that times out from datacenter IPs, so the server uses the API only.
+export async function searchSkynovels(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const data = await getJson(
+    `https://api.skynovels.net/api/novels?q=${encodeURIComponent(q)}&limit=${limit}&page=1`,
+    12000
+  );
+  const items = data?.novels;
+  if (!Array.isArray(items)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const it of items) {
+    const title = (it.nvl_title || "").trim();
+    const id = it.id;
+    const slug = (it.nvl_name || "").trim();
+    if (!title || !id || !slug) continue;
+    const abs = `https://www.skynovels.net/novelas/${id}/${slug}`;
+    if (seen.has(abs)) continue;
+    seen.add(abs);
+    out.push({
+      title,
+      url: abs,
+      chapters: Number(it.nvl_chapters) || 0,
+      author: (it.nvl_writer || "").trim(),
+      language: "Spanish",
+      source: "",
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// Search chireads.com (French): GET /search?x=0&y=0&name=<query>.
+// Results are div#content li a rows (title in the aria-label, link to
+// /category/translatedtales/<slug>/ or /category/original/<slug>/).
+// Verified live 2026-12-06: "Nécromancien !" returns the novel;
+// nonsense "zzzzqqqq" shows "Aucune donnée n'est trouvée" and no rows.
+export async function searchChireads(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://chireads.com/search?x=0&y=0&name=${encodeURIComponent(q)}`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  for (const a of doc.querySelectorAll("div#content li a")) {
+    let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+    if (raw.startsWith("/")) raw = "https://chireads.com" + raw;
+    const m = raw.match(/chireads\.com\/category\/(translatedtales|original)\/([^/?#]+)\/?(?:[?#]|$)/i);
+    if (!m) continue;
+    const abs = `https://chireads.com/category/${m[1]}/${m[2]}/`;
+    if (seen.has(abs)) continue;
+    const title =
+      ((a.getAttribute("aria-label") || "").trim() ||
+        (a.textContent || "").trim().split("|")[0].trim());
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "French", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// Search novelfrance.fr (French) via its JSON API:
+// GET novelfrance.fr/api/search?q=... returns {novels: [{title, slug}]}.
+// Verified live 2026-12-06: "shadow" returns 12 (Shadow Slave first);
+// nonsense "zzzzqqqq" returns 0. The param MUST be q= — ?query= and
+// /api/novels?search= both ignore the query and return fixed lists.
+export async function searchNovelFrance(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const data = await getJson(
+    `https://novelfrance.fr/api/search?q=${encodeURIComponent(q)}`,
+    12000
+  );
+  const items = data?.novels;
+  if (!Array.isArray(items)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const it of items) {
+    const title = (it.title || "").trim();
+    const slug = (it.slug || "").trim();
+    if (!title || !slug) continue;
+    const abs = `https://novelfrance.fr/novel/${slug}`;
+    if (seen.has(abs)) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "French", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// Search xperimentalhamid.com (WordPress blog, ~2 novels):
+// GET /?s=<query>. Results are /novels/ links to range pages
+// ("The Amazing Son in Law Chapter 3001 to 4000") and chapter posts.
+// Verified live 2026-12-06: "amazing son in law" returns range pages;
+// nonsense returns no /novels/ links. Results are collapsed to one
+// entry per novel (URL = the novel's tag page, title from the slug),
+// since the TOC is built from the tag via the WP API.
+export async function searchXperimentalhamid(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://xperimentalhamid.com/?s=${encodeURIComponent(q)}`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const small = new Set(["in", "of", "the", "a", "an", "and", "to"]);
+  const titleFromSlug = (slug) =>
+    slug
+      .split("-")
+      .map((w, i) => (i > 0 && small.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+      .join(" ");
+  const slugFromUrl = (raw) => {
+    let m = raw.match(/chapter-\d+-of-([a-z0-9][a-z0-9\-]*?)-novel-/i);
+    if (m) return m[1];
+    m = raw.match(/\/([a-z0-9][a-z0-9\-]*?)-novel-chapter-\d+/i);
+    if (m) return m[1];
+    m = raw.match(/\/([a-z0-9][a-z0-9\-]*?)-chapter-\d+-to-\d+/i);
+    if (m) return m[1];
+    m = raw.match(/chapter-\d+-to-\d+-of-([a-z0-9][a-z0-9\-]*?)-novel-/i);
+    if (m) return m[1];
+    return null;
+  };
+  const out = [];
+  const seen = new Set();
+  for (const a of doc.querySelectorAll("a[href*=\"/novels/\"]")) {
+    let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+    if (raw.startsWith("/")) raw = "https://xperimentalhamid.com" + raw;
+    const slug = slugFromUrl(raw);
+    if (!slug || seen.has(slug)) continue;
+    seen.add(slug);
+    out.push({
+      title: titleFromSlug(slug),
+      url: `https://xperimentalhamid.com/tag/${slug}/`,
+      chapters: 0,
+      author: "",
+      language: "",
+      source: "",
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 async function tocNovelPing(url) {
   const slug = novelPingSlug(url);
   if (!slug)
@@ -3426,6 +3585,17 @@ async function bodyNovGo(url) {
 }
 async function bodyNovelBuddy(url) {
   return (await getJson(url))?.data?.chapter?.content || "";
+}
+async function bodySkynovels(url) {
+  const m = String(url).match(/api\/chapters\/(\d+)/);
+  if (!m) return "";
+  const data = await getJson(
+    `https://api.skynovels.net/api/chapters/${m[1]}`,
+    15000
+  );
+  const ch = Array.isArray(data?.chapter) ? data.chapter[0] : data?.chapter;
+  if (ch?.locked) return "";
+  return (ch?.chp_content || "").trim();
 }
 async function bodyNovelArrow(url) {
   return (await getJson(url))?.item?.chapterInfo?.chapter_content || "";
@@ -3777,6 +3947,10 @@ export function supportedDomains() {
     "novelbuddy.me",
     "novelphoenix.com",
     "truyenfull.live",
+    "skynovels.net",
+    "chireads.com",
+    "novelfrance.fr",
+    "xperimentalhamid.com",
     "webnovelonline.com",
     "crescentmoon.blog",
     "novelarrow.com",
@@ -6902,6 +7076,282 @@ async function tocTruyenfull(url) {
     .map(([, e]) => e);
 }
 
+// --- SkyNovels (skynovels.net, Spanish, API-only) ---
+// The site is an Angular SPA whose HTML pages time out from datacenter
+// IPs, so everything goes through https://api.skynovels.net/api.
+// Novel page: https://www.skynovels.net/novelas/<id>/<nvl_name>.
+// TOC: GET /api/novel-chapters/<id> returns {novel: [{chapters: [...]}]};
+// chapter objects carry chp_number, chp_name, chp_status, id, isVip.
+// Chapters are fetched by id via /api/chapters/<id> (see bodySkynovels),
+// so TOC entry URLs are API chapter URLs. Verified live 2026-12-06:
+// novel 935 = 13 chapters, ch 1 = 23,400 chars of Spanish prose.
+async function tocSkynovels(url) {
+  let novelId = null;
+  const idMatch = String(url).match(/\/(\d+)(?:\/|$)/);
+  if (idMatch) {
+    novelId = idMatch[1];
+  } else {
+    const slugMatch = String(url).match(/\/([a-z0-9][a-z0-9\-]*)\/?(?:[?#]|$)/i);
+    if (!slugMatch) throw new Error("SkyNovels: no novel id in URL");
+    const slug = slugMatch[1];
+    const data = await getJson(
+      `https://api.skynovels.net/api/novels?q=${encodeURIComponent(slug.replace(/-/g, " "))}&limit=10&page=1`,
+      12000
+    );
+    const hit = (data?.novels || []).find((n) => n.nvl_name === slug);
+    if (!hit) throw new Error("SkyNovels: novel not found for slug " + slug);
+    novelId = String(hit.id);
+  }
+  const data = await getJson(
+    `https://api.skynovels.net/api/novel-chapters/${novelId}`,
+    15000
+  );
+  const entry = data?.novel?.[0] || {};
+  const chapters = entry.chapters || [];
+  const out = [];
+  for (const c of [...chapters].sort((a, b) => (a.chp_number || 0) - (b.chp_number || 0))) {
+    if (c.chp_status && c.chp_status !== "Active") continue;
+    if (c.isVip && c.isVip !== "0" && c.isVip !== 0) continue;
+    const num = Number(c.chp_number);
+    const id = c.id;
+    if (!num || !id) continue;
+    out.push({
+      url: `https://api.skynovels.net/api/chapters/${id}`,
+      title: `Capítulo ${num}`,
+    });
+  }
+  if (!out.length) throw new Error("SkyNovels: no chapters found");
+  return out;
+}
+
+// --- ChiReads (chireads.com, French) ---
+// Novel page: /category/translatedtales/<slug>/ (or /category/original/).
+// Volumes are div.chapitre blocks, each with a div.title and <a> chapter
+// links; chapter URLs are /translatedtales/<slug>/chapitre-N-.../<date>/.
+// Verified live 2026-12-06: "Nécromancien !" = 639 chapter links
+// (ch 1–634), ch 1 div#content = 6,769 chars of French prose.
+async function tocChireads(url) {
+  let pageUrl = String(url);
+  const chapMatch = pageUrl.match(/chireads\.com\/(translatedtales|original)\/([a-z0-9][a-z0-9\-]*)\/chapitre-/i);
+  if (chapMatch) {
+    pageUrl = `https://chireads.com/category/${chapMatch[1]}/${chapMatch[2]}/`;
+  }
+  const html = await smartGetText(pageUrl, 15000, 45000);
+  const doc = parseHtml(html);
+  // Volume blocks hold most chapters, but a few links (e.g. the latest
+  // chapters at the top of the page) sit outside div.chapitre — collect
+  // both sets and dedupe by chapter number.
+  const anchors = [
+    ...doc.querySelectorAll("div.chapitre a[href]"),
+    ...doc.querySelectorAll("a[href*=\"chapitre-\"]"),
+  ];
+  const byNum = new Map();
+  for (const a of anchors) {
+    let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+    if (raw.startsWith("/")) raw = "https://chireads.com" + raw;
+    const cm = raw.match(/\/chapitre-(\d+)(?:[-/]|$)/);
+    if (!cm) continue;
+    const num = Number(cm[1]);
+    if (!byNum.has(num)) {
+      const text = (a.textContent || "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+      // The "Commencer la Lecture" start-reading link points at ch 1
+      // but carries no chapter title — fall back to Chapitre N.
+      const title = /chapitre/i.test(text) ? text : `Chapitre ${num}`;
+      byNum.set(num, { url: raw, title });
+    }
+  }
+  if (!byNum.size) throw new Error("ChiReads: no chapters found");
+  return [...byNum.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, e]) => e);
+}
+
+// --- NovelFrance (novelfrance.fr, French, API-only) ---
+// TOC: GET /api/chapters/<slug>?skip=<n>&take=100 returns
+// {total, hasMore, chapters: [{chapterNumber, title, slug, isPremium,
+// wordCount}]}. Chapter pages are /novel/<slug>/<chapterSlug> with prose
+// in .chapter-content. Verified live 2026-12-06: Shadow Slave = 3,261
+// chapters, 0 premium, ch 1 = 11,693 chars. Premium chapters are
+// skipped so EPUBs contain only free chapters.
+async function tocNovelFrance(url) {
+  const m = String(url).match(/novelfrance\.fr\/novel\/([a-z0-9][a-z0-9\-]*)/i);
+  if (!m) throw new Error("NovelFrance: no novel slug in URL");
+  const slug = m[1];
+  const byNum = new Map();
+  let skip = 0;
+  let total = 0;
+  for (let page = 0; page < 200; page++) {
+    const data = await getJson(
+      `https://novelfrance.fr/api/chapters/${slug}?skip=${skip}&take=100`,
+      15000
+    );
+    if (data?.total) total = Number(data.total) || total;
+    const chapters = data?.chapters || [];
+    for (const c of chapters) {
+      if (c.isPremium) continue;
+      const num = Number(c.chapterNumber);
+      const cslug = (c.slug || "").trim();
+      if (!num || !cslug || byNum.has(num)) continue;
+      const title = (c.title || "").trim()
+        ? `Chapter ${num}: ${(c.title || "").trim()}`
+        : `Chapter ${num}`;
+      byNum.set(num, { url: `https://novelfrance.fr/novel/${slug}/${cslug}`, title });
+    }
+    if (!data?.hasMore || !chapters.length) break;
+    skip += chapters.length;
+  }
+  // The API's tail paging can miss the last chapter (verified 2026-12-06:
+  // skip=3250 returns ch 3250–3260 with hasMore=false while total=3261),
+  // so sweep the tail directly and merge anything the walk missed.
+  if (total > byNum.size) {
+    try {
+      const tail = await getJson(
+        `https://novelfrance.fr/api/chapters/${slug}?skip=${Math.max(0, total - 10)}&take=20`,
+        15000
+      );
+      for (const c of tail?.chapters || []) {
+        if (c.isPremium) continue;
+        const num = Number(c.chapterNumber);
+        const cslug = (c.slug || "").trim();
+        if (!num || !cslug || byNum.has(num)) continue;
+        const title = (c.title || "").trim()
+          ? `Chapter ${num}: ${(c.title || "").trim()}`
+          : `Chapter ${num}`;
+        byNum.set(num, { url: `https://novelfrance.fr/novel/${slug}/${cslug}`, title });
+      }
+    } catch {
+      // Tail sweep is best-effort; the walked list stands.
+    }
+  }
+  if (!byNum.size) throw new Error("NovelFrance: no chapters found");
+  return [...byNum.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, e]) => e);
+}
+
+// --- XperimentalHamid (xperimentalhamid.com, WordPress blog, ~2 novels) ---
+// The tag-archive TOC would need a ~784-page walk, so the TOC uses the
+// WordPress REST API instead: resolve the novel's tag slug to a tag id
+// (GET /wp-json/wp/v2/tags?slug=<slug>), then walk
+// /wp-json/wp/v2/posts?tags=<id>&per_page=100&page=N in batches of 5,
+// keeping posts titled "Chapter N of ...". Verified live 2026-12-06:
+// tag the-amazing-son-in-law = id 1132; range-page chain walk only
+// reaches ch 2383–6000 of 7,340, so the WP route is the complete one.
+async function xperimentalhamidTagSlug(url) {
+  const u = String(url);
+  let m = u.match(/xperimentalhamid\.com\/tag\/([a-z0-9][a-z0-9\-]*)/i);
+  if (m) return m[1];
+  m = u.match(/chapter-(\d+)-of-([a-z0-9][a-z0-9\-]*?)-novel-/i);
+  if (m) return m[2];
+  m = u.match(/\/([a-z0-9][a-z0-9\-]*?)-novel-chapter-\d+/i);
+  if (m) return m[1];
+  m = u.match(/\/([a-z0-9][a-z0-9\-]*?)-chapter-\d+-to-\d+/i);
+  if (m) return m[1];
+  m = u.match(/chapter-\d+-to-\d+-of-([a-z0-9][a-z0-9\-]*?)-novel-/i);
+  if (m) return m[1];
+  const html = await smartGetText(u, 15000, 45000);
+  const doc = parseHtml(html);
+  for (const a of doc.querySelectorAll("a[href*=\"/tag/\"]")) {
+    const tm = (a.getAttribute("href") || "").match(/\/tag\/([a-z0-9][a-z0-9\-]*)/i);
+    if (tm) return tm[1];
+  }
+  throw new Error("XperimentalHamid: could not find the novel tag");
+}
+
+async function tocXperimentalhamid(url) {
+  const slug = await xperimentalhamidTagSlug(url);
+  const tags = await getJson(
+    `https://xperimentalhamid.com/wp-json/wp/v2/tags?slug=${encodeURIComponent(slug)}`,
+    15000
+  );
+  const tag = Array.isArray(tags) ? tags[0] : null;
+  if (!tag?.id) throw new Error("XperimentalHamid: tag not found for " + slug);
+  const byNum = new Map();
+  const ranges = [];
+  let page = 1;
+  let done = false;
+  while (!done && page <= 150) {
+    const batch = [];
+    for (let i = 0; i < 5 && page + i <= 150; i++) {
+      batch.push(
+        (async () => {
+          const u = `https://xperimentalhamid.com/wp-json/wp/v2/posts?tags=${tag.id}&per_page=100&page=${page + i}`;
+          try {
+            return await getJson(u, 15000);
+          } catch {
+            try {
+              return await getJson(u, 15000);
+            } catch {
+              // One failed page must not end the walk — later pages
+              // still hold chapters (a transient failure used to stop
+              // the walk at ~5,000 of 7,340 chapters).
+              return null;
+            }
+          }
+        })()
+      );
+    }
+    const results = await Promise.all(batch);
+    let lastShort = false;
+    for (const posts of results) {
+      if (!posts) continue;
+      const list = Array.isArray(posts) ? posts : [];
+      if (list.length < 100) lastShort = true;
+      for (const p of list) {
+        const title = ((p.title || {}).rendered || "")
+          .replace(/<[^>]+>/g, "")
+          .replace(/&#8211;|&#8212;|–|—/g, "-")
+          .replace(/\s+/g, " ")
+          .trim();
+        // Individual chapter posts: "Chapter 7340 of The Amazing ...".
+        const nm = title.match(/^Chapter (\d+) of /i);
+        if (nm) {
+          const num = Number(nm[1]);
+          const link = (p.link || "").trim();
+          if (!num || !link) continue;
+          if (!byNum.has(num)) byNum.set(num, { url: link, title: `Chapter ${num}` });
+          continue;
+        }
+        // Range posts: "Chapter 341 - 345 of The Amazing ..." — one
+        // post holds 2–5 chapters. The early chapters (1–2382 of
+        // Amazing Son in Law) exist ONLY as range posts.
+        const rm = title.match(/^Chapter (\d+)\s*-\s*(\d+) of /i);
+        if (rm) {
+          const link = (p.link || "").trim();
+          if (link) ranges.push({ start: Number(rm[1]), end: Number(rm[2]), url: link });
+        }
+      }
+    }
+    if (lastShort) done = true;
+    page += batch.length;
+  }
+  // A range post's article contains all its chapters' text, so when a
+  // range covers chapters the individual set lacks, keep the range post
+  // and drop any individual posts inside that range (their text is
+  // already in the range post — otherwise ch 51 would appear twice).
+  const out = [];
+  const coveredByRange = new Set();
+  for (const r of ranges) {
+    let needed = false;
+    for (let n = r.start; n <= r.end; n++) {
+      if (!byNum.has(n)) {
+        needed = true;
+        break;
+      }
+    }
+    if (!needed) continue;
+    for (let n = r.start; n <= r.end; n++) coveredByRange.add(n);
+    out.push({ url: r.url, title: `Chapters ${r.start}–${r.end}`, _num: r.start });
+  }
+  for (const [num, e] of byNum) {
+    if (!coveredByRange.has(num)) out.push({ ...e, _num: num });
+  }
+  out.sort((a, b) => a._num - b._num);
+  const entries = out.map(({ url, title }) => ({ url, title }));
+  if (!entries.length) throw new Error("XperimentalHamid: no chapters found");
+  return entries;
+}
+
 // --- Novelight (novelight.net) ---
 async function tocHoneyfeed(url) {
   const m = new URL(url).pathname.match(/\/novels\/(\d+)/);
@@ -7329,6 +7779,10 @@ export function siteKey(hostname) {
   if (host.includes("xiaxuenovels.xyz")) return "xiaxuenovels";
   if (host.includes("novelphoenix.com")) return "novelphoenix";
   if (host.includes("truyenfull.")) return "truyenfull";
+  if (host.includes("skynovels.net")) return "skynovels";
+  if (host.includes("chireads.com")) return "chireads";
+  if (host.includes("novelfrance.fr")) return "novelfrance";
+  if (host.includes("xperimentalhamid.com")) return "xperimentalhamid";
   if (host.includes("lncrawl.bitanon.dev")) return "lncrawl";
   if (host.includes("noveli.to")) return "noveli";
   if (host.includes("lightnovel.to")) return "lightnovelto";
@@ -7565,6 +8019,14 @@ export async function fetchChapterLinks(tocUrl, linkSelector = "") {
         return tocNovelphoenix(tocUrl);
       case "truyenfull":
         return tocTruyenfull(tocUrl);
+      case "skynovels":
+        return tocSkynovels(tocUrl);
+      case "chireads":
+        return tocChireads(tocUrl);
+      case "novelfrance":
+        return tocNovelFrance(tocUrl);
+      case "xperimentalhamid":
+        return tocXperimentalhamid(tocUrl);
       case "matchanovels":
         return tocMatchaNovels(tocUrl);
       // New sites
@@ -7737,6 +8199,14 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyGeneric(chapterUrl, "#content");
       case "truyenfull":
         return bodyGeneric(chapterUrl, "#chapter-c");
+      case "skynovels":
+        return bodySkynovels(chapterUrl);
+      case "chireads":
+        return bodyGeneric(chapterUrl, "div#content");
+      case "novelfrance":
+        return bodyGeneric(chapterUrl, ".chapter-content");
+      case "xperimentalhamid":
+        return bodyGeneric(chapterUrl, "article");
       case "matchanovels":
         return bodyGeneric(chapterUrl, ".mn-lector");
       // New sites

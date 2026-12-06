@@ -674,6 +674,63 @@ export async function searchTruyenfullBooks(
 }
 
 /**
+ * Search skynovels.net on the server (Spanish JSON API
+ * api.skynovels.net/api/novels?q=...). Needs the backend to be up; it
+ * throws when it is not.
+ */
+export async function searchSkynovelsBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/skynovels/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
+ * Search chireads.com on the server (GET /search?x=0&y=0&name=...).
+ * Needs the backend to be up; it throws when it is not.
+ */
+export async function searchChireadsBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/chireads/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
+ * Search novelfrance.fr on the server (JSON API /api/search?q=...).
+ * Needs the backend to be up; it throws when it is not.
+ */
+export async function searchNovelFranceBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/novelfrance/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
+ * Search xperimentalhamid.com on the server (WordPress GET /?s=...).
+ * Needs the backend to be up; it throws when it is not.
+ */
+export async function searchXperimentalhamidBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/xperimentalhamid/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/**
  * Search nobadnovel.com's catalogue on the server (paginated /series
  * listing, filtered by title). Needs the backend to be up; it throws
  * when it is not.
