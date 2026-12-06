@@ -14,7 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { engineSearch, cancelSearch, engineLoadMetadata, EngineSearchResult } from '@/utils/webtoepub/bridge';
 import LibrarySuggestion from './LibrarySuggestion';
 import { normalizeBookSearch } from '@/utils/librarySearch';
-import { backendToc, hostNeedsHeroku, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchLightNovelToBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchWuxiadreamsBooks, searchMubooksBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks, searchAlphapolisBooks, searchAsianovelBooks, searchLiteroticaBooks, searchDasuitlBooks, searchXiaxueNovelsBooks, searchNovelbuddyBooks, searchNovelphoenixBooks, searchTruyenfullBooks, searchSkynovelsBooks, searchChireadsBooks, searchNovelFranceBooks, searchXperimentalhamidBooks } from '@/utils/backend';
+import { backendToc, hostNeedsHeroku, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchLightNovelToBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchWuxiadreamsBooks, searchMubooksBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks, searchAlphapolisBooks, searchAsianovelBooks, searchLiteroticaBooks, searchDasuitlBooks, searchXiaxueNovelsBooks, searchNovelbuddyBooks, searchNovelphoenixBooks, searchTruyenfullBooks, searchSkynovelsBooks, searchChireadsBooks, searchNovelFranceBooks, searchXperimentalhamidBooks, searchPsychficBooks, searchSiyeBooks, searchMidnightwhispersBooks, searchMttBooks, searchNarutoficBooks, searchWalkingtheplankBooks, searchWhoficBooks, searchGluttonyfictionBooks, searchLumosBooks, searchMediaminerBooks, searchAlthistoryBooks, searchPmdfanfictionBooks, searchTouchfluffytailBooks, searchTrekfanfictionBooks, searchFictionalleyBooks, searchStoriesofardaBooks, searchReadonlymindBooks, searchAdultfanfictionBooks, searchMasseffect2Books } from '@/utils/backend';
 import { LiveStats } from '@/components/LiveStats';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
@@ -552,6 +552,64 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
       const xperimentalhamidPromise = isBackendEnabled()
         ? searchXperimentalhamidBooks(query, 10).then(makeMerge('xperimentalhamid.com')).catch(() => {})
         : Promise.resolve();
+      // The 19 wpd.my sites run alongside too; same guarantee.
+      const psychficPromise = isBackendEnabled()
+        ? searchPsychficBooks(query, 10).then(makeMerge('psychfic.com')).catch(() => {})
+        : Promise.resolve();
+      const siyePromise = isBackendEnabled()
+        ? searchSiyeBooks(query, 10).then(makeMerge('siye.co.uk')).catch(() => {})
+        : Promise.resolve();
+      const midnightwhispersPromise = isBackendEnabled()
+        ? searchMidnightwhispersBooks(query, 10).then(makeMerge('midnightwhispers.net')).catch(() => {})
+        : Promise.resolve();
+      const mttPromise = isBackendEnabled()
+        ? searchMttBooks(query, 10).then(makeMerge('mtt.just-once.net')).catch(() => {})
+        : Promise.resolve();
+      const narutoficPromise = isBackendEnabled()
+        ? searchNarutoficBooks(query, 10).then(makeMerge('narutofic.org')).catch(() => {})
+        : Promise.resolve();
+      const walkingtheplankPromise = isBackendEnabled()
+        ? searchWalkingtheplankBooks(query, 10).then(makeMerge('walkingtheplank.org')).catch(() => {})
+        : Promise.resolve();
+      const whoficPromise = isBackendEnabled()
+        ? searchWhoficBooks(query, 10).then(makeMerge('whofic.com')).catch(() => {})
+        : Promise.resolve();
+      const gluttonyfictionPromise = isBackendEnabled()
+        ? searchGluttonyfictionBooks(query, 10).then(makeMerge('gluttonyfiction.com')).catch(() => {})
+        : Promise.resolve();
+      const lumosPromise = isBackendEnabled()
+        ? searchLumosBooks(query, 10).then(makeMerge('lumos.sycophanthex.com')).catch(() => {})
+        : Promise.resolve();
+      const mediaminerPromise = isBackendEnabled()
+        ? searchMediaminerBooks(query, 10).then(makeMerge('mediaminer.org')).catch(() => {})
+        : Promise.resolve();
+      const althistoryPromise = isBackendEnabled()
+        ? searchAlthistoryBooks(query, 10).then(makeMerge('althistory.com')).catch(() => {})
+        : Promise.resolve();
+      const pmdfanfictionPromise = isBackendEnabled()
+        ? searchPmdfanfictionBooks(query, 10).then(makeMerge('pmdfanfiction.com')).catch(() => {})
+        : Promise.resolve();
+      const touchfluffytailPromise = isBackendEnabled()
+        ? searchTouchfluffytailBooks(query, 10).then(makeMerge('touchfluffytail.org')).catch(() => {})
+        : Promise.resolve();
+      const trekfanfictionPromise = isBackendEnabled()
+        ? searchTrekfanfictionBooks(query, 10).then(makeMerge('trekfanfiction.net')).catch(() => {})
+        : Promise.resolve();
+      const fictionalleyPromise = isBackendEnabled()
+        ? searchFictionalleyBooks(query, 10).then(makeMerge('fictionalley-archive.org')).catch(() => {})
+        : Promise.resolve();
+      const storiesofardaPromise = isBackendEnabled()
+        ? searchStoriesofardaBooks(query, 10).then(makeMerge('storiesofarda.com')).catch(() => {})
+        : Promise.resolve();
+      const readonlymindPromise = isBackendEnabled()
+        ? searchReadonlymindBooks(query, 10).then(makeMerge('readonlymind.com')).catch(() => {})
+        : Promise.resolve();
+      const adultfanfictionPromise = isBackendEnabled()
+        ? searchAdultfanfictionBooks(query, 10).then(makeMerge('adult-fanfiction.org')).catch(() => {})
+        : Promise.resolve();
+      const masseffect2Promise = isBackendEnabled()
+        ? searchMasseffect2Books(query, 10).then(makeMerge('masseffect2.in')).catch(() => {})
+        : Promise.resolve();
       await Promise.all([
         engineSearch(
           query,
@@ -595,6 +653,25 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
         chireadsPromise,
         novelfrancePromise,
         xperimentalhamidPromise,
+        psychficPromise,
+        siyePromise,
+        midnightwhispersPromise,
+        mttPromise,
+        narutoficPromise,
+        walkingtheplankPromise,
+        whoficPromise,
+        gluttonyfictionPromise,
+        lumosPromise,
+        mediaminerPromise,
+        althistoryPromise,
+        pmdfanfictionPromise,
+        touchfluffytailPromise,
+        trekfanfictionPromise,
+        fictionalleyPromise,
+        storiesofardaPromise,
+        readonlymindPromise,
+        adultfanfictionPromise,
+        masseffect2Promise,
       ]);
       setSearchStatus('');
     } catch (err) {

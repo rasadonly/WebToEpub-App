@@ -43,6 +43,25 @@ import {
   searchChireads,
   searchNovelFrance,
   searchXperimentalhamid,
+  searchPsychfic,
+  searchSiye,
+  searchMidnightwhispers,
+  searchMtt,
+  searchNarutofic,
+  searchWalkingtheplank,
+  searchWhofic,
+  searchGluttonyfiction,
+  searchLumos,
+  searchMediaminer,
+  searchAlthistory,
+  searchPmdfanfiction,
+  searchTouchfluffytail,
+  searchTrekfanfiction,
+  searchFictionalley,
+  searchStoriesofarda,
+  searchReadonlymind,
+  searchAdultfanfiction,
+  searchMasseffect2,
   lncrawlAuthHeader,
 } from "./fetcher.js";
 import { buildEpub, sanitizeFilename, writeChapterFile, countEpubChapters, epubTitle } from "./epub.js";
@@ -781,6 +800,50 @@ app.get("/api/xperimentalhamid/search", async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 });
+
+// ── wpd.my 34-site searches (6 Dec 2026) ────────────────────────────────────
+// eFiction POST search.php (9): psychfic, siye, midnightwhispers, mtt,
+// narutofic, walkingtheplank, whofic (GET), gluttonyfiction, lumos.
+// WordPress GET /?s= (3): pmdfanfiction, touchfluffytail, trekfanfiction.
+// XenForo GET (1): althistory. Singles (6): mediaminer, fictionalley,
+// storiesofarda, readonlymind, adultfanfiction, masseffect2.
+const wpdSearchRoutes = [
+  ["/api/psychfic/search", searchPsychfic],
+  ["/api/siye/search", searchSiye],
+  ["/api/midnightwhispers/search", searchMidnightwhispers],
+  ["/api/mtt/search", searchMtt],
+  ["/api/narutofic/search", searchNarutofic],
+  ["/api/walkingtheplank/search", searchWalkingtheplank],
+  ["/api/whofic/search", searchWhofic],
+  ["/api/gluttonyfiction/search", searchGluttonyfiction],
+  ["/api/lumos/search", searchLumos],
+  ["/api/mediaminer/search", searchMediaminer],
+  ["/api/althistory/search", searchAlthistory],
+  ["/api/pmdfanfiction/search", searchPmdfanfiction],
+  ["/api/touchfluffytail/search", searchTouchfluffytail],
+  ["/api/trekfanfiction/search", searchTrekfanfiction],
+  ["/api/fictionalley/search", searchFictionalley],
+  ["/api/storiesofarda/search", searchStoriesofarda],
+  ["/api/readonlymind/search", searchReadonlymind],
+  ["/api/adultfanfiction/search", searchAdultfanfiction],
+  ["/api/masseffect2/search", searchMasseffect2],
+];
+for (const [path, fn] of wpdSearchRoutes) {
+  app.get(path, async (req, res) => {
+    try {
+      const q = String(req.query.q || "").trim();
+      if (!q) return res.status(400).json({ error: "q required" });
+      const limit = Math.min(
+        Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
+        50
+      );
+      const results = await fn(q, limit);
+      res.json({ results });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+}
 
 // ── CORS proxy ────────────────────────────────────────────────────────────────
 // The browser can't fetch most novel sites directly due to CORS restrictions.

@@ -475,7 +475,13 @@ export function unwrapProxyUrl(url) {
   if (url.includes("/api/proxy?url=") || url.includes("?url=")) {
     try {
       const match = url.match(/[?&]url=([^&]+)/);
-      if (match) return decodeURIComponent(match[1]);
+      if (match) {
+        // The proxy URL-encodes the target href, whose & arrives as
+        // %26amp%3B (the original HTML had &amp;). One decode leaves a
+        // literal "&amp;" which breaks query matching (e.g. chapter=);
+        // normalise it to & here, centrally, for every parser.
+        return decodeURIComponent(match[1]).replace(/&amp;/g, "&");
+      }
     } catch {}
   }
   return url;
@@ -3285,6 +3291,423 @@ export async function searchXperimentalhamid(query, limit = 10) {
   return out;
 }
 
+// --- wpd.my 34-site searches (6 Dec 2026) ---
+// eFiction POST search (9 sites): the Lovable proxy ignores POST bodies,
+// so search POSTs DIRECTLY (like searchReadNovel), never via smartGetText.
+// Results are distinct viewstory.php?sid= links; age-gated stories link
+// via a javascript:confirm href embedding the same URL with
+// &warning=/&ageconsent= params, which are kept on the result URL.
+function efictionSearchResults(html, searchUrl, limit) {
+  const doc = parseHtml(html);
+  const sU = new URL(searchUrl);
+  const dir = sU.pathname.slice(0, sU.pathname.lastIndexOf("/") + 1);
+  const out = [];
+  const seen = new Set();
+  for (const a of doc.querySelectorAll("a[href]")) {
+    const raw = (a.getAttribute("href") || "").trim();
+    const sidM = raw.match(/viewstory\.php\?sid=(\d+)/);
+    if (!sidM) continue;
+    const sid = sidM[1];
+    if (seen.has(sid)) continue;
+    const title = (a.textContent || "").replace(/\s+/g, " ").trim();
+    if (!title) continue;
+    const gate = [];
+    for (const gm of raw.matchAll(/(?:^|[?&]|&amp;)(warning|ageconsent)=([^"'&\s;]+)/g)) {
+      gate.push(`${gm[1]}=${gm[2]}`);
+    }
+    const abs = `${sU.origin}${dir}viewstory.php?sid=${sid}${gate.length ? "&" + gate.join("&") : ""}`;
+    seen.add(sid);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+async function efictionSearchPost(origin, searchPath, params, limit) {
+  const body = new URLSearchParams(params).toString();
+  const target = `${origin}${searchPath}`;
+  const headers = {
+    ...DEFAULT_HEADERS,
+    "Content-Type": "application/x-www-form-urlencoded",
+    Referer: `${origin}/`,
+    Origin: origin,
+  };
+  // Direct first; on a non-OK status or fetch error, retry through the
+  // proxy pool (the Lovable proxy ignores POST bodies, so it is skipped).
+  // Sycophanthex hosts intermittently 403 the dyno IP on POST (lumos
+  // 403s even plain GETs at times) — the proxy routes use a different
+  // egress IP. A valid empty result (nonsense query) is a 200 and is
+  // returned as-is, never retried.
+  const routes = ["", ...PROXIES.filter((p) => p && !p.includes("lovable"))];
+  let lastErr = null;
+  for (let i = 0; i < routes.length; i++) {
+    try {
+      const res = await fetch(buildUrl(routes[i], target), {
+        method: "POST",
+        headers,
+        body,
+        redirect: "follow",
+        signal: AbortSignal.timeout(i === 0 ? 45000 : 20000),
+      });
+      if (!res.ok) {
+        lastErr = new Error(`eFiction search failed: HTTP ${res.status}`);
+        continue;
+      }
+      return efictionSearchResults(await res.text(), target, limit);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error("eFiction search failed");
+}
+
+// Search psychfic.com (POST search.php, searchtype=title).
+export async function searchPsychfic(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  return efictionSearchPost("https://psychfic.com", "/search.php", { searchtype: "title", searchterm: q, submit: "Submit" }, limit);
+}
+
+// Search siye.co.uk (POST search.php, searchtype=title; GET works too).
+export async function searchSiye(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  return efictionSearchPost("https://siye.co.uk", "/search.php", { searchtype: "title", searchterm: q, submit: "Submit" }, limit);
+}
+
+// Search midnightwhispers.net (POST search.php, searchtype=title).
+export async function searchMidnightwhispers(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  return efictionSearchPost("https://midnightwhispers.net", "/search.php", { searchtype: "title", searchterm: q, submit: "Submit" }, limit);
+}
+
+// Search mtt.just-once.net (POST /fanfiction/search.php, searchtype=title).
+export async function searchMtt(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  return efictionSearchPost("https://mtt.just-once.net", "/fanfiction/search.php", { searchtype: "title", searchterm: q, submit: "Submit" }, limit);
+}
+
+// Search narutofic.org (POST search.php, searchtype=title).
+export async function searchNarutofic(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  return efictionSearchPost("https://narutofic.org", "/search.php", { searchtype: "title", searchterm: q, submit: "Submit" }, limit);
+}
+
+// Search walkingtheplank.org (POST /archive/search.php, searchtype=title).
+export async function searchWalkingtheplank(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  return efictionSearchPost("https://walkingtheplank.org", "/archive/search.php", { searchtype: "title", searchterm: q, submit: "Submit" }, limit);
+}
+
+// Search whofic.com — GET only: direct POST returns a 5 KB stub, but GET
+// search.php?action=advanced&searchterm=...&wordlow=-500&wordhigh=1000000
+// &submit=Go works (verified live 2026-12-06).
+export async function searchWhofic(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const url = `https://whofic.com/search.php?action=advanced&searchterm=${encodeURIComponent(q)}&wordlow=-500&wordhigh=1000000&submit=Go`;
+  const html = await smartGetText(url, 7000, 17000);
+  return efictionSearchResults(html, url, limit);
+}
+
+// Search gluttonyfiction.com — POST-only, search.php?action=advanced with
+// searchtype=advanced (the standard searchtype=title form returns 0).
+export async function searchGluttonyfiction(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  return efictionSearchPost("https://gluttonyfiction.com", "/search.php?action=advanced", { searchterm: q, searchtype: "advanced", submit: "Search" }, limit);
+}
+
+// Search lumos.sycophanthex.com (POST search.php; searchtype=title must be
+// set explicitly — the default penname option returns 0 for title words).
+export async function searchLumos(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  return efictionSearchPost("https://lumos.sycophanthex.com", "/search.php", { searchtype: "title", searchterm: q, submit: "Submit" }, limit);
+}
+
+// Search mediaminer.org (GET /fanfic/src.php?srch=...&srcht=srcht — the
+// srcht=srcht param selects Title search; without it the page returns the
+// default Most Visited listing for any query). Results are
+// /fanfic/s/<fandom>/<slug>/<id> story links.
+export async function searchMediaminer(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://www.mediaminer.org/fanfic/src.php?srch=${encodeURIComponent(q)}&srcht=srcht`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  for (const a of doc.querySelectorAll("a[href]")) {
+    let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+    if (!raw) continue;
+    if (raw.startsWith("/")) raw = "https://www.mediaminer.org" + raw;
+    const m = raw.match(/mediaminer\.org(\/fanfic\/s\/[^/?#]+\/[^/?#]+\/\d+)\/?(?:[?#]|$)/i);
+    if (!m) continue;
+    const abs = `https://www.mediaminer.org${m[1]}`;
+    if (seen.has(abs)) continue;
+    const title = (a.textContent || "").replace(/\s+/g, " ").trim();
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// Search althistory.com (XenForo GET /search/search?keywords=...; results
+// are /threads/<slug>.<id>/ links).
+export async function searchAlthistory(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://www.althistory.com/search/search?keywords=${encodeURIComponent(q)}`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  // Scope to the results list (.block-body): the whole page also carries
+  // /threads/ links from the sidebar/trending widgets, and the sticky
+  // "Welcome to AltHistory!" thread appears on every search page (even a
+  // nonsense query) outside the results list.
+  for (const a of doc.querySelectorAll(".block-body a[href]")) {
+    let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+    if (!raw) continue;
+    if (raw.startsWith("/")) raw = "https://www.althistory.com" + raw;
+    // Result title links point at the matching POST
+    // (/threads/<slug>.<id>/page-N#post-M), not the thread root — accept
+    // both and canonicalise to the thread root.
+    const m = raw.match(/althistory\.com\/threads\/([^/?#]+\.\d+)(?:\/|$|[?#])/i);
+    if (!m) continue;
+    const abs = `https://www.althistory.com/threads/${m[1]}/`;
+    if (seen.has(abs)) continue;
+    const title = (a.textContent || "").replace(/\s+/g, " ").trim();
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// Shared WordPress search (GET /?s=...): results are <article> cards; the
+// title link is the story/post link. Used by pmdfanfiction, touchfluffytail
+// and trekfanfiction (verified live 2026-12-06).
+async function wordpressSearch(origin, query, limit) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(`${origin}/?s=${encodeURIComponent(q)}`, 7000, 17000);
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  const push = (a) => {
+    if (!a) return;
+    let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+    if (!raw) return;
+    if (raw.startsWith("/")) raw = origin + raw;
+    if (!raw.startsWith(origin)) return;
+    if (/\/(category|tag|author|page|feed)\//.test(raw)) return;
+    if (raw.includes("#")) raw = raw.split("#")[0]; // drop #respond anchors
+    if (seen.has(raw)) return;
+    const title = (a.textContent || "").replace(/\s+/g, " ").trim();
+    if (!title) return;
+    seen.add(raw);
+    out.push({ title, url: raw, chapters: 0, author: "", language: "", source: "" });
+  };
+  for (const art of doc.querySelectorAll("article")) {
+    const a =
+      art.querySelector("h2 a[href], h1 a[href], .entry-title a[href]") ||
+      art.querySelector("a[href]");
+    push(a);
+    if (out.length >= limit) return out;
+  }
+  if (!out.length) {
+    // Themes that don't wrap results in <article> (trekfanfiction): the
+    // result titles are h2 links.
+    for (const a of doc.querySelectorAll("h2 a[href], .entry-title a[href]")) {
+      push(a);
+      if (out.length >= limit) break;
+    }
+  }
+  return out;
+}
+
+// Search pmdfanfiction.com (WordPress GET /?s=...).
+export async function searchPmdfanfiction(query, limit = 10) {
+  return wordpressSearch("https://pmdfanfiction.com", query, limit);
+}
+
+// Search touchfluffytail.org (WordPress GET /?s=...).
+export async function searchTouchfluffytail(query, limit = 10) {
+  return wordpressSearch("https://touchfluffytail.org", query, limit);
+}
+
+// Search trekfanfiction.net (WordPress GET /?s=...).
+export async function searchTrekfanfiction(query, limit = 10) {
+  return wordpressSearch("https://trekfanfiction.net", query, limit);
+}
+
+// Search fictionalley-archive.org (GET /stories?Title=...). QUIRK: the
+// Title filter only matches LOWERCASE queries (?Title=Blood returns 0,
+// ?Title=blood returns genuine matches) — lowercase the query.
+export async function searchFictionalley(query, limit = 10) {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://fictionalley-archive.org/stories?Title=${encodeURIComponent(q)}`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  for (const a of doc.querySelectorAll("a[href]")) {
+    let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+    if (!raw) continue;
+    if (raw.startsWith("/")) raw = "https://fictionalley-archive.org" + raw;
+    const m = raw.match(/fictionalley-archive\.org(\/authors\/[^/?#]+\/[^/?#]+\.html)(?:[?#]|$)/i);
+    if (!m) continue;
+    const abs = `https://fictionalley-archive.org${m[1]}`;
+    if (seen.has(abs)) continue;
+    const title = (a.textContent || "").replace(/\s+/g, " ").trim();
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// Search storiesofarda.com (GET /search?q=...; results are /story/<id> links).
+export async function searchStoriesofarda(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://storiesofarda.com/search?q=${encodeURIComponent(q)}`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  for (const a of doc.querySelectorAll("a[href]")) {
+    let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+    if (!raw) continue;
+    if (raw.startsWith("/")) raw = "https://storiesofarda.com" + raw;
+    const m = raw.match(/storiesofarda\.com(\/story\/\d+)\/?(?:[?#]|$)/i);
+    if (!m) continue;
+    const abs = `https://storiesofarda.com${m[1]}`;
+    if (seen.has(abs)) continue;
+    const title = (a.textContent || "").replace(/\s+/g, " ").trim();
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// Search readonlymind.com (GET /search/?q=...; results are
+// /@<author>/<Story>/ links).
+export async function searchReadonlymind(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://readonlymind.com/search/?q=${encodeURIComponent(q)}`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  for (const a of doc.querySelectorAll("a[href]")) {
+    let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+    if (!raw) continue;
+    if (raw.startsWith("/")) raw = "https://readonlymind.com" + raw;
+    const m = raw.match(/readonlymind\.com(\/@[^/?#]+\/[^/?#]+\/)(?:[?#]|$)/i);
+    if (!m) continue;
+    const abs = `https://readonlymind.com${m[1]}`;
+    if (seen.has(abs)) continue;
+    const title = (a.textContent || "").replace(/\s+/g, " ").trim();
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// Search adult-fanfiction.org (GET search.php?q=... — the working param is
+// q, NOT ?search= which returns the default page. Search lives on the
+// per-fandom subdomain, not the portal; the naruto. subdomain is the one
+// verified live 2026-12-06, so it is the search scope).
+export async function searchAdultfanfiction(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://naruto.adult-fanfiction.org/search.php?q=${encodeURIComponent(q)}`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  for (const a of doc.querySelectorAll("a[href]")) {
+    const raw = (a.getAttribute("href") || "").trim();
+    const m = raw.match(/story\.php\?no=(\d+)/);
+    if (!m) continue;
+    const abs = `https://naruto.adult-fanfiction.org/story.php?no=${m[1]}`;
+    if (seen.has(abs)) continue;
+    const title = (a.textContent || "").replace(/\s+/g, " ").trim();
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// Search masseffect2.in (uCoz GET /search/?q=... — the form's real param is
+// q, not ?query= which returns a homepage-ish page. Results are
+// /publ/<section>-<id>-<n>-<m> chapter links, which is exactly what the
+// TOC walker takes as its start URL).
+export async function searchMasseffect2(query, limit = 10) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  const html = await smartGetText(
+    `https://masseffect2.in/search/?q=${encodeURIComponent(q)}`,
+    7000,
+    17000
+  );
+  const doc = parseHtml(html);
+  const out = [];
+  const seen = new Set();
+  for (const a of doc.querySelectorAll("a[href]")) {
+    let raw = unwrapProxyUrl(a.getAttribute("href") || "");
+    if (!raw) continue;
+    if (raw.startsWith("/")) raw = "https://masseffect2.in" + raw;
+    const m = raw.match(/masseffect2\.in(\/publ\/\d+-\d+-\d+-\d+)(?:[?#]|$)/i);
+    if (!m) continue;
+    const abs = `https://masseffect2.in${m[1]}`;
+    if (seen.has(abs)) continue;
+    const title = (a.textContent || "").replace(/\s+/g, " ").trim();
+    if (!title) continue;
+    seen.add(abs);
+    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 async function tocNovelPing(url) {
   const slug = novelPingSlug(url);
   if (!slug)
@@ -4827,34 +5250,68 @@ async function tocKakuyomu(url) {
   return linksFrom(html, url, 'a[href*="/episodes/"]');
 }
 
-// --- XenForo threadmarks (SpaceBattles, SufficientVelocity, QuestionableQuesting) ---
+// --- XenForo threadmarks (SpaceBattles, althistory.com, alternatehistory.com) ---
+// Threadmark index: <thread>/threadmarks, 25/page. ?per_page=200 is
+// honored (cap 200), so fetch that first, then walk ?page=N past 200.
+// Only real threadmark links are kept (href must contain /threads/ AND
+// post-): the .structItem-title selector also catches award-badge links
+// (e.g. /awards/award/13/) on some threads. Chapter URLs keep their
+// #post-N fragment — bodyXenForo uses it to target the exact post.
 async function tocXenForo(url) {
   const u = new URL(url);
   const base = u.origin;
-  // Extract thread id from URL like /threads/name.12345/
   // Thread segment is "{slug}.{id}" or a bare "{id}" (both forms occur in
   // the wild; XenForo serves the threadmark index under either).
   const threadMatch = u.pathname.match(/^(.*\/threads\/[^/]+)/);
-  const seg = threadMatch ? threadMatch[1].split('/').pop() : '';
-  if (!threadMatch || !/^\d+$/.test(seg) && !/\.\d+$/.test(seg)) return [];
+  const seg = threadMatch ? threadMatch[1].split("/").pop() : "";
+  if (!threadMatch || (!/^\d+$/.test(seg) && !/\.\d+$/.test(seg))) {
+    throw new Error("XenForo: no thread id in URL");
+  }
   // The threadmark index hangs off the thread path itself; deriving it from
   // the input URL keeps any path prefix (e.g. alternatehistory.com/forum).
   const readerUrl = `${base}${threadMatch[1]}/threadmarks`;
-  const html = await getText(readerUrl);
-  const doc = parseHtml(html);
-  const out = [];
-  // XenForo threadmark list
-  doc.querySelectorAll('.structItem--threadmark .structItem-title a[href]').forEach(a => {
-    const href = a.getAttribute('href');
-    if (href) out.push({ url: absoluteUrl(base, href), title: textOf(a) });
-  });
-  if (out.length) return out;
-  // Alternative selector
-  doc.querySelectorAll('a.threadmarkLabel[href]').forEach(a => {
-    const href = a.getAttribute('href');
-    if (href) out.push({ url: absoluteUrl(base, href), title: textOf(a) });
-  });
-  return dedupeByUrl(out);
+  const byPost = new Map();
+  const collect = (html) => {
+    let added = 0;
+    parseHtml(html)
+      .querySelectorAll(".structItem--threadmark .structItem-title a[href]")
+      .forEach((a) => {
+        const href = absoluteUrl(readerUrl, a.getAttribute("href") || "");
+        if (!href.includes("/threads/") || !href.includes("post-")) return;
+        const pm = href.match(/post-(\d+)/);
+        if (!pm || byPost.has(pm[1])) return;
+        byPost.set(pm[1], { url: href, title: textOf(a) || `Post ${pm[1]}` });
+        added++;
+      });
+    return added;
+  };
+  // First page at per_page=200 covers threads up to 200 threadmarks.
+  let page = 1;
+  let added = collect(await getText(`${readerUrl}?per_page=200`));
+  // Past 200, walk per_page=200 pages until one adds nothing new.
+  while (added >= 200) {
+    page++;
+    if (page > 50) break; // sanity cap: 10,000 threadmarks
+    added = collect(await getText(`${readerUrl}?per_page=200&page=${page}`));
+    if (!added) break;
+  }
+  if (!byPost.size) throw new Error("XenForo: no threadmarks found");
+  return [...byPost.values()];
+}
+
+// Chapter body: target the exact post the threadmark points at. A thread
+// page holds 16–25 posts, so first-match .bbWrapper returns the WRONG post
+// (the previous chapter, an OP notice, or a commenter post) most of the
+// time. Never fall back to first .bbWrapper — fail honestly instead.
+async function bodyXenForo(chapterUrl) {
+  const pm = String(chapterUrl).match(/post-(\d+)/);
+  if (!pm) throw new Error("XenForo: no post id in chapter URL");
+  const doc = parseHtml(await smartGetText(chapterUrl, 20000, 75000));
+  const html = extractWithSelector(doc, `#js-post-${pm[1]} .bbWrapper`);
+  if (!html || html.replace(/<[^>]+>/g, "").trim().length < 20) {
+    throw new Error(`XenForo: post ${pm[1]} not found on the thread page`);
+  }
+  return html;
 }
 
 // --- CreativeNovels: chapter list AJAX ---
@@ -7352,6 +7809,915 @@ async function tocXperimentalhamid(url) {
   return entries;
 }
 
+// --- eFiction family (wpd.my build, 6 Dec 2026) ---
+// 12 sites share one engine: story viewstory.php?sid=N (prefix
+// /fanfiction/ on mtt + potionsandsnitches, /archive/ on walkingtheplank),
+// chapters viewstory.php?sid=N&chapter=M, prose in #story — except siye
+// (largest leaf <td>, no #story) and whofic (<span> inside
+// div.col-12.box.BGWhite; the container also holds two
+// <form><select name="chapter"> navs that would inject the full TOC twice
+// into every chapter). Age gates are PER-STORY, never per-site: harvest
+// warning/ageconsent from the story's own JS-confirm link and append to
+// story + chapter URLs. Never use action=printable (returns stubs on
+// psychfic/narutofic). Prose is often <br>-separated (0 <p>), so never
+// require <p> elements. Sycophanthex hosts (chaos/lumos) time out ~1 in
+// 4–5 fetches and lumos 401s intermittently — the fetch retries cover it.
+// NOTE: when a page was served via the Lovable proxy, every href is
+// rewritten as api/proxy?url=<encoded>; absoluteUrl() decodes it, so
+// chapter= matching must run AFTER absoluteUrl, never on raw hrefs.
+function efictionGate(html, sid) {
+  if (!html || !sid) return "";
+  const re = new RegExp("viewstory\\.php\\?sid=" + sid + "([^\"'\\s]*)", "g");
+  let m;
+  while ((m = re.exec(html))) {
+    const tail = m[1].replace(/&amp;/g, "&");
+    if (/[?&](warning|ageconsent)=/.test("?" + tail)) {
+      const params = tail
+        .split("&")
+        .filter((p) => /^(warning|ageconsent)=/.test(p));
+      if (params.length) return "&" + params.join("&");
+    }
+  }
+  return "";
+}
+
+function efictionChapterLinks(doc, base, sid) {
+  const byNum = new Map();
+  // 1) The chapter-jump <select name="chapter"> is the authoritative list
+  //    on eFiction 3.x skins (psychfic, mtt): option value = chapter number,
+  //    text = "N. Title". The <a> list on those skins is only nav controls
+  //    ("-", "+", "Next", printable) — no real chapter links at all — so
+  //    link-only counting undercounts (psychfic 4376 is 7 chapters, not 2;
+  //    mtt 6274 is 6, not 2). Option values are bare numbers on most skins;
+  //    accept a full URL value too.
+  doc.querySelectorAll("select[name=chapter] option").forEach((o) => {
+    const val = (o.getAttribute("value") || "").trim();
+    let num = null;
+    if (/^\d+$/.test(val)) num = Number(val);
+    else {
+      const vm = val.match(/[?&]chapter=(\d+)/);
+      if (vm) num = Number(vm[1]);
+    }
+    if (num === null) return;
+    const title = textOf(o).replace(/^\d+\.\s*/, "").trim() || `Chapter ${num}`;
+    const ch = new URL(base);
+    ch.searchParams.set("sid", String(sid));
+    ch.searchParams.set("chapter", String(num));
+    ch.searchParams.delete("textsize");
+    ch.searchParams.delete("index");
+    ch.hash = "";
+    byNum.set(num, { url: ch.href, title, _num: num });
+  });
+  // 2) Chapter links (older skins list chapters as <a> rows).
+  doc.querySelectorAll("a[href]").forEach((a) => {
+    const href = absoluteUrl(base, a.getAttribute("href") || "");
+    if (!href.includes("viewstory.php") || href.includes("action=printable")) return;
+    if (href.includes("textsize=")) return; // font-size controls, not chapters
+    const m = href.match(/[?&]sid=(\d+)[^#]*[?&]chapter=(\d+)/);
+    if (!m || m[1] !== String(sid)) return;
+    const title = textOf(a);
+    if (["-", "+", "Next", "Previous", "Chapter", "Story"].includes(title)) return;
+    const num = Number(m[2]);
+    if (byNum.has(num)) return; // the <select> title wins when both exist
+    byNum.set(num, { url: href.split("#")[0], title: title || `Chapter ${num}`, _num: num });
+  });
+  return [...byNum.values()]
+    .sort((x, y) => x._num - y._num)
+    .map(({ url, title }) => ({ url, title }));
+}
+
+async function tocEfiction(url) {
+  const u = new URL(url);
+  const sid = u.searchParams.get("sid");
+  if (!sid) throw new Error("eFiction: no story id (sid) in URL");
+  let gate = "";
+  for (const [k, v] of u.searchParams) {
+    if (k === "warning" || k === "ageconsent") gate += `&${k}=${v}`;
+  }
+  const base = `${u.origin}${u.pathname}`;
+  let html = await getText(url);
+  let links = efictionChapterLinks(parseHtml(html), url, sid);
+  if (!links.length) {
+    // Gated story: the plain page is the warning interstitial with no
+    // chapter links. Harvest the gate from its own JS-confirm link and
+    // re-fetch gated (mtt, chaos, erosnsappho, whofic, gluttonyfiction).
+    gate = gate || efictionGate(html, sid);
+    if (!gate) {
+      // The story page itself may be a JS shell (proxy) with no gate link;
+      // harvest this story's gate from the site's browse pages instead
+      // (efictionGate matches this sid specifically).
+      const storyDir = u.pathname.slice(0, u.pathname.lastIndexOf("/") + 1);
+      for (const cand of [u.origin + storyDir, u.origin + "/"]) {
+        const html2 = await tryText(cand);
+        if (!html2) continue;
+        gate = efictionGate(html2, sid);
+        if (gate) break;
+      }
+    }
+    if (gate) {
+      html = await getText(`${base}?sid=${sid}${gate}`);
+      links = efictionChapterLinks(parseHtml(html), url, sid);
+    }
+  }
+  if (!links.length) {
+    // Sycophanthex skin also lists chapters under ?sid=N&index=1.
+    try {
+      const idxHtml = await getText(`${base}?sid=${sid}${gate}&index=1`);
+      links = efictionChapterLinks(parseHtml(idxHtml), url, sid);
+    } catch {}
+  }
+  if (!links.length) throw new Error("eFiction: no chapters found");
+  // Gated stories need the gate on chapter URLs too (whofic chapters were
+  // verified with &warning=Adult); ungated stories have gate === "".
+  if (gate) {
+    links = links.map((e) => ({
+      url: /[?&](warning|ageconsent)=/.test(e.url) ? e.url : e.url + gate,
+      title: e.title,
+    }));
+  }
+  return links;
+}
+
+async function bodyEfiction(chapterUrl) {
+  const u = new URL(chapterUrl);
+  const host = u.hostname.replace(/^www\./, "");
+  const sid = u.searchParams.get("sid");
+  const hasGate = /[?&](warning|ageconsent)=/.test(chapterUrl);
+  const textLen = (h) => (h ? h.replace(/<[^>]+>/g, "").trim().length : 0);
+  const proseFrom = (doc) => {
+    if (host.includes("siye.co.uk")) {
+      // No #story here: prose is the largest LEAF <td> (no nested <td>).
+      // The largest td overall is an outer wrapper with nav chrome.
+      let best = null;
+      let bestLen = 0;
+      doc.querySelectorAll("td").forEach((td) => {
+        if (td.querySelector("td")) return;
+        const len = (td.textContent || "").trim().length;
+        if (len > bestLen) {
+          bestLen = len;
+          best = td;
+        }
+      });
+      if (best && bestLen >= 200) {
+        stripInside(best, "script, style, ins, iframe");
+        return sanitizeHtml(best.innerHTML);
+      }
+      return "";
+    }
+    if (host.includes("whofic.com")) {
+      // Prose is the <span>; never the container (it holds two 495-option
+      // chapter-select forms + a header div).
+      return extractWithSelector(doc, "div.col-12.box.BGWhite > span");
+    }
+    return extractWithSelector(doc, "#story");
+  };
+  let raw = await smartGetText(chapterUrl, 20000, 75000);
+  let html = proseFrom(parseHtml(raw));
+  if ((!html || textLen(html) < 20) && !hasGate && sid) {
+    // Possibly a gated chapter fetched without its gate: harvest it from
+    // the interstitial and retry once.
+    const gate = efictionGate(raw, sid);
+    if (gate) {
+      const gated = chapterUrl.includes("?")
+        ? chapterUrl + gate
+        : chapterUrl + "?" + gate.slice(1);
+      raw = await smartGetText(gated, 20000, 75000);
+      html = proseFrom(parseHtml(raw));
+    }
+  }
+  if (!html || textLen(html) < 20) throw new Error("eFiction: chapter prose not found");
+  return html;
+}
+
+// --- Bloodshedverse (bloodshedverse.com, eFiction 2.x) ---
+// Story list: stories.php?go=chapters&no=N (N = story number = first read
+// number). Read pages: stories.php?go=read&no=M, prose in .storytext.
+// Each read page holds 1–2 chapters ("Chapters 1 and 2", "Chapter 11") —
+// one TOC entry per read page, titled from its link text.
+async function tocBloodshedverse(url) {
+  const u = new URL(url);
+  const no = u.searchParams.get("no");
+  if (!no) throw new Error("Bloodshedverse: no story number in URL");
+  let chaptersUrl = url;
+  if (u.searchParams.get("go") === "read") {
+    // A read page: find the chapters-list link on it.
+    const doc = parseHtml(await getText(url));
+    let found = "";
+    doc.querySelectorAll("a[href]").forEach((a) => {
+      if (found) return;
+      const href = absoluteUrl(url, a.getAttribute("href") || "");
+      if (href.includes("stories.php") && href.includes("go=chapters")) found = href;
+    });
+    chaptersUrl = found || `${u.origin}/stories.php?go=chapters&no=${no}`;
+  } else if (u.searchParams.get("go") !== "chapters") {
+    chaptersUrl = `${u.origin}/stories.php?go=chapters&no=${no}`;
+  }
+  const doc = parseHtml(await getText(chaptersUrl));
+  const out = [];
+  const seen = new Set();
+  doc.querySelectorAll("a[href]").forEach((a) => {
+    const href = absoluteUrl(chaptersUrl, a.getAttribute("href") || "");
+    const m = href.match(/stories\.php\?go=read&no=(\d+)/);
+    if (!m || seen.has(m[1])) return;
+    seen.add(m[1]);
+    out.push({ url: href.split("#")[0], title: textOf(a) || `Part ${out.length + 1}` });
+  });
+  if (!out.length) throw new Error("Bloodshedverse: no chapters found");
+  return out;
+}
+
+// --- Fanfic singles (wpd.my build, 6 Dec 2026) ---
+
+async function tocMediaminer(url) {
+  const doc = parseHtml(await getText(url));
+  const out = [];
+  const seen = new Set();
+  doc.querySelectorAll("a[href]").forEach((a) => {
+    const href = absoluteUrl(url, a.getAttribute("href") || "");
+    if (!href.includes("/fanfic/c/") || seen.has(href)) return;
+    seen.add(href);
+    const title = textOf(a).replace(/\s*\(\s*Chapter \d+\s*\)\s*$/i, "").trim();
+    out.push({ url: href, title: title || textOf(a) });
+  });
+  if (!out.length) throw new Error("MediaMiner: no chapters found");
+  return out;
+}
+
+async function bodyMediaminer(chapterUrl) {
+  const doc = parseHtml(await smartGetText(chapterUrl, 20000, 75000));
+  // div#content opens with a ~700–900-char breadcrumb/title/author header,
+  // and the header lives INSIDE the <article> too: an H1 breadcrumb
+  // ("... ❯ <Story> ❯ ..."), a "[ A - All Readers ]" ratings div, and a
+  // .post-meta div ("By: ..."). Drop those leading header children; the
+  // prose div (75,694 chars on ch1) follows.
+  const article = doc.querySelector("div#content article");
+  let html = "";
+  if (article) {
+    for (const child of [...article.children]) {
+      const t = (child.textContent || "").trim();
+      const cls = child.getAttribute("class") || "";
+      if (
+        child.tagName === "H1" ||
+        cls.includes("post-meta") ||
+        /All Readers|❯/.test(t)
+      ) {
+        child.remove();
+      } else break;
+    }
+    stripInside(article, "script, style, ins, iframe");
+    html = sanitizeHtml(article.innerHTML);
+  }
+  if (!html || html.replace(/<[^>]+>/g, "").trim().length < 20) {
+    html =
+      extractWithSelector(doc, "div#content article") ||
+      extractWithSelector(doc, "div#content");
+  }
+  if (!html || html.replace(/<[^>]+>/g, "").trim().length < 20) {
+    throw new Error("MediaMiner: chapter prose not found");
+  }
+  return html;
+}
+
+// Ficbook (ficbook.net, React app): the story page /readfic/<id> is a
+// contents page ("Содержание") listing parts as <li class="part"> links
+// /readfic/<id>/<partId>#part_content (two links per part — the second is
+// the #comments link, filtered out here). Part URLs are opaque internal
+// ids, never /N (those 404). A oneshot's story page IS part 1 (h2
+// "Часть N", .part_text present) — return it as the single chapter.
+async function tocFicbook(url) {
+  const m = String(url).match(/\/readfic\/([^/?#]+)/);
+  if (!m) throw new Error("Ficbook: no story id in URL");
+  const base = `https://ficbook.net/readfic/${m[1]}`;
+  const doc = parseHtml(await getText(base));
+  const out = [];
+  const seen = new Set();
+  doc.querySelectorAll("li.part a[href]").forEach((a) => {
+    const href = absoluteUrl(base, a.getAttribute("href") || "");
+    if (!href.includes("#part_content")) return;
+    const clean = href.split("#")[0];
+    if (seen.has(clean)) return;
+    seen.add(clean);
+    out.push({ url: clean, title: textOf(a) || `Part ${out.length + 1}` });
+  });
+  if (out.length) return out;
+  if (doc.querySelector(".part_text")) {
+    const h2 = doc.querySelector("h2");
+    return [{ url: base, title: textOf(h2) || "Part 1" }];
+  }
+  throw new Error("Ficbook: no parts found");
+}
+
+async function tocFanfictionsFr(url) {
+  let tocUrl = url.split("#")[0].replace(/\/$/, "");
+  if (!tocUrl.endsWith("/chapters.html")) {
+    const m = tocUrl.match(/^(https?:\/\/[^/]+\/fanfictions\/[^/]+\/\d+_[^/]+)/);
+    if (!m) throw new Error("Fanfictions.fr: no story id in URL");
+    tocUrl = `${m[1]}/chapters.html`;
+  }
+  const doc = parseHtml(await getText(tocUrl));
+  const out = [];
+  const seen = new Set();
+  doc.querySelectorAll("a[href]").forEach((a) => {
+    const href = absoluteUrl(tocUrl, a.getAttribute("href") || "");
+    if (!href.endsWith("/lire.html") || seen.has(href)) return;
+    seen.add(href);
+    out.push({ url: href, title: textOf(a) || `Chapter ${out.length + 1}` });
+  });
+  if (!out.length) throw new Error("Fanfictions.fr: no chapters found");
+  return out;
+}
+
+async function tocFanficAuthors(url) {
+  const u = new URL(url);
+  const m = u.pathname.match(/^\/([^/]+)\//);
+  if (!m) throw new Error("FanficAuthors: no story slug in URL");
+  const story = m[1];
+  const indexUrl = `${u.origin}/${story}/index/`;
+  const doc = parseHtml(await getText(indexUrl));
+  const byNum = new Map();
+  let epilogue = null;
+  doc.querySelectorAll("a[href]").forEach((a) => {
+    const href = absoluteUrl(indexUrl, a.getAttribute("href") || "");
+    if (href.includes("/reviews/") || !href.includes(`/${story}/`)) return;
+    const cm = href.match(/\/Chapter_(\d+)\//);
+    if (cm) {
+      const num = Number(cm[1]);
+      if (!byNum.has(num)) {
+        byNum.set(num, { url: href, title: textOf(a) || `Chapter ${num}`, _num: num });
+      }
+      return;
+    }
+    if (href.includes(`/${story}/Epilogue/`) && !epilogue) {
+      epilogue = { url: href, title: textOf(a) || "Epilogue" };
+    }
+  });
+  const out = [...byNum.values()]
+    .sort((x, y) => x._num - y._num)
+    .map(({ url, title }) => ({ url, title }));
+  if (epilogue) out.push(epilogue);
+  if (!out.length) throw new Error("FanficAuthors: no chapters found");
+  return out;
+}
+
+async function bodyFanficAuthors(chapterUrl) {
+  const doc = parseHtml(await smartGetText(chapterUrl, 20000, 75000));
+  const story = doc.querySelector("div.story");
+  if (!story) throw new Error("FanficAuthors: chapter prose not found");
+  // The chapter nav (Previous / Chapter 1..N / Epilogue / Next) sits INSIDE
+  // div.story, top and bottom. Remove elements whose text is only nav
+  // words, bottom-up so a nav container is judged after its links are gone.
+  const NAV_SEQ = /^(\s*(Previous|Next|Chapter\s+\d+|Epilogue)\s*)+$/;
+  for (const el of [...story.querySelectorAll("*")].reverse()) {
+    if (NAV_SEQ.test(el.textContent || "")) el.remove();
+  }
+  stripInside(story, "script, style, ins, iframe");
+  const html = sanitizeHtml(story.innerHTML);
+  if (!html || html.replace(/<[^>]+>/g, "").trim().length < 20) {
+    throw new Error("FanficAuthors: chapter prose not found");
+  }
+  return html;
+}
+
+async function tocFictionalley(url) {
+  const u = new URL(url);
+  const m = u.pathname.match(/^(\/authors\/[^/]+\/)([^/]+)\.html$/);
+  if (!m) throw new Error("FictionAlley: no story file in URL");
+  const dir = m[1];
+  const slug = m[2];
+  const doc = parseHtml(await getText(url));
+  const out = [];
+  const seen = new Set();
+  doc.querySelectorAll("a[href]").forEach((a) => {
+    const href = absoluteUrl(url, a.getAttribute("href") || "");
+    let hm;
+    try {
+      hm = new URL(href).pathname.match(/^(\/authors\/[^/]+\/)([^/]+)\.html$/);
+    } catch {
+      return;
+    }
+    if (!hm || hm[1] !== dir || hm[2] === slug || !hm[2].startsWith(slug)) return;
+    if (seen.has(href)) return;
+    seen.add(href);
+    const num = Number((hm[2].match(/(\d+)/) || [])[1] || 0);
+    out.push({ url: href, title: textOf(a) || hm[2], _num: num, _name: hm[2] });
+  });
+  out.sort((x, y) => x._num - y._num || x._name.localeCompare(y._name));
+  if (!out.length) throw new Error("FictionAlley: no chapter files found");
+  return out.map(({ url, title }) => ({ url, title }));
+}
+
+async function tocLcfanfic(url) {
+  const doc = parseHtml(await getText(url));
+  const h1 = doc.querySelector("h1");
+  const title =
+    textOf(h1) ||
+    (doc.querySelector("title")?.textContent || "").replace(/\s+by\s+.*$/i, "").trim() ||
+    "Story";
+  return [{ url: url.split("#")[0], title }];
+}
+
+async function bodyLcfanfic(chapterUrl) {
+  const doc = parseHtml(await smartGetText(chapterUrl, 20000, 75000));
+  const main = doc.querySelector("main");
+  if (!main) throw new Error("Lcfanfic: chapter prose not found");
+  // The story header (title, author, rating, summary, story size) sits
+  // inside <main> at the top. Drop leading children while they look like
+  // header lines; prose follows.
+  for (const child of [...main.children]) {
+    const t = (child.textContent || "").trim();
+    if (
+      child.tagName === "H1" ||
+      t.length === 0 ||
+      /^(Read in other|By\s)/i.test(t) ||
+      /(Summary:|Story Size:|Rated:|Submitted:)/.test(t)
+    ) {
+      child.remove();
+    } else break;
+  }
+  stripInside(main, "script, style, ins, iframe");
+  const html = sanitizeHtml(main.innerHTML);
+  if (!html || html.replace(/<[^>]+>/g, "").trim().length < 20) {
+    throw new Error("Lcfanfic: chapter prose not found");
+  }
+  return html;
+}
+
+async function tocPhoenixsong(url) {
+  const doc = parseHtml(await getText(url));
+  const out = [];
+  const seen = new Set();
+  doc.querySelectorAll('select[name="chao"] option[value]').forEach((o) => {
+    const href = absoluteUrl(url, o.getAttribute("value") || "");
+    if (!href || seen.has(href)) return;
+    seen.add(href);
+    out.push({ url: href, title: textOf(o) || `Chapter ${out.length + 1}` });
+  });
+  if (!out.length) throw new Error("PhoenixSong: no chapters found");
+  return out;
+}
+
+async function bodyPhoenixsong(chapterUrl) {
+  const doc = parseHtml(await smartGetText(chapterUrl, 20000, 75000));
+  const ps = [...doc.querySelectorAll("p")];
+  if (!ps.length) throw new Error("PhoenixSong: chapter prose not found");
+  // Prose is bare <p>s (direct children of <body> or singly wrapped in
+  // <center>). Drop the leading metadata block (Author/Story/Rating/
+  // Setting/Status/Reviews/Words: lines + leading --- separators) and keep
+  // everything after, including short dialogue one-liners.
+  const META = /^(Author|Story|Rating|Setting|Status|Reviews|Words):/;
+  let i = 0;
+  while (i < ps.length) {
+    const t = (ps[i].textContent || "").trim();
+    if (META.test(t) || t === "---") i++;
+    else break;
+  }
+  const kept = ps.slice(i);
+  if (!kept.length) throw new Error("PhoenixSong: chapter prose not found");
+  const html = sanitizeHtml(kept.map((p) => `<p>${p.innerHTML}</p>`).join("\n"));
+  if (html.replace(/<[^>]+>/g, "").trim().length < 20) {
+    throw new Error("PhoenixSong: chapter prose not found");
+  }
+  return html;
+}
+
+async function tocPmdfanfiction(url) {
+  const u = new URL(url);
+  const m = u.pathname.match(/^\/story\/([^/]+)/);
+  if (!m) throw new Error("PMDFanfiction: no story slug in URL");
+  const story = m[1];
+  const storyUrl = `${u.origin}/story/${story}/`;
+  const doc = parseHtml(await getText(storyUrl));
+  const out = [];
+  const seen = new Set();
+  doc.querySelectorAll("a[href]").forEach((a) => {
+    const href = absoluteUrl(storyUrl, a.getAttribute("href") || "").split("#")[0];
+    const cm = href.match(/^https?:\/\/[^/]+\/story\/([^/]+)\/([^/]+)\/$/);
+    if (!cm || cm[1] !== story || seen.has(href)) return;
+    seen.add(href);
+    out.push({ url: href, title: textOf(a) || cm[2] });
+  });
+  if (!out.length) throw new Error("PMDFanfiction: no chapters found");
+  return out;
+}
+
+async function tocStoriesOfArda(url) {
+  const u = new URL(url);
+  const m = u.pathname.match(/^\/story\/(\d+)/);
+  if (!m) throw new Error("StoriesOfArda: no story id in URL");
+  const id = m[1];
+  const doc = parseHtml(await getText(`${u.origin}/story/${id}`));
+  const out = [];
+  const seen = new Set();
+  doc.querySelectorAll("a[href]").forEach((a) => {
+    const href = absoluteUrl(url, a.getAttribute("href") || "");
+    if (!href.includes(`/story/${id}/chapter/`) || seen.has(href)) return;
+    seen.add(href);
+    out.push({ url: href, title: textOf(a) || `Chapter ${out.length + 1}` });
+  });
+  if (!out.length) throw new Error("StoriesOfArda: no chapters found");
+  return out;
+}
+
+async function tocTouchFluffyTail(url) {
+  const doc = parseHtml(await getText(url));
+  const h1 = doc.querySelector("h1");
+  const title =
+    textOf(h1) || (doc.querySelector("title")?.textContent || "").trim() || "Story";
+  return [{ url: url.split("#")[0], title }];
+}
+
+async function tocReadonlymind(url) {
+  const u = new URL(url);
+  const m = u.pathname.match(/^\/@([^/]+)\/([^/]+)/);
+  if (!m) throw new Error("ReadonlyMind: no author/story in URL");
+  const base = `${u.origin}/@${m[1]}/${m[2]}/`;
+  const doc = parseHtml(await getText(base));
+  const out = [];
+  const seen = new Set();
+  doc.querySelectorAll("section#chapter-list a[href]").forEach((a) => {
+    const href = absoluteUrl(base, a.getAttribute("href") || "");
+    if (!href.startsWith(base) || seen.has(href)) return;
+    seen.add(href);
+    out.push({ url: href, title: textOf(a) || `Chapter ${out.length + 1}` });
+  });
+  if (out.length) return out;
+  // Fallback: chapters are sequential /N/ — probe until the first 404.
+  for (let n = 1; n <= 100; n++) {
+    const chapterUrl = `${base}${n}/`;
+    if (!(await tryText(chapterUrl))) break;
+    out.push({ url: chapterUrl, title: `Chapter ${n}` });
+  }
+  if (!out.length) throw new Error("ReadonlyMind: no chapters found");
+  return out;
+}
+
+async function bodyReadonlymind(chapterUrl) {
+  const doc = parseHtml(await smartGetText(chapterUrl, 20000, 75000));
+  const article = doc.querySelector("article");
+  if (!article) throw new Error("ReadonlyMind: chapter prose not found");
+  // <article> opens with a header block (title / chapter / author / tags).
+  // Drop a leading <header> and any leading child carrying the tags line,
+  // and strip the <nav> elements (one before the epigraph, one after the
+  // prose — "First chapter / Story index / Next chapter >") as well.
+  // (Every page's <h1> is literally "Age verification required" — not the
+  // title; use <title> for that instead.)
+  for (const child of [...article.children]) {
+    const t = (child.textContent || "").trim();
+    if (child.tagName === "HEADER" || /Tags:/.test(t) || t === "Age verification required") {
+      child.remove();
+    } else break;
+  }
+  stripInside(article, "script, style, ins, iframe, nav");
+  const html = sanitizeHtml(article.innerHTML);
+  if (!html || html.replace(/<[^>]+>/g, "").trim().length < 20) {
+    throw new Error("ReadonlyMind: chapter prose not found");
+  }
+  return html;
+}
+
+async function tocAdultFanfiction(url) {
+  const u = new URL(url);
+  const no = u.searchParams.get("no");
+  if (!no) throw new Error("AdultFanfiction: no story number in URL");
+  const base = `${u.origin}${u.pathname}?no=${no}`;
+  const doc = parseHtml(await getText(base));
+  const out = [];
+  const seen = new Set();
+  doc.querySelectorAll("select.chapter-select option[value]").forEach((o) => {
+    const v = (o.getAttribute("value") || "").trim();
+    if (!v || seen.has(v)) return;
+    seen.add(v);
+    out.push({ url: `${base}&chapter=${v}`, title: textOf(o) || `Chapter ${v}` });
+  });
+  if (!out.length) throw new Error("AdultFanfiction: no chapters found");
+  return out;
+}
+
+// --- Fanfic partials (wpd.my build, 6 Dec 2026) ---
+// Each ships with its caveat handled honestly; see the per-site comments.
+
+// Moboreader: free chapters are 1–5 of 236; ch 6+ are coin-locked. Chapter
+// ids are opaque — harvest them from the bookDetail TOC links, never
+// construct them. Only ~41 chapter links are listed (1–40 + 236).
+async function tocMoboreader(url) {
+  const u = new URL(url);
+  const m = u.pathname.match(/^\/bookDetail\/(\d+)/);
+  if (!m) throw new Error("Moboreader: no book id in URL");
+  const bookId = m[1];
+  const doc = parseHtml(await getText(url));
+  const byNum = new Map();
+  doc.querySelectorAll("a[href]").forEach((a) => {
+    const href = absoluteUrl(url, a.getAttribute("href") || "");
+    const cm = href.match(/\/readBook\/(\d+)\/(\d+)\//);
+    if (!cm || cm[1] !== bookId) return;
+    const title = textOf(a);
+    const nm = title.match(/Chapter\s+(\d+)/i);
+    const num = nm ? Number(nm[1]) : byNum.size + 1;
+    if (!byNum.has(num)) {
+      byNum.set(num, { url: href, title: title || `Chapter ${num}`, _num: num });
+    }
+  });
+  const out = [...byNum.values()]
+    .sort((x, y) => x._num - y._num)
+    .map(({ url, title }) => ({ url, title }));
+  if (!out.length) throw new Error("Moboreader: no chapters found");
+  return out;
+}
+
+async function bodyMoboreader(chapterUrl) {
+  const doc = parseHtml(await smartGetText(chapterUrl, 20000, 75000));
+  // Locked chapters still render a ~110-char teaser inside .chapter-content
+  // — never ship it. Detection MUST use the lock markers: the words
+  // locked/unlock/coin/purchase/vip appear on free pages too (i18n strings
+  // embedded in every page), so word matching is useless.
+  if (
+    doc.querySelector("div.lock-content") ||
+    doc.querySelector(".chapter-content.lock-chapter") ||
+    (doc.body && (doc.body.textContent || "").includes("—— locked chapter ——"))
+  ) {
+    const e = new Error(
+      "Moboreader: this chapter is locked (coins/app required) — only chapters 1–5 are free"
+    );
+    e.lockedChapter = true;
+    throw e;
+  }
+  const html = extractWithSelector(doc, ".chapter-content");
+  if (!html || html.replace(/<[^>]+>/g, "").trim().length < 20) {
+    throw new Error("Moboreader: chapter prose not found");
+  }
+  return html;
+}
+
+// Anystories: the book page lists only ~13 /chapters/ links server-side
+// (ch1, ch2, latest 10). Derive the chapter URL pattern from a real link,
+// then enumerate 1..total (total from the "159Chapters" text). ch160+
+// returns a "JavaScript is disabled" stub with no <article> — the stop
+// signal, never enumerated because the total caps the range.
+async function tocAnystories(url) {
+  const html = await getText(url);
+  const doc = parseHtml(html);
+  let prefix = "";
+  doc.querySelectorAll("a[href]").forEach((a) => {
+    if (prefix) return;
+    const href = absoluteUrl(url, a.getAttribute("href") || "");
+    const m = href.match(/^(.*\/chapters\/)\d+\/?$/);
+    if (m) prefix = m[1];
+  });
+  const totalMatch = ((doc.body && doc.body.textContent) || html).match(/(\d+)\s*Chapters/);
+  const total = totalMatch ? Number(totalMatch[1]) : 0;
+  if (prefix && total > 0) {
+    const out = [];
+    for (let n = 1; n <= total; n++) {
+      out.push({ url: `${prefix}${n}`, title: `Chapter ${n}` });
+    }
+    return out;
+  }
+  const out = [];
+  const seen = new Set();
+  doc.querySelectorAll("a[href]").forEach((a) => {
+    const href = absoluteUrl(url, a.getAttribute("href") || "");
+    if (!/\/chapters\/\d+/.test(href) || seen.has(href)) return;
+    seen.add(href);
+    out.push({ url: href, title: textOf(a) || `Chapter ${out.length + 1}` });
+  });
+  if (!out.length) throw new Error("Anystories: no chapters found");
+  return out;
+}
+
+async function bodyAnystories(chapterUrl) {
+  const doc = parseHtml(await smartGetText(chapterUrl, 20000, 75000));
+  const article = doc.querySelector("article");
+  if (!article) throw new Error("Anystories: chapter prose not found");
+  // <article> holds the prose DIV (class "mb-4 overflow-hidden") plus a
+  // "Next Chapter" nav DIV and a fixed chapter-list sidebar DIV (~2,353
+  // chars: "Chapters1. Chapter 1 … 159. Bonus Chapter" + "Zoom outZoom
+  // in" — note, no space after "Chapters"). Take the prose DIV only.
+  // NOTE: chapters 7+ are truncated SERVER-SIDE (only ~310 chars of prose,
+  // ending mid-sentence) — no selector recovers the rest; the chapter
+  // ships as-is and the truncation is documented.
+  let prose = null;
+  for (const child of [...article.children]) {
+    if (child.tagName === "DIV" && (child.getAttribute("class") || "").includes("overflow-hidden")) {
+      prose = child;
+      break;
+    }
+  }
+  if (!prose) {
+    for (const child of [...article.children]) {
+      if (child.tagName === "DIV") {
+        prose = child;
+        break;
+      }
+    }
+  }
+  if (!prose) throw new Error("Anystories: chapter prose not found");
+  // Drop any promo/list chrome nested inside the prose DIV.
+  for (const div of [...prose.querySelectorAll("div")]) {
+    const t = (div.textContent || "").trim();
+    if (t.includes("Continue Reading in App") || t.includes("Zoom outZoom in")) {
+      div.remove();
+    }
+  }
+  stripInside(prose, "script, style, ins, iframe");
+  const html = sanitizeHtml(prose.innerHTML);
+  if (!html || html.replace(/<[^>]+>/g, "").trim().length < 20) {
+    throw new Error("Anystories: chapter prose not found");
+  }
+  return html;
+}
+
+// Fictionmania: no per-story TOC and no next/part links — chapters are
+// separate storyIDs. One URL = one chapter; body is a single <pre>.
+async function tocFictionmania(url) {
+  const doc = parseHtml(await getText(url));
+  const title =
+    (doc.querySelector("title")?.textContent || "")
+      .replace(/^FictionMania Story:\s*/i, "")
+      .trim() || "Story";
+  return [{ url: url.split("#")[0], title }];
+}
+
+// Masseffect2 (uCoz): no central TOC — walk the prev/next graph from the
+// pasted chapter (BFS, both directions from every page found, visited-set,
+// cap 1000 pages). The links are NOT self-consistent: 5296's next points
+// back to 5294 (2-cycle) and its prev leaves the story, and the last
+// chapter (5314, "30.5") is the target of NO next link — it is only found
+// when the user pastes it (or a later chapter). Every step is validated
+// (same /publ/<section>-<id> prefix AND articleBody present). ORDER BY
+// THE CHAPTER NUMBER in <title> ("Второй шанс. 30.N"), never by walk order.
+async function tocMasseffect2(url) {
+  const u = new URL(url);
+  const m = u.pathname.match(/^\/publ\/((?:\d+-){2}\d+)-(\d+)$/);
+  if (!m) throw new Error("Masseffect2: no /publ/ chapter id in URL");
+  const section = `/publ/${m[1]}`;
+  const startUrl = `${u.origin}${u.pathname}`;
+  const textLen = (h) => (h ? h.replace(/<[^>]+>/g, "").trim().length : 0);
+  const readPage = async (pageUrl) => {
+    let html = "";
+    try {
+      html = await getText(pageUrl);
+    } catch {
+      return null;
+    }
+    const doc = parseHtml(html);
+    const body = doc.querySelector("div[itemprop=articleBody]");
+    if (!body || textLen(body.innerHTML) < 100) return null;
+    const title = (doc.querySelector("title")?.textContent || "").trim();
+    const numMatch = title.match(/(\d+(?:\.\d+)?)\s*$/);
+    let prev = null;
+    let next = null;
+    doc.querySelectorAll("a[href]").forEach((a) => {
+      const t = (a.textContent || "").trim();
+      if (t !== "Предыдущая глава" && t !== "Следующая глава") return;
+      const href = absoluteUrl(pageUrl, a.getAttribute("href") || "");
+      let p;
+      try {
+        p = new URL(href).pathname;
+      } catch {
+        return;
+      }
+      if (!p.startsWith(section + "-")) return;
+      if (t === "Предыдущая глава") prev = `${u.origin}${p}`;
+      else next = `${u.origin}${p}`;
+    });
+    return {
+      url: pageUrl,
+      title: title || pageUrl,
+      num: numMatch ? Number(numMatch[1]) : null,
+      prev,
+      next,
+    };
+  };
+  const pages = new Map();
+  const visited = new Set();
+  // BFS over the prev/next graph: the links are not self-consistent (a
+  // 2-cycle, a prev that leaves the story, a last chapter no next link
+  // points to), so a backward-then-forward walk misses chapters that are
+  // only reachable via a prev link found during the forward phase (and
+  // vice versa). BFS from the pasted URL follows both directions from
+  // every page found and reaches the whole connected component.
+  const queue = [startUrl];
+  while (queue.length && pages.size < 1000) {
+    const cur = queue.shift();
+    if (visited.has(cur)) continue;
+    visited.add(cur);
+    const page = await readPage(cur);
+    if (!page) continue;
+    pages.set(page.url, page);
+    for (const nxt of [page.prev, page.next]) {
+      if (nxt && !visited.has(nxt) && !queue.includes(nxt)) queue.push(nxt);
+    }
+  }
+  const out = [...pages.values()];
+  out.sort((a, b) => {
+    if (a.num != null && b.num != null) return a.num - b.num;
+    if (a.num != null) return -1;
+    if (b.num != null) return 1;
+    return 0;
+  });
+  if (!out.length) throw new Error("Masseffect2: no chapters found");
+  return out.map(({ url, title }) => ({ url, title }));
+}
+
+// TrekFanfiction: no chapter list and no next-post link exists on these
+// posts (verified) — one post = one chapter. A next-post link is followed
+// if one ever appears (bounded), so the walk is a no-op in practice.
+async function tocTrekfanfiction(url) {
+  const doc = parseHtml(await getText(url));
+  const h1 = doc.querySelector("h1");
+  const title =
+    textOf(h1) || (doc.querySelector("title")?.textContent || "").trim() || "Story";
+  const out = [{ url: url.split("#")[0], title }];
+  const seen = new Set([out[0].url]);
+  let d = doc;
+  let cur = out[0].url;
+  for (let step = 0; step < 200; step++) {
+    const next = d.querySelector(
+      ".nav-next a[href], .post-navigation a[rel=next][href], a[rel=next][href]"
+    );
+    if (!next) break;
+    const href = absoluteUrl(cur, next.getAttribute("href") || "").split("#")[0];
+    if (!href || seen.has(href)) break;
+    seen.add(href);
+    out.push({ url: href, title: textOf(next) || href });
+    cur = href;
+    d = parseHtml(await getText(cur));
+  }
+  return out;
+}
+
+async function bodyTrekfanfiction(chapterUrl) {
+  const doc = parseHtml(await smartGetText(chapterUrl, 20000, 75000));
+  const entry = doc.querySelector(".entry-content");
+  if (!entry) throw new Error("TrekFanfiction: chapter prose not found");
+  // The prose is followed inside .entry-content by a comments CSS block
+  // (#wpdevar_comment_1 rules) and a "Share this:" link block — remove
+  // them before saving.
+  stripInside(
+    entry,
+    "script, style, ins, iframe, .sharedaddy, .sd-sharing, [class*='wpdevar'], [id*='wpdevar']"
+  );
+  for (const el of [...entry.querySelectorAll("*")].reverse()) {
+    const t = el.textContent || "";
+    if (
+      (t.includes("#wpdevar_comment_1") || t.trim().startsWith("Share this:")) &&
+      t.length < 2000
+    ) {
+      el.remove();
+    }
+  }
+  const html = sanitizeHtml(entry.innerHTML);
+  if (!html || html.replace(/<[^>]+>/g, "").trim().length < 20) {
+    throw new Error("TrekFanfiction: chapter prose not found");
+  }
+  return html;
+}
+
+// UtopiaStories: single-page stories; fetch the story URL directly (never
+// /, which is the 18+ splash). The text container has no class/id: take
+// the <div> with the largest text length, then join its <p> elements —
+// that excludes the <script> at its head and the ~190-char copyright
+// footer at its tail.
+async function tocUtopiastories(url) {
+  const doc = parseHtml(await getText(url));
+  const title = (doc.querySelector("title")?.textContent || "").trim() || "Story";
+  return [{ url: url.split("#")[0], title }];
+}
+
+async function bodyUtopiastories(chapterUrl) {
+  const doc = parseHtml(await smartGetText(chapterUrl, 20000, 75000));
+  let best = null;
+  let bestLen = 0;
+  doc.querySelectorAll("div").forEach((d) => {
+    const len = (d.textContent || "").trim().length;
+    if (len > bestLen) {
+      bestLen = len;
+      best = d;
+    }
+  });
+  if (!best || bestLen < 200) throw new Error("UtopiaStories: chapter prose not found");
+  const ps = [...best.querySelectorAll("p")];
+  let html = "";
+  if (ps.length) {
+    html = sanitizeHtml(ps.map((p) => `<p>${p.innerHTML}</p>`).join("\n"));
+  } else {
+    stripInside(best, "script, style, ins, iframe");
+    html = sanitizeHtml(best.innerHTML);
+  }
+  if (!html || html.replace(/<[^>]+>/g, "").trim().length < 20) {
+    throw new Error("UtopiaStories: chapter prose not found");
+  }
+  return html;
+}
+
+// AsexStories: no chapter list and no next/part links — one URL = one
+// chapter; body is div.story-block.
+async function tocAsexstories(url) {
+  const doc = parseHtml(await getText(url));
+  const title = (doc.querySelector("title")?.textContent || "").trim() || "Story";
+  return [{ url: url.split("#")[0], title }];
+}
+
 // --- Novelight (novelight.net) ---
 async function tocHoneyfeed(url) {
   const m = new URL(url).pathname.match(/\/novels\/(\d+)/);
@@ -7578,6 +8944,41 @@ const MAJOR_DOMAINS = [
   "read-novel.com",
   "realmread.com",
   "novelarchive.st",
+  // Fanfic sites (wpd.my build, 6 Dec 2026)
+  "psychfic.com",
+  "siye.co.uk",
+  "midnightwhispers.net",
+  "mtt.just-once.net",
+  "narutofic.org",
+  "potionsandsnitches.org",
+  "chaos.sycophanthex.com",
+  "erosnsappho.sycophanthex.com",
+  "walkingtheplank.org",
+  "whofic.com",
+  "gluttonyfiction.com",
+  "lumos.sycophanthex.com",
+  "bloodshedverse.com",
+  "forums.spacebattles.com",
+  "althistory.com",
+  "mediaminer.org",
+  "ficbook.net",
+  "fanfictions.fr",
+  "fanficauthors.net",
+  "fictionalley-archive.org",
+  "lcfanfic.com",
+  "phoenixsong.net",
+  "pmdfanfiction.com",
+  "storiesofarda.com",
+  "touchfluffytail.org",
+  "readonlymind.com",
+  "adult-fanfiction.org",
+  "moboreader.com",
+  "anystories.app",
+  "fictionmania.tv",
+  "masseffect2.in",
+  "trekfanfiction.net",
+  "utopiastories.com",
+  "asexstories.com",
 ];
 
 /** Chapter-body selectors for the dedicated sites, tried in order. */
@@ -7656,6 +9057,21 @@ const MAJOR_BODY_SELECTORS = {
   akknovel: "#chr-content, .chapter-content, #chapter-content",
   "69shuba": "#content, #booktxt, .booktxt, .readcontent",
   uukanshu: "#content, #booktxt, .booktxt, .content",
+  // Fanfic sites (wpd.my build, 6 Dec 2026) — selector-only bodies.
+  // Sites with stripping/walk logic use dedicated body functions instead.
+  mediaminer: "div#content",
+  ficbook: ".part_text",
+  fanfictionsfr: "div#readarea",
+  fictionalley: "main#content",
+  pmdfanfiction: "#chapter-content",
+  storiesofarda: "main",
+  touchfluffytail: ".entry-content",
+  adultfanfiction: "div.chapter-body",
+  anystories: "article",
+  fictionmania: "pre",
+  masseffect2: "div[itemprop=articleBody]",
+  asexstories: "div.story-block",
+  bloodshedverse: ".storytext",
 };
 
 
@@ -7783,6 +9199,41 @@ export function siteKey(hostname) {
   if (host.includes("chireads.com")) return "chireads";
   if (host.includes("novelfrance.fr")) return "novelfrance";
   if (host.includes("xperimentalhamid.com")) return "xperimentalhamid";
+  // Fanfic sites (wpd.my build, 6 Dec 2026): generic eFiction family
+  if (host.includes("psychfic.com")) return "efiction";
+  if (host.includes("siye.co.uk")) return "efiction";
+  if (host.includes("midnightwhispers.net")) return "efiction";
+  if (host.includes("mtt.just-once.net")) return "efiction";
+  if (host.includes("narutofic.org")) return "efiction";
+  if (host.includes("potionsandsnitches.org")) return "efiction";
+  if (host.includes("chaos.sycophanthex.com")) return "efiction";
+  if (host.includes("erosnsappho.sycophanthex.com")) return "efiction";
+  if (host.includes("walkingtheplank.org")) return "efiction";
+  if (host.includes("whofic.com")) return "efiction";
+  if (host.includes("gluttonyfiction.com")) return "efiction";
+  if (host.includes("lumos.sycophanthex.com")) return "efiction";
+  if (host.includes("bloodshedverse.com")) return "bloodshedverse";
+  if (host.includes("spacebattles.com")) return "xenforo";
+  if (host.includes("althistory.com")) return "xenforo";
+  if (host.includes("mediaminer.org")) return "mediaminer";
+  if (host.includes("ficbook.net")) return "ficbook";
+  if (host.includes("fanfictions.fr")) return "fanfictionsfr";
+  if (host.includes("fanficauthors.net")) return "fanficauthors";
+  if (host.includes("fictionalley-archive.org")) return "fictionalley";
+  if (host.includes("lcfanfic.com")) return "lcfanfic";
+  if (host.includes("phoenixsong.net")) return "phoenixsong";
+  if (host.includes("pmdfanfiction.com")) return "pmdfanfiction";
+  if (host.includes("storiesofarda.com")) return "storiesofarda";
+  if (host.includes("touchfluffytail.org")) return "touchfluffytail";
+  if (host.includes("readonlymind.com")) return "readonlymind";
+  if (host.includes("adult-fanfiction.org")) return "adultfanfiction";
+  if (host.includes("moboreader.com")) return "moboreader";
+  if (host.includes("anystories.app")) return "anystories";
+  if (host.includes("fictionmania.tv")) return "fictionmania";
+  if (host.includes("masseffect2.in")) return "masseffect2";
+  if (host.includes("trekfanfiction.net")) return "trekfanfiction";
+  if (host.includes("utopiastories.com")) return "utopiastories";
+  if (host.includes("asexstories.com")) return "asexstories";
   if (host.includes("lncrawl.bitanon.dev")) return "lncrawl";
   if (host.includes("noveli.to")) return "noveli";
   if (host.includes("lightnovel.to")) return "lightnovelto";
@@ -8027,6 +9478,49 @@ export async function fetchChapterLinks(tocUrl, linkSelector = "") {
         return tocNovelFrance(tocUrl);
       case "xperimentalhamid":
         return tocXperimentalhamid(tocUrl);
+      // Fanfic sites (wpd.my build, 6 Dec 2026)
+      case "efiction":
+        return tocEfiction(tocUrl);
+      case "bloodshedverse":
+        return tocBloodshedverse(tocUrl);
+      case "mediaminer":
+        return tocMediaminer(tocUrl);
+      case "ficbook":
+        return tocFicbook(tocUrl);
+      case "fanfictionsfr":
+        return tocFanfictionsFr(tocUrl);
+      case "fanficauthors":
+        return tocFanficAuthors(tocUrl);
+      case "fictionalley":
+        return tocFictionalley(tocUrl);
+      case "lcfanfic":
+        return tocLcfanfic(tocUrl);
+      case "phoenixsong":
+        return tocPhoenixsong(tocUrl);
+      case "pmdfanfiction":
+        return tocPmdfanfiction(tocUrl);
+      case "storiesofarda":
+        return tocStoriesOfArda(tocUrl);
+      case "touchfluffytail":
+        return tocTouchFluffyTail(tocUrl);
+      case "readonlymind":
+        return tocReadonlymind(tocUrl);
+      case "adultfanfiction":
+        return tocAdultFanfiction(tocUrl);
+      case "moboreader":
+        return tocMoboreader(tocUrl);
+      case "anystories":
+        return tocAnystories(tocUrl);
+      case "fictionmania":
+        return tocFictionmania(tocUrl);
+      case "masseffect2":
+        return tocMasseffect2(tocUrl);
+      case "trekfanfiction":
+        return tocTrekfanfiction(tocUrl);
+      case "utopiastories":
+        return tocUtopiastories(tocUrl);
+      case "asexstories":
+        return tocAsexstories(tocUrl);
       case "matchanovels":
         return tocMatchaNovels(tocUrl);
       // New sites
@@ -8207,6 +9701,29 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyGeneric(chapterUrl, ".chapter-content");
       case "xperimentalhamid":
         return bodyGeneric(chapterUrl, "article");
+      // Fanfic sites (wpd.my build, 6 Dec 2026)
+      case "efiction":
+        return bodyEfiction(chapterUrl);
+      case "xenforo":
+        return bodyXenForo(chapterUrl);
+      case "mediaminer":
+        return bodyMediaminer(chapterUrl);
+      case "fanficauthors":
+        return bodyFanficAuthors(chapterUrl);
+      case "lcfanfic":
+        return bodyLcfanfic(chapterUrl);
+      case "phoenixsong":
+        return bodyPhoenixsong(chapterUrl);
+      case "readonlymind":
+        return bodyReadonlymind(chapterUrl);
+      case "moboreader":
+        return bodyMoboreader(chapterUrl);
+      case "trekfanfiction":
+        return bodyTrekfanfiction(chapterUrl);
+      case "utopiastories":
+        return bodyUtopiastories(chapterUrl);
+      case "anystories":
+        return bodyAnystories(chapterUrl);
       case "matchanovels":
         return bodyGeneric(chapterUrl, ".mn-lector");
       // New sites
@@ -8279,6 +9796,8 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
       }
     } catch (e) {
       if (e?.blocked) throw e; // bot wall — retrying cannot help
+      if (e?.lockedChapter) throw e; // paywalled chapter — retrying cannot
+      // help, and the generic fallback below would ship the lock teaser.
       /* retry */
     }
     if (i < maxAttempts - 1) await new Promise((r) => setTimeout(r, 400 * (i + 1)));
