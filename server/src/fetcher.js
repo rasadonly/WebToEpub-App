@@ -3117,7 +3117,10 @@ export async function searchTruyenfull(query, limit = 10) {
     const title = (a.textContent || "").trim().split("\n")[0].trim();
     if (!title) continue;
     seen.add(abs);
-    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
+    // TruyenFull serves Vietnamese translations: tag the title with the
+    // language (this site only) so search results read e.g.
+    // "Đấu Phá Thương Khung (Vietnamese)".
+    out.push({ title: `${title} (Vietnamese)`, url: abs, chapters: 0, author: "", language: "Vietnamese", source: "" });
     if (out.length >= limit) break;
   }
   return out;

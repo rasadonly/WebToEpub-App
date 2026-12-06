@@ -971,6 +971,18 @@ app.post("/api/jobs", async (req, res) => {
     return res.status(400).json({ error: "tocUrl or chapters required" });
   }
 
+  // TruyenFull serves Vietnamese translations: tag the title with the
+  // language (this site only) so the converted EPUB and its library copy
+  // are saved as e.g. "Đấu Phá Thương Khung (Vietnamese)". The search
+  // result already carries the suffix; this covers direct URL pastes
+  // too. Appends only once. Mutating metadata here flows into the job
+  // title, the EPUB filename, the EPUB's own title (which names the
+  // library copy) and the retry spec.
+  if (/truyenfull\./i.test(String(tocUrl || ""))) {
+    const t = String(metadata.title || "").trim();
+    if (t && !/\(Vietnamese\)\s*$/i.test(t)) metadata.title = `${t} (Vietnamese)`;
+  }
+
   const id = crypto.randomUUID();
   const job = {
     id,
