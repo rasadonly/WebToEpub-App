@@ -1317,20 +1317,43 @@ export async function backendCancelJob(id: string): Promise<void> {
 
 /**
  * Downloads the finished EPUB as a real .epub file.
- * Uses a direct link to the server file (server sends epub MIME + attachment
- * header). No fetch/blob step, so the click stays a real user gesture and
- * mobile / in-app browsers don't silently block it.
+ * Fetches the file first (same approach as the Community Library download)
+ * and saves it from a same-origin blob URL, so the `download` attribute is
+ * honoured and a failed transfer is a real error instead of a silent
+ * no-op. Resolves only after the file has arrived and the save was
+ * triggered — callers clear the saved job id on success, so a failed
+ * download keeps the job resumable instead of stranding it.
  */
 export async function backendDownload(job: BackendJob): Promise<void> {
   const url = `${getJobBase(job.id)}/api/jobs/${job.id}/download`;
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) {
+    let detail = '';
+    try {
+      const d = (await res.json()) as { error?: string };
+      if (d?.error) detail = `: ${d.error}`;
+    } catch {
+      /* not a JSON error body — fall through to the status */
+    }
+    throw new Error(`Server download failed (${res.status})${detail}`);
+  }
+  const blob = await res.blob();
+  if (!blob.size) throw new Error('Server returned an empty file.');
+  const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+  if (!(head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04)) {
+    throw new Error('Server did not return a valid EPUB file.');
+  }
+  const name = job.filename.endsWith('.epub') ? job.filename : `${job.filename}.epub`;
+  const objectUrl = URL.createObjectURL(new Blob([blob], { type: 'application/epub+zip' }));
   const a = document.createElement('a');
-  a.href = url;
-  a.download = job.filename.endsWith('.epub') ? job.filename : `${job.filename}.epub`;
+  a.href = objectUrl;
+  a.download = name;
   a.rel = 'noopener';
   a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
-  setTimeout(() => a.remove(), 500);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
 }
 
 // ----- session persistence (survives closing the page) -----

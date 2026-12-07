@@ -33,6 +33,12 @@ export interface ChapterItem {
   title: string;
 }
 
+/** Same-URL comparison for the finished-job guard (ignores trailing slashes). */
+function sameTocUrl(a: string, b: string): boolean {
+  const norm = (u: string) => u.trim().replace(/\/+$/, '');
+  return norm(a) === norm(b);
+}
+
 export function useEpubConverter() {
   const { toast } = useToast();
   const [progress, setProgress] = useState<ConversionProgress>({
@@ -48,6 +54,11 @@ export function useEpubConverter() {
   const liveChaptersRef = useRef<ChapterItem[]>([]);
   // Server-side job (Heroku backend) — survives closing the page.
   const jobIdRef = useRef<string | null>(null);
+  // Finished server job whose EPUB is ready to download. Guards the completed
+  // screen against a re-fetch (spontaneous or "Refetch Chapters") for the same
+  // URL wiping the Download button before the user taps it. Cleared when the
+  // user resets, stops, or starts a new conversion.
+  const finishedJobRef = useRef<{ id: string; tocUrl: string } | null>(null);
   const stopPollRef = useRef<null | (() => void)>(null);
   const [serverJob, setServerJob] = useState<BackendJob | null>(null);
 
@@ -64,6 +75,7 @@ export function useEpubConverter() {
     (job: BackendJob) => {
       setServerJob(job);
       if (job.status === 'done') {
+        finishedJobRef.current = { id: job.id, tocUrl: job.tocUrl || '' };
         updateProgress({
           status: 'complete',
           currentChapter: job.completed,
@@ -115,6 +127,20 @@ export function useEpubConverter() {
   const fetchChapters = useCallback(
     async (data: ConversionFormData) => {
       try {
+        // A finished job for this same URL is already showing its Download
+        // button — a re-fetch here would reset progress to "fetching" and
+        // wipe the completed screen before the user taps it. Keep the
+        // finished state; a different URL still fetches normally, and
+        // Reset clears this guard.
+        const done = finishedJobRef.current;
+        if (done && sameTocUrl(data.tocUrl, done.tocUrl)) {
+          addLog('This book is already converted — your EPUB is ready to download.');
+          toast({
+            title: 'Already converted',
+            description: 'Your finished EPUB is ready — use the Download EPUB button below.',
+          });
+          return;
+        }
         setLogs([]);
         setChapterList(null);
         liveChaptersRef.current = [];
@@ -256,6 +282,8 @@ export function useEpubConverter() {
       if (!pendingData) return;
       const data = pendingData;
       try {
+        // A new conversion supersedes any finished job for the old book.
+        finishedJobRef.current = null;
         if (orderedChapters.length === 0) {
           throw new Error('No chapters selected.');
         }
@@ -433,6 +461,7 @@ export function useEpubConverter() {
     setLogs([]);
     setChapterList(null);
     setPendingData(null);
+    finishedJobRef.current = null;
   }, []);
 
   const stopConversion = useCallback(async () => {
@@ -447,6 +476,7 @@ export function useEpubConverter() {
       }
       jobIdRef.current = null;
       setServerJob(null);
+      finishedJobRef.current = null;
     }
     await engineAbort();
     updateProgress({ status: 'error', message: 'Stopped by user.' });
