@@ -157,7 +157,7 @@ const Index = () => {
               },
               {
                 q: 'Which web novel sites are supported?',
-                a: 'LinkToEpub supports 185 sites including NovelFull, NovelFire, Scribble Hub, FreeWebNovel, WebNovel and many more.',
+                a: 'LinkToEpub supports 239 sites including NovelFull, NovelFire, Scribble Hub, FreeWebNovel, WebNovel and many more.',
               },
               {
                 q: 'Is LinkToEpub free?',
@@ -177,7 +177,7 @@ const Index = () => {
               },
               {
                 q: 'Does LinkToEpub store my novels?',
-                a: 'No. Generated EPUB files are temporarily stored on our server for download and automatically deleted within 6 hours. Novel content is never stored in a database.',
+                a: 'Your EPUB is available to download for 6 hours after it is generated. Finished books are also added to the public community library, where anyone can download them — that is how the library grows.',
               },
               {
                 q: 'What if my site isn\u2019t supported?',

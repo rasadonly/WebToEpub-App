@@ -3,76 +3,92 @@
   <!-- Main app -->
   <url>
     <loc>https://linktoepub.com/</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <!-- Dedicated High-Intent Keyword Landing Pages -->
   <url>
     <loc>https://linktoepub.com/converter</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
     <loc>https://linktoepub.com/web-to-epub</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
     <loc>https://linktoepub.com/alternatives</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
     <loc>https://linktoepub.com/sites</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
   <url>
     <loc>https://linktoepub.com/guide</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
   <!-- Community -->
   <url>
     <loc>https://linktoepub.com/rankings</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://linktoepub.com/requests</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
   </url>
   <!-- Static subpages -->
   <url>
     <loc>https://linktoepub.com/convert</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
-  <!-- Top 25 site-specific converter pages (single page, dynamic via ?site= param) -->
-  <url><loc>https://linktoepub.com/convert?site=novelfull.net</loc><changefreq>monthly</changefreq><priority>0.85</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=wattpad.com</loc><changefreq>monthly</changefreq><priority>0.85</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=royalroad.com</loc><changefreq>monthly</changefreq><priority>0.85</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=scribblehub.com</loc><changefreq>monthly</changefreq><priority>0.85</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=novelbin.com</loc><changefreq>monthly</changefreq><priority>0.84</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=webnovel.com</loc><changefreq>monthly</changefreq><priority>0.84</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=wtr-lab.com</loc><changefreq>monthly</changefreq><priority>0.83</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=lightnovelworld.com</loc><changefreq>monthly</changefreq><priority>0.83</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=ranobes.top</loc><changefreq>monthly</changefreq><priority>0.82</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=novelfire.net</loc><changefreq>monthly</changefreq><priority>0.82</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=novelcool.com</loc><changefreq>monthly</changefreq><priority>0.81</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=readnovelfull.com</loc><changefreq>monthly</changefreq><priority>0.81</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=allnovelfull.com</loc><changefreq>monthly</changefreq><priority>0.80</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=novelbuddy.com</loc><changefreq>monthly</changefreq><priority>0.80</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=freewebnovel.com</loc><changefreq>monthly</changefreq><priority>0.79</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=mtlnovel.com</loc><changefreq>monthly</changefreq><priority>0.79</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=novelhall.com</loc><changefreq>monthly</changefreq><priority>0.78</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=fanfiction.net</loc><changefreq>monthly</changefreq><priority>0.78</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=archiveofourown.org</loc><changefreq>monthly</changefreq><priority>0.78</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=novelarrow.com</loc><changefreq>monthly</changefreq><priority>0.77</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=boxnovel.com</loc><changefreq>monthly</changefreq><priority>0.77</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=novelpub.com</loc><changefreq>monthly</changefreq><priority>0.77</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=mtlnation.com</loc><changefreq>monthly</changefreq><priority>0.76</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=novgo.com</loc><changefreq>monthly</changefreq><priority>0.76</priority></url>
-  <url><loc>https://linktoepub.com/convert?site=novelbin.net</loc><changefreq>monthly</changefreq><priority>0.75</priority></url>
+  <url>
+    <loc>https://linktoepub.com/privacy</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.50</priority>
+  </url>
+  <!-- Per-site converter pages (one static page per site; the old
+       /convert?site= URLs 301-free redirect here via canonical) -->
+  <url><loc>https://linktoepub.com/convert/novelfull.net/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/wattpad.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/royalroad.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/scribblehub.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/novelbin.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/webnovel.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/wtr-lab.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/lightnovelworld.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/ranobes.top/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/novelfire.net/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/novelcool.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/readnovelfull.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/allnovelfull.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/novelbuddy.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/freewebnovel.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/mtlnovel.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/novelhall.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/fanfiction.net/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/archiveofourown.org/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/novelarrow.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/boxnovel.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/novelpub.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/mtlnation.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/novgo.com/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://linktoepub.com/convert/novelbin.net/</loc><lastmod>2026-12-07</lastmod><changefreq>monthly</changefreq><priority>0.80</priority></url>
 </urlset>

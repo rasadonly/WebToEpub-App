@@ -31,4 +31,9 @@ Allow: /
 User-agent: *
 Allow: /
 
+# The community library has no addressable pages on this host (modal-only,
+# no routes, no sitemap entries). The legacy extension portal below also
+# exposes library search, so it stays out of search results too.
+Disallow: /webtoepub/
+
 Sitemap: https://linktoepub.com/sitemap.xml

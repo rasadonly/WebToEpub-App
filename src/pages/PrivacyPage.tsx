@@ -4,7 +4,7 @@ import { trackPageView } from '@/utils/analytics';
 
 export default function PrivacyPage() {
   useEffect(() => {
-    document.title = 'Privacy — LinkToEpub';
+    document.title = 'Privacy Policy | LinkToEpub';
     trackPageView('/privacy');
   }, []);
 
