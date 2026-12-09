@@ -1376,8 +1376,14 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   // get the gentle pool too. webnovel.com and fanfiction.net are NOT here:
   // both are hard Cloudflare-blocked on all routes on all three backends,
   // and no pacing fixes a hard block.
+  // 2026-12-09: novelping.com is the same burst pattern — 16 concurrent
+  // chapter fetches all came back empty (29–34 s each through the proxy
+  // retry cascade) while sequential fetches return full prose. Take Me
+  // Away, Dark Lord! failed twice (33–43% of chapters failed, anti-bot
+  // rule tripped) while small books slipped through with 0 failures.
+  // So novelping gets the gentle pool too.
   const isNoveli = /noveli\.to/i.test(list[0]?.url || "");
-  const gentle = /snowytranslations\.com|shanghaifantasy\.com|czbooks\.net|mydramanovel\.com|mochistar\.org/i.test(list[0]?.url || "");
+  const gentle = /snowytranslations\.com|novelping\.com|shanghaifantasy\.com|czbooks\.net|mydramanovel\.com|mochistar\.org/i.test(list[0]?.url || "");
   const poolSize = isNoveli ? 4 : gentle ? 2 : CONCURRENCY;
 
   const results = await mapPool(list, poolSize, async (c, i) => {
