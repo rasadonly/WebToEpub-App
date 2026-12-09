@@ -1179,10 +1179,15 @@ function pumpJobs() {
       pumpJobs();
     };
     const startedAt = Date.now();
+    // Big books need more than the 1 h default: noveli's 1,583-chapter
+    // My Longevity Simulation hit the watchdog at 60:07 with every
+    // chapter processed but no EPUB (2026-12-09). Jobs over 1,000
+    // chapters get twice the default limit.
+    const jobMaxMs = (job.total || 0) > 1000 ? 2 * JOB_MAX_MS : JOB_MAX_MS;
     const watchdog = setInterval(() => {
       const idle = Date.now() - (job.updatedAt || startedAt);
       const total = Date.now() - startedAt;
-      if (job.status === "cancelled" || idle > JOB_IDLE_MS || total > JOB_MAX_MS) {
+      if (job.status === "cancelled" || idle > JOB_IDLE_MS || total > jobMaxMs) {
         job.stopped = true;
         if (job.status !== "done" && job.status !== "cancelled") {
           job.status = "error";
@@ -1359,6 +1364,11 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   // rate-limits after a burst of ~8 requests — at 16 concurrent fetches
   // half the chapters came back empty and the anti-bot rule killed the job.
   // 2-at-a-time stays under the burst limit.
+  // 2026-12-09: pool 2 proved too slow for big books — My Longevity
+  // Simulation (1,583 ch) hit the 1 h watchdog at 60:07 with every chapter
+  // processed but no EPUB. 4-at-a-time is still under the ~8 burst limit
+  // and halves the fetch time, so noveli gets its own pool of 4; the other
+  // gentle sites stay at 2.
   // 2026-11-30: same burst-rate-limit pattern verified live on four more
   // sites — shanghaifantasy.com (died at 35-36%), czbooks.net (4-6%),
   // mydramanovel.com (55-61%), mochistar.org (63-98%) — while sequential
@@ -1366,8 +1376,9 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   // get the gentle pool too. webnovel.com and fanfiction.net are NOT here:
   // both are hard Cloudflare-blocked on all routes on all three backends,
   // and no pacing fixes a hard block.
-  const gentle = /snowytranslations\.com|noveli\.to|shanghaifantasy\.com|czbooks\.net|mydramanovel\.com|mochistar\.org/i.test(list[0]?.url || "");
-  const poolSize = gentle ? 2 : CONCURRENCY;
+  const isNoveli = /noveli\.to/i.test(list[0]?.url || "");
+  const gentle = /snowytranslations\.com|shanghaifantasy\.com|czbooks\.net|mydramanovel\.com|mochistar\.org/i.test(list[0]?.url || "");
+  const poolSize = isNoveli ? 4 : gentle ? 2 : CONCURRENCY;
 
   const results = await mapPool(list, poolSize, async (c, i) => {
 
