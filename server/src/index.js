@@ -1393,6 +1393,49 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   const gentle = /snowytranslations\.com|novelping\.com|trxs\.cc|czbooks\.net|mydramanovel\.com|mochistar\.org/i.test(list[0]?.url || "");
   const poolSize = isNoveli ? 4 : solo ? 1 : gentle ? 2 : CONCURRENCY;
 
+  // Bot-wall pause (2026-12-09): sites like shanghaifantasy.com wall the
+  // shared proxy IPs with a Turnstile/Cloudflare check when the request
+  // rate gets high — but the wall clears in a minute or two (observed:
+  // 429 at 22:07 UTC, clean 200s by 22:10). A chapter fetch that hits a
+  // recognised wall throws a `blocked` error, and counting those as
+  // failures kills the job after 10 in a row even though the book would
+  // succeed a minute later (a 10-chapter pool-1 job died exactly this
+  // way on v176). So when a chapter hits a wall, pause the job (60 s)
+  // and retry it instead of failing it. The pause budget is job-wide
+  // (3 pauses ≈ 3 min max); once spent, a walled chapter counts as a
+  // normal failure and the anti-bot rule can kill the job honestly
+  // (e.g. fanfiction.net, hard-blocked, never clears). touch() before
+  // and after each pause keeps the 5-min idle watchdog happy.
+  let wallPauses = 0;
+  const WALL_PAUSE_LIMIT = 3;
+  const WALL_PAUSE_MS = 60000;
+  const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+  const fetchWithWallPause = async (c) => {
+    for (;;) {
+      try {
+        const content = isMainUrl(c.url)
+          ? await fetchWholePage(c.url)
+          : await fetchChapterContent(c.url, selector || detectedSelector);
+        if (wallPauses > 0) {
+          job.phase = `Downloading ${list.length} chapters`;
+          touch();
+        }
+        return content;
+      } catch (e) {
+        if (e?.blocked && wallPauses < WALL_PAUSE_LIMIT && !stopped()) {
+          wallPauses++;
+          job.phase = "Waiting out a bot check — retrying shortly";
+          touch();
+          await sleepMs(WALL_PAUSE_MS);
+          if (stopped()) return null;
+          touch();
+          continue;
+        }
+        throw e;
+      }
+    }
+  };
+
   const results = await mapPool(list, poolSize, async (c, i) => {
 
     if (stopped() || antiBotBlocked || tooManyFailures) return null;
@@ -1410,9 +1453,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
       }
       const saved = await chapterPool.run(async () => {
         if (stopped() || antiBotBlocked || tooManyFailures) return false;
-        const content = isMainUrl(c.url)
-          ? await fetchWholePage(c.url)
-          : await fetchChapterContent(c.url, selector || detectedSelector);
+        const content = await fetchWithWallPause(c);
         if (stopped() || antiBotBlocked || tooManyFailures) return false;
         if (!textOf(content)) {
           // No readable text — the site returned an empty/blocked page.
