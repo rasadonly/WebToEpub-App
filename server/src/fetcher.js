@@ -332,6 +332,9 @@ async function httpGet(url, extra = {}, timeoutMs = 7000) {
       if (st) return htmlResponse(st);
     }
     let wallSweeps = 0;
+    // 2026-12-09: any route serving a challenge page at all, even one
+    // (see the rewrite before the final throw below).
+    let sawChallenge = false;
     for (let attempt = 0; attempt < 3; attempt++) {
       let responded = 0;
       let challenged = 0;
@@ -375,6 +378,7 @@ async function httpGet(url, extra = {}, timeoutMs = 7000) {
               }
               if (looksLikeChallenge(text)) {
                 challenged++;
+                sawChallenge = true;
                 if (!proxy) blockedHosts.add(host);
                 lastErr = new Error("Cloudflare challenge");
                 continue; // this route is blocked — try the next one
@@ -400,7 +404,10 @@ async function httpGet(url, extra = {}, timeoutMs = 7000) {
             // is what increments).
             try {
               const body = await r.text();
-              if (looksLikeChallenge(body) || /blocked by anti-bot|anti-bot protection/i.test(body.slice(0, 5000))) challenged++;
+              if (looksLikeChallenge(body) || /blocked by anti-bot|anti-bot protection/i.test(body.slice(0, 5000))) {
+                challenged++;
+                sawChallenge = true;
+              }
             } catch {
               /* body unreadable — not evidence either way */
             }
@@ -443,6 +450,22 @@ async function httpGet(url, extra = {}, timeoutMs = 7000) {
     if (stealthAvailable()) {
       const st = await stealthGet(url, effTimeout, "1");
       if (st) return htmlResponse(st);
+    }
+    // 2026-12-09: the fail-fast above needs 2+ challenged routes per
+    // sweep, but a wall can show on a single route — e.g. only the CF
+    // Worker is walled while Lovable answers a bare 429, or the clean
+    // route is lossy (trxs.cc GBK). A live probe proved it: smartGetText
+    // for a shanghaifantasy chapter threw plain "HTTP 401" (last proxy
+    // in the last sweep) with blocked=false, so the job runner counted
+    // the chapter failed and the wall-pause never fired. If ANY route
+    // served a challenge page and every route failed, this is a bot
+    // wall, not a random error — mark it blocked so the job pauses and
+    // retries instead of dying.
+    if (sawChallenge) {
+      lastErr = new Error(
+        "Site is blocked by anti-bot protection (Cloudflare challenge) on all routes"
+      );
+      lastErr.blocked = true;
     }
     throw lastErr || new Error("All fetch attempts failed");
   } finally {
