@@ -1382,9 +1382,16 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   // Away, Dark Lord! failed twice (33–43% of chapters failed, anti-bot
   // rule tripped) while small books slipped through with 0 failures.
   // So novelping gets the gentle pool too.
+  // 2026-12-09: shanghaifantasy.com is worse — it walls the shared proxy
+  // IPs with a Turnstile rate-limit page ("You're browsing very quickly")
+  // once the request rate gets high, and pool 2 was still fast enough to
+  // trip it (3 jobs failed 2026-12-09, 71 chapters). So it goes fully
+  // sequential (pool 1) plus the 2000 ms HOST_THROTTLE gap. trxs.cc
+  // failed 25/25 at pool 16 the same day, so it joins the gentle pool.
   const isNoveli = /noveli\.to/i.test(list[0]?.url || "");
-  const gentle = /snowytranslations\.com|novelping\.com|shanghaifantasy\.com|czbooks\.net|mydramanovel\.com|mochistar\.org/i.test(list[0]?.url || "");
-  const poolSize = isNoveli ? 4 : gentle ? 2 : CONCURRENCY;
+  const solo = /shanghaifantasy\.com/i.test(list[0]?.url || "");
+  const gentle = /snowytranslations\.com|novelping\.com|trxs\.cc|czbooks\.net|mydramanovel\.com|mochistar\.org/i.test(list[0]?.url || "");
+  const poolSize = isNoveli ? 4 : solo ? 1 : gentle ? 2 : CONCURRENCY;
 
   const results = await mapPool(list, poolSize, async (c, i) => {
 

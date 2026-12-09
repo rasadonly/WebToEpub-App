@@ -69,6 +69,13 @@ const HOST_THROTTLE = [
   [/(novelmax\.net|novelgate\.net|novelhulk\.net)$/i, 1200],
   [/fanfiction\.net$/i, 2000],
   [/(akknovel\.com|readlightnovel\.me)$/i, 1500],
+  // 2026-12-09: shanghaifantasy.com walls the shared proxy IPs with its
+  // Turnstile rate-limit page ("You're browsing very quickly") once the
+  // request rate gets high — pool 2 was still fast enough to trip it
+  // (3 jobs failed 2026-12-09). trxs.cc failed 25/25 at pool 16 the
+  // same day. Both get a 2 s gap to keep the rate down.
+  [/shanghaifantasy\.com$/i, 2000],
+  [/trxs\.cc$/i, 2000],
 ];
 
 const DEFAULT_GAP_MS = 250;
@@ -199,7 +206,15 @@ function looksLikeChallenge(text) {
     /<title>\s*Attention Required/i.test(head) ||
     /Sorry, you have been blocked|Why have I been blocked/i.test(head) ||
     /cf-browser-verification|challenge-platform|cf_chl_opt|Checking your browser before/i.test(head) ||
-    /Enable JavaScript and cookies to continue/i.test(head)
+    /Enable JavaScript and cookies to continue/i.test(head) ||
+    // 2026-12-09: shanghaifantasy.com serves its own rate-limit wall as a
+    // Cloudflare Turnstile page ("You're browsing very quickly", POSTs the
+    // token to /wp-json/fiction/v1/rl-unlock). A rewriting proxy can hand
+    // it back with HTTP 200, so it must be recognised as a block, not as
+    // chapter content (the old code returned it as a "successful" fetch
+    // and the parser then found nothing → "Chapter content appears to be
+    // empty").
+    /turnstile|rl-unlock|browsing very quickly/i.test(head)
   );
 }
 
@@ -376,9 +391,13 @@ async function httpGet(url, extra = {}, timeoutMs = 7000) {
           if (!proxy && (r.status === 403 || r.status === 401 || r.status === 429)) {
             blockedHosts.add(host);
           }
-          if (r.status === 401 || r.status === 403 || r.status === 502) {
+          if (r.status === 401 || r.status === 403 || r.status === 429 || r.status === 502) {
             // Bot walls often serve the challenge page WITH the error status,
             // and some proxies report the origin's wall in their own words.
+            // 2026-12-09: 429 included — shanghaifantasy.com serves its
+            // Turnstile rate-limit wall with 429, and a plain 429 without
+            // challenge markers still does not count (looksLikeChallenge
+            // is what increments).
             try {
               const body = await r.text();
               if (looksLikeChallenge(body) || /blocked by anti-bot|anti-bot protection/i.test(body.slice(0, 5000))) challenged++;
