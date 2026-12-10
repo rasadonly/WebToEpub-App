@@ -943,11 +943,13 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
   };
 
   // Board index (screenshot-style forum home): one board per category plus
-  // Announcements (pinned threads). Counts are real post totals (threads +
-  // replies) across ALL threads, not the current filter — boards are navigation.
+  // Announcements (pinned threads). Counts are the number of threads
+  // (posts) in the board — replies are NOT posts, so comment_count is
+  // never added here (2026-12-10: the old count added replies and
+  // showed 6 for Site Error when it only has 3 threads).
   const boards: BoardInfo[] = useMemo(() => {
     const listFor = (cat: Category) => threads.filter((t) => t.category === cat);
-    const postCount = (list: Thread[]) => list.length + list.reduce((n, t) => n + (t.comment_count || 0), 0);
+    const postCount = (list: Thread[]) => list.length;
     const latestOf = (list: Thread[]) =>
       [...list].sort((a, b) => +new Date(b.updated_at) - +new Date(a.updated_at))[0] ?? null;
     const pinned = threads.filter((t) => t.is_pinned);
