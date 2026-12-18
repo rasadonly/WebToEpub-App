@@ -22,24 +22,18 @@ import {
   detectChapterSelectors,
   searchLncrawl,
   searchNoveli,
-  searchLightNovelTo,
   searchNovelRoll,
   searchNovelPing,
   searchReadNovelEu,
-  searchWuxiadreams,
-  searchMubooks,
   searchReadNovel,
   searchNoBadNovel,
   searchMvlempyr,
   searchAlphapolis,
   searchAsianovel,
-  searchLiterotica,
   searchDasuitl,
-  searchXiaxueNovels,
   searchNovelbuddy,
   searchNovelphoenix,
   searchTruyenfull,
-  searchSkynovels,
   searchChireads,
   searchNovelFrance,
   searchXperimentalhamid,
@@ -51,7 +45,6 @@ import {
   searchWalkingtheplank,
   searchWhofic,
   searchGluttonyfiction,
-  searchLumos,
   searchMediaminer,
   searchAlthistory,
   searchPmdfanfiction,
@@ -69,7 +62,6 @@ import { createWorkPool, DEFAULT_MAX_ACTIVE_JOBS } from "./workPool.js";
 import { uploadToLibrary, uploadToLibraryWithJobState, libraryEnabled, deleteFromLibrary, downloadFromLibrary, saveJobState, deleteJobState, listJobStates } from "./library.js";
 import { sendEpub } from "./download.js";
 import { getLibraryIndex, startLibraryIndex, refreshLibraryIndex } from "./libraryIndex.js";
-
 
 const app = express();
 app.use(cors({ origin: true, exposedHeaders: ["Content-Disposition"] }));
@@ -348,7 +340,6 @@ app.get("/api/stats", (req, res) => {
   });
 });
 
-
 // Every domain the backend can parse (hand-written parsers + the generated
 // selector table extracted from the WebToEpub parser library).
 app.get("/api/sites", (_req, res) => {
@@ -458,23 +449,6 @@ app.get("/api/noveli/search", async (req, res) => {
   }
 });
 
-// Search lightnovel.to's catalogue (parses the server-rendered search
-// page; the site's /api/search endpoint returns no results).
-app.get("/api/lightnovelto/search", async (req, res) => {
-  try {
-    const q = String(req.query.q || "").trim();
-    if (!q) return res.status(400).json({ error: "q required" });
-    const limit = Math.min(
-      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
-      50
-    );
-    const results = await searchLightNovelTo(q, limit);
-    res.json({ results });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
 // Search novelroll.com's catalogue (parses the /book?q=... page).
 app.get("/api/novelroll/search", async (req, res) => {
   try {
@@ -518,38 +492,6 @@ app.get("/api/readnoveleu/search", async (req, res) => {
       50
     );
     const results = await searchReadNovelEu(q, limit);
-    res.json({ results });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
-// Search wuxiadreams.com's catalogue (GET /novels?q=...).
-app.get("/api/wuxiadreams/search", async (req, res) => {
-  try {
-    const q = String(req.query.q || "").trim();
-    if (!q) return res.status(400).json({ error: "q required" });
-    const limit = Math.min(
-      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
-      50
-    );
-    const results = await searchWuxiadreams(q, limit);
-    res.json({ results });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
-// Search mubooks.com's catalogue (GET /browse?q=...).
-app.get("/api/mubooks/search", async (req, res) => {
-  try {
-    const q = String(req.query.q || "").trim();
-    if (!q) return res.status(400).json({ error: "q required" });
-    const limit = Math.min(
-      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
-      50
-    );
-    const results = await searchMubooks(q, limit);
     res.json({ results });
   } catch (e) {
     res.status(500).json({ error: e.message });
@@ -638,23 +580,6 @@ app.get("/api/asianovel/search", async (req, res) => {
   }
 });
 
-// Search literotica.com (GET search.literotica.com/?query=...; results are
-// /s/<slug> story links).
-app.get("/api/literotica/search", async (req, res) => {
-  try {
-    const q = String(req.query.q || "").trim();
-    if (!q) return res.status(400).json({ error: "q required" });
-    const limit = Math.min(
-      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
-      50
-    );
-    const results = await searchLiterotica(q, limit);
-    res.json({ results });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
 // Search dasuitl.com (GET /?s=...; only type-page novel pages are
 // returned, not chapter posts).
 app.get("/api/dasuitl/search", async (req, res) => {
@@ -666,23 +591,6 @@ app.get("/api/dasuitl/search", async (req, res) => {
       50
     );
     const results = await searchDasuitl(q, limit);
-    res.json({ results });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
-// Search xiaxuenovels.xyz (GET /?s=...; only type-page novel pages are
-// returned, not chapter posts; the /novels/ listing page is excluded).
-app.get("/api/xiaxuenovels/search", async (req, res) => {
-  try {
-    const q = String(req.query.q || "").trim();
-    if (!q) return res.status(400).json({ error: "q required" });
-    const limit = Math.min(
-      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
-      50
-    );
-    const results = await searchXiaxueNovels(q, limit);
     res.json({ results });
   } catch (e) {
     res.status(500).json({ error: e.message });
@@ -737,21 +645,6 @@ app.get("/api/truyenfull/search", async (req, res) => {
   }
 });
 
-// Search skynovels.net (Spanish JSON API api.skynovels.net/api/novels?q=...).
-app.get("/api/skynovels/search", async (req, res) => {
-  try {
-    const q = String(req.query.q || "").trim();
-    if (!q) return res.status(400).json({ error: "q required" });
-    const limit = Math.min(
-      Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
-      50
-    );
-    const results = await searchSkynovels(q, limit);
-    res.json({ results });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
 
 // Search chireads.com (French, GET /search?x=0&y=0&name=...).
 app.get("/api/chireads/search", async (req, res) => {
@@ -816,7 +709,6 @@ const wpdSearchRoutes = [
   ["/api/walkingtheplank/search", searchWalkingtheplank],
   ["/api/whofic/search", searchWhofic],
   ["/api/gluttonyfiction/search", searchGluttonyfiction],
-  ["/api/lumos/search", searchLumos],
   ["/api/mediaminer/search", searchMediaminer],
   ["/api/althistory/search", searchAlthistory],
   ["/api/pmdfanfiction/search", searchPmdfanfiction],
@@ -1631,7 +1523,6 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   }
 
 }
-
 
 function finishCancelled(job) {
   job.status = "cancelled";

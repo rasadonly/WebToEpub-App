@@ -222,7 +222,6 @@ export async function pickLeastLoadedBackend(): Promise<string> {
   return up[0].url.replace(/\/$/, '');
 }
 
-
 export function setBackendUrl(url: string) {
   localStorage.setItem(URL_KEY, url.trim().replace(/\/$/, ''));
 }
@@ -393,7 +392,6 @@ export interface AdminJob extends BackendJob {
   backendName: string;
 }
 
-
 export interface BackendChapter {
   url: string;
   title: string;
@@ -473,21 +471,6 @@ export async function searchNoveliBooks(
 }
 
 /**
- * Search lightnovel.to's catalogue on the server (parses the site's
- * server-rendered search page; its /api/search returns no results).
- * Needs the backend to be up; it throws when it is not.
- */
-export async function searchLightNovelToBooks(
-  query: string,
-  limit = 10
-): Promise<NoveliSearchResult[]> {
-  const data = await api<{ results: NoveliSearchResult[] }>(
-    `/api/lightnovelto/search?q=${encodeURIComponent(query)}&limit=${limit}`
-  );
-  return data?.results || [];
-}
-
-/**
  * Search novelroll.com's catalogue on the server (parses the
  * /book?q=... page). Needs the backend to be up; it throws when it
  * is not.
@@ -533,34 +516,6 @@ export async function searchReadNovelEuBooks(
 }
 
 /**
- * Search wuxiadreams.com's catalogue on the server (GET /novels?q=...).
- * Needs the backend to be up; it throws when it is not.
- */
-export async function searchWuxiadreamsBooks(
-  query: string,
-  limit = 10
-): Promise<NoveliSearchResult[]> {
-  const data = await api<{ results: NoveliSearchResult[] }>(
-    `/api/wuxiadreams/search?q=${encodeURIComponent(query)}&limit=${limit}`
-  );
-  return data?.results || [];
-}
-
-/**
- * Search mubooks.com's catalogue on the server (GET /browse?q=...).
- * Needs the backend to be up; it throws when it is not.
- */
-export async function searchMubooksBooks(
-  query: string,
-  limit = 10
-): Promise<NoveliSearchResult[]> {
-  const data = await api<{ results: NoveliSearchResult[] }>(
-    `/api/mubooks/search?q=${encodeURIComponent(query)}&limit=${limit}`
-  );
-  return data?.results || [];
-}
-
-/**
  * Search alphapolis.co.jp on the server (GET /search?query=...).
  * Needs the backend to be up; it throws when it is not.
  */
@@ -589,20 +544,6 @@ export async function searchAsianovelBooks(
 }
 
 /**
- * Search literotica.com on the server (GET search.literotica.com/?query=...).
- * Needs the backend to be up; it throws when it is not.
- */
-export async function searchLiteroticaBooks(
-  query: string,
-  limit = 10
-): Promise<NoveliSearchResult[]> {
-  const data = await api<{ results: NoveliSearchResult[] }>(
-    `/api/literotica/search?q=${encodeURIComponent(query)}&limit=${limit}`
-  );
-  return data?.results || [];
-}
-
-/**
  * Search dasuitl.com on the server (GET /?s=...).
  * Needs the backend to be up; it throws when it is not.
  */
@@ -612,20 +553,6 @@ export async function searchDasuitlBooks(
 ): Promise<NoveliSearchResult[]> {
   const data = await api<{ results: NoveliSearchResult[] }>(
     `/api/dasuitl/search?q=${encodeURIComponent(query)}&limit=${limit}`
-  );
-  return data?.results || [];
-}
-
-/**
- * Search xiaxuenovels.xyz on the server (GET /?s=...).
- * Needs the backend to be up; it throws when it is not.
- */
-export async function searchXiaxueNovelsBooks(
-  query: string,
-  limit = 10
-): Promise<NoveliSearchResult[]> {
-  const data = await api<{ results: NoveliSearchResult[] }>(
-    `/api/xiaxuenovels/search?q=${encodeURIComponent(query)}&limit=${limit}`
   );
   return data?.results || [];
 }
@@ -669,21 +596,6 @@ export async function searchTruyenfullBooks(
 ): Promise<NoveliSearchResult[]> {
   const data = await api<{ results: NoveliSearchResult[] }>(
     `/api/truyenfull/search?q=${encodeURIComponent(query)}&limit=${limit}`
-  );
-  return data?.results || [];
-}
-
-/**
- * Search skynovels.net on the server (Spanish JSON API
- * api.skynovels.net/api/novels?q=...). Needs the backend to be up; it
- * throws when it is not.
- */
-export async function searchSkynovelsBooks(
-  query: string,
-  limit = 10
-): Promise<NoveliSearchResult[]> {
-  const data = await api<{ results: NoveliSearchResult[] }>(
-    `/api/skynovels/search?q=${encodeURIComponent(query)}&limit=${limit}`
   );
   return data?.results || [];
 }
@@ -813,15 +725,6 @@ export async function searchGluttonyfictionBooks(
   return data?.results || [];
 }
 
-export async function searchLumosBooks(
-  query: string,
-  limit = 10
-): Promise<NoveliSearchResult[]> {
-  const data = await api<{ results: NoveliSearchResult[] }>(
-    `/api/lumos/search?q=${encodeURIComponent(query)}&limit=${limit}`
-  );
-  return data?.results || [];
-}
 
 export async function searchMediaminerBooks(
   query: string,

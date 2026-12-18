@@ -14,7 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { engineSearch, cancelSearch, engineLoadMetadata, EngineSearchResult } from '@/utils/webtoepub/bridge';
 import LibrarySuggestion from './LibrarySuggestion';
 import { normalizeBookSearch } from '@/utils/librarySearch';
-import { backendToc, hostNeedsHeroku, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchLightNovelToBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchWuxiadreamsBooks, searchMubooksBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks, searchAlphapolisBooks, searchAsianovelBooks, searchLiteroticaBooks, searchDasuitlBooks, searchXiaxueNovelsBooks, searchNovelbuddyBooks, searchNovelphoenixBooks, searchTruyenfullBooks, searchSkynovelsBooks, searchChireadsBooks, searchNovelFranceBooks, searchXperimentalhamidBooks, searchPsychficBooks, searchSiyeBooks, searchMidnightwhispersBooks, searchMttBooks, searchNarutoficBooks, searchWalkingtheplankBooks, searchWhoficBooks, searchGluttonyfictionBooks, searchLumosBooks, searchMediaminerBooks, searchAlthistoryBooks, searchPmdfanfictionBooks, searchTouchfluffytailBooks, searchTrekfanfictionBooks, searchFictionalleyBooks, searchStoriesofardaBooks, searchReadonlymindBooks, searchAdultfanfictionBooks, searchMasseffect2Books } from '@/utils/backend';
+import { backendToc, hostNeedsHeroku, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks, searchAlphapolisBooks, searchAsianovelBooks, searchDasuitlBooks, searchNovelbuddyBooks, searchNovelphoenixBooks, searchTruyenfullBooks, searchChireadsBooks, searchNovelFranceBooks, searchXperimentalhamidBooks, searchPsychficBooks, searchSiyeBooks, searchMidnightwhispersBooks, searchMttBooks, searchNarutoficBooks, searchWalkingtheplankBooks, searchWhoficBooks, searchGluttonyfictionBooks, searchMediaminerBooks, searchAlthistoryBooks, searchPmdfanfictionBooks, searchTouchfluffytailBooks, searchTrekfanfictionBooks, searchFictionalleyBooks, searchStoriesofardaBooks, searchReadonlymindBooks, searchAdultfanfictionBooks, searchMasseffect2Books } from '@/utils/backend';
 import { LiveStats } from '@/components/LiveStats';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
@@ -434,35 +434,6 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
       const noveliPromise = isBackendEnabled()
         ? searchNoveliBooks(query, 10).then(mergeNoveli).catch(() => {})
         : Promise.resolve();
-      // LightNovel.to catalogue search runs alongside too; same guarantee.
-      const mergeLightNovelTo = (items: { title: string; url: string; chapters: number; author: string; source: string }[]) => {
-        if (!items.length) return;
-        const mapped: EngineSearchResult[] = items.map((n) => ({
-          title: n.title,
-          url: n.url,
-          source: 'lightnovel.to',
-          snippet: [
-            n.author,
-            n.chapters ? `${n.chapters} chapters` : '',
-            n.source,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        }));
-        setSearchResults(prev => {
-          const merged = [...prev];
-          for (const r of mapped) {
-            if (!seen.has(r.url)) {
-              seen.add(r.url);
-              merged.push(r);
-            }
-          }
-          return rankResults(merged, currentQuery);
-        });
-      };
-      const lightNovelToPromise = isBackendEnabled()
-        ? searchLightNovelToBooks(query, 10).then(mergeLightNovelTo).catch(() => {})
-        : Promise.resolve();
       // NovelRoll and NovelPing catalogue searches run
       // alongside too; same guarantee.
       const makeMerge = (source: string) => (items: { title: string; url: string; chapters: number; author: string; source: string }[]) => {
@@ -499,13 +470,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
       const readNovelEuPromise = isBackendEnabled()
         ? searchReadNovelEuBooks(query, 10).then(makeMerge('readnovel.eu')).catch(() => {})
         : Promise.resolve();
-      const wuxiadreamsPromise = isBackendEnabled()
-        ? searchWuxiadreamsBooks(query, 10).then(makeMerge('wuxiadreams.com')).catch(() => {})
-        : Promise.resolve();
-      const mubooksPromise = isBackendEnabled()
-        ? searchMubooksBooks(query, 10).then(makeMerge('mubooks.com')).catch(() => {})
-        : Promise.resolve();
-      const readNovelPromise = isBackendEnabled()
+                  const readNovelPromise = isBackendEnabled()
         ? searchReadNovelBooks(query, 10).then(makeMerge('read-novel.com')).catch(() => {})
         : Promise.resolve();
       const nobadnovelPromise = isBackendEnabled()
@@ -522,16 +487,10 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
       const asianovelPromise = isBackendEnabled()
         ? searchAsianovelBooks(query, 10).then(makeMerge('asianovel.net')).catch(() => {})
         : Promise.resolve();
-      const literoticaPromise = isBackendEnabled()
-        ? searchLiteroticaBooks(query, 10).then(makeMerge('literotica.com')).catch(() => {})
-        : Promise.resolve();
-      const dasuitlPromise = isBackendEnabled()
+            const dasuitlPromise = isBackendEnabled()
         ? searchDasuitlBooks(query, 10).then(makeMerge('dasuitl.com')).catch(() => {})
         : Promise.resolve();
-      const xiaxueNovelsPromise = isBackendEnabled()
-        ? searchXiaxueNovelsBooks(query, 10).then(makeMerge('xiaxuenovels.xyz')).catch(() => {})
-        : Promise.resolve();
-      const novelbuddyPromise = isBackendEnabled()
+            const novelbuddyPromise = isBackendEnabled()
         ? searchNovelbuddyBooks(query, 10).then(makeMerge('novelbuddy.me')).catch(() => {})
         : Promise.resolve();
       const novelphoenixPromise = isBackendEnabled()
@@ -540,10 +499,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
       const truyenfullPromise = isBackendEnabled()
         ? searchTruyenfullBooks(query, 10).then(makeMerge('truyenfull.live')).catch(() => {})
         : Promise.resolve();
-      const skynovelsPromise = isBackendEnabled()
-        ? searchSkynovelsBooks(query, 10).then(makeMerge('skynovels.net')).catch(() => {})
-        : Promise.resolve();
-      const chireadsPromise = isBackendEnabled()
+            const chireadsPromise = isBackendEnabled()
         ? searchChireadsBooks(query, 10).then(makeMerge('chireads.com')).catch(() => {})
         : Promise.resolve();
       const novelfrancePromise = isBackendEnabled()
@@ -577,10 +533,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
       const gluttonyfictionPromise = isBackendEnabled()
         ? searchGluttonyfictionBooks(query, 10).then(makeMerge('gluttonyfiction.com')).catch(() => {})
         : Promise.resolve();
-      const lumosPromise = isBackendEnabled()
-        ? searchLumosBooks(query, 10).then(makeMerge('lumos.sycophanthex.com')).catch(() => {})
-        : Promise.resolve();
-      const mediaminerPromise = isBackendEnabled()
+            const mediaminerPromise = isBackendEnabled()
         ? searchMediaminerBooks(query, 10).then(makeMerge('mediaminer.org')).catch(() => {})
         : Promise.resolve();
       const althistoryPromise = isBackendEnabled()
@@ -632,24 +585,18 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
         ),
         lncrawlPromise,
         noveliPromise,
-        lightNovelToPromise,
         novelRollPromise,
         novelPingPromise,
         readNovelEuPromise,
-        wuxiadreamsPromise,
-        mubooksPromise,
         readNovelPromise,
         nobadnovelPromise,
         mvlempyrPromise,
         alphapolisPromise,
         asianovelPromise,
-        literoticaPromise,
         dasuitlPromise,
-        xiaxueNovelsPromise,
         novelbuddyPromise,
         novelphoenixPromise,
         truyenfullPromise,
-        skynovelsPromise,
         chireadsPromise,
         novelfrancePromise,
         xperimentalhamidPromise,
@@ -661,7 +608,6 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
         walkingtheplankPromise,
         whoficPromise,
         gluttonyfictionPromise,
-        lumosPromise,
         mediaminerPromise,
         althistoryPromise,
         pmdfanfictionPromise,

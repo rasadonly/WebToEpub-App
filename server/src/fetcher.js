@@ -6,7 +6,6 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import { aiContentSelectors, aiEnabled, aiFilterChapterLinks, aiTocSelectors } from "./aiParser.js";
 
-
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36";
 
@@ -117,7 +116,6 @@ function throttle(host) {
   if (st.active < HOST_LANES) return acquire();
   return new Promise((r) => st.waiters.push(r)).then(acquire);
 }
-
 
 // host -> timestamp until which direct fetching is skipped
 const blockedUntil = new Map();
@@ -278,7 +276,6 @@ export function stealthAvailable() {
 
 const INKITT_COOKIE =
   "user_credentials=4be4b2f459c9113e1a86bad353c1c89e9886c0285d11bf7cb9441e3f3f61278655ae43c8e47c607dfc31ccd985f88faa3e216542766d50d0b1b2d2fc181e4889%3A%3A12744546%3A%3A2026-09-16T06%3A16%3A52Z; _rocky_session_1=92ea8ac4dcdd4c3c8b169a722c1e9f36; __stripe_mid=94754462-ddb8-4b14-ba53-f09d65f073847cf17b";
-
 
 // Many Chinese/Japanese/Korean sites declare their charset only in a <meta>
 // tag (or not at all in the header); fetch's text() then defaults to UTF-8
@@ -473,7 +470,6 @@ async function httpGet(url, extra = {}, timeoutMs = 7000) {
   }
 }
 
-
 async function getText(url) {
   return (await httpGet(url)).text();
 }
@@ -576,7 +572,6 @@ function extractWithSelector(doc, selectors) {
 }
 
 // ---------------- TOC parsers ----------------
-
 
 async function tocFreeWebNovel(url) {
   let base = url.split("?")[0].replace(/\/$/, "");
@@ -895,8 +890,6 @@ async function ridiSeriesPage(seriesId) {
   return { header, episodeCell, episodeCellId, html };
 }
 
-
-
 // ---- Snowy Translations (snowytranslations.com) ----
 // WordPress site. Each series page carries its own chapter index, but the
 // wrapper differs by the series' age: a .gp-auto-toc list (newer series),
@@ -1028,7 +1021,6 @@ async function tocNovelFire(url) {
   }
   return results;
 }
-
 
 async function tocNovGo(url) {
   const html = await getText(url);
@@ -1867,44 +1859,6 @@ async function bodyWuxiadreams(chapterUrl) {
 }
 
 /** Search wuxiadreams.com's catalogue: GET /novels?q=<query> (/search 404s). */
-export async function searchWuxiadreams(query, limit = 10) {
-  const q = String(query || "").trim();
-  if (!q) return [];
-  const html = await smartGetText(
-    `${WUXIADREAMS_ORIGIN}/novels?q=${encodeURIComponent(q)}`,
-    15000,
-    45000
-  );
-  const doc = parseHtml(html);
-  const out = [];
-  const seen = new Set();
-  for (const a of doc.querySelectorAll("a[href]")) {
-    const href = a.getAttribute("href") || "";
-    const m = href.match(/^\/novel\/([^/?#]+)\/?$/i);
-    if (!m) continue;
-    const slug = decodeURIComponent(m[1]);
-    if (seen.has(slug)) continue;
-    const title = (
-      a.querySelector("h2, h3")?.textContent ||
-      a.textContent ||
-      ""
-    )
-      .replace(/\s+/g, " ")
-      .trim();
-    if (!title) continue;
-    seen.add(slug);
-    out.push({
-      title,
-      url: `${WUXIADREAMS_ORIGIN}/novel/${slug}`,
-      chapters: 0,
-      author: "",
-      language: "",
-      source: "",
-    });
-    if (out.length >= limit) break;
-  }
-  return out;
-}
 
 /** Novel meta for WuxiaDreams. The page <title>/og:title is
  * "<Title> (novel)" — strip the " (novel)" suffix. */
@@ -2059,44 +2013,6 @@ async function bodyMubooks(chapterUrl) {
 
 /** Search mubooks.com's catalogue: GET /browse?q=<query> (/search 404s).
  * Matches by title. */
-export async function searchMubooks(query, limit = 10) {
-  const q = String(query || "").trim();
-  if (!q) return [];
-  const html = await smartGetText(
-    `${MUBOOKS_ORIGIN}/browse?q=${encodeURIComponent(q)}`,
-    15000,
-    45000
-  );
-  const doc = parseHtml(html);
-  const out = [];
-  const seen = new Set();
-  for (const a of doc.querySelectorAll("a[href]")) {
-    const href = a.getAttribute("href") || "";
-    const m = href.match(/^\/novel\/([^/?#]+)\/?$/i);
-    if (!m) continue;
-    const slug = decodeURIComponent(m[1]);
-    if (seen.has(slug)) continue;
-    const title = (
-      a.querySelector("h2, h3")?.textContent ||
-      a.textContent ||
-      ""
-    )
-      .replace(/\s+/g, " ")
-      .trim();
-    if (!title) continue;
-    seen.add(slug);
-    out.push({
-      title,
-      url: `${MUBOOKS_ORIGIN}/novel/${slug}`,
-      chapters: 0,
-      author: "",
-      language: "",
-      source: "",
-    });
-    if (out.length >= limit) break;
-  }
-  return out;
-}
 
 // --- NoBadNovel (nobadnovel.com): an Astro site with no search API — the
 // /series listing is paginated (~24 per page) and the search box on the
@@ -2544,38 +2460,6 @@ function lightNovelToNovelSlug(url) {
 }
 
 /** Search lightnovel.to's catalogue via the server-rendered search page. */
-export async function searchLightNovelTo(query, limit = 10) {
-  const q = String(query || "").trim();
-  if (!q) return [];
-  const html = await getText(
-    `${LIGHTNOVELTO_ORIGIN}/search?q=${encodeURIComponent(q)}`
-  );
-  const doc = parseHtml(html);
-  const out = [];
-  for (const card of doc.querySelectorAll("a.ln-ncard")) {
-    const href = card.getAttribute("href") || "";
-    const m = href.match(/^\/novel\/([^/?#]+)/i);
-    if (!m) continue;
-    const slug = decodeURIComponent(m[1]);
-    const title =
-      card.querySelector("h3")?.textContent?.trim() ||
-      card.querySelector("img")?.getAttribute("alt")?.trim() ||
-      "";
-    if (!title) continue;
-    const countText = card.querySelector("p")?.textContent?.trim() || "";
-    const chapters = parseInt(countText.replace(/[^0-9]/g, ""), 10) || 0;
-    out.push({
-      title,
-      url: `${LIGHTNOVELTO_ORIGIN}/novel/${slug}`,
-      chapters,
-      author: "",
-      language: "",
-      source: "",
-    });
-    if (out.length >= limit) break;
-  }
-  return out;
-}
 
 async function tocLightNovelTo(url) {
   const novelSlug = lightNovelToNovelSlug(url);
@@ -2959,31 +2843,6 @@ export async function searchAsianovel(query, limit = 10) {
 // the working parameter. A /s/ chapter link resolves to its full series
 // via tocLiterotica, so returning /s/ links is correct. Verified live
 // 2026-12-01 (probe, query "dragon"): 50 story links.
-export async function searchLiterotica(query, limit = 10) {
-  const q = String(query || "").trim();
-  if (!q) return [];
-  const html = await smartGetText(
-    `https://search.literotica.com/?query=${encodeURIComponent(q)}`,
-    7000,
-    17000
-  );
-  const doc = parseHtml(html);
-  const out = [];
-  const seen = new Set();
-  for (const a of doc.querySelectorAll("a[href]")) {
-    const href = unwrapProxyUrl(a.getAttribute("href") || "");
-    const m = href.match(/literotica\.com\/s\/([a-z0-9][a-z0-9\-]*)/i);
-    if (!m) continue;
-    const abs = `https://www.literotica.com/s/${m[1]}`;
-    if (seen.has(abs)) continue;
-    const title = (a.textContent || "").trim();
-    if (!title) continue;
-    seen.add(abs);
-    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
-    if (out.length >= limit) break;
-  }
-  return out;
-}
 
 // Search dasuitl.com (GET /?s=...; WordPress search — results are
 // <article> elements, a mix of chapter posts (type-post, under /wn/) and
@@ -3027,36 +2886,6 @@ export async function searchDasuitl(query, limit = 10) {
 // is a type-page too and must be excluded. Verified live 2026-12-01
 // (probe, query "Bleach"): "Bleach: Secret Intentions" is the first
 // type-page result.
-export async function searchXiaxueNovels(query, limit = 10) {
-  const q = String(query || "").trim();
-  if (!q) return [];
-  const html = await smartGetText(
-    `https://xiaxuenovels.xyz/?s=${encodeURIComponent(q)}`,
-    7000,
-    17000
-  );
-  const doc = parseHtml(html);
-  const out = [];
-  const seen = new Set();
-  for (const art of doc.querySelectorAll("article")) {
-    const cls = art.getAttribute("class") || "";
-    if (!cls.includes("type-page")) continue;
-    const a = art.querySelector("a[href]");
-    if (!a) continue;
-    const href = unwrapProxyUrl(a.getAttribute("href") || "");
-    const m = href.match(/^https:\/\/xiaxuenovels\.xyz\/([^\/]+)\/?(?:[?#]|$)/i);
-    if (!m) continue;
-    if (m[1].toLowerCase() === "novels") continue;
-    const abs = `https://xiaxuenovels.xyz/${m[1]}/`;
-    if (seen.has(abs)) continue;
-    const title = (a.textContent || "").trim();
-    if (!title) continue;
-    seen.add(abs);
-    out.push({ title, url: abs, chapters: 0, author: "", language: "", source: "" });
-    if (out.length >= limit) break;
-  }
-  return out;
-}
 
 // Search novelbuddy.com/.me via the JSON API the NovelSourcery extension
 // uses: GET api.novelbuddy.me/titles/search?q=...&limit=...&page=1 returns
@@ -3184,37 +3013,6 @@ export async function searchTruyenfull(query, limit = 10) {
 // fuzzy hit (a different novel each time) — a fuzzy-matcher quirk, not
 // a fake search (99 real vs 1 spurious). HTML pages are an Angular SPA
 // that times out from datacenter IPs, so the server uses the API only.
-export async function searchSkynovels(query, limit = 10) {
-  const q = String(query || "").trim();
-  if (!q) return [];
-  const data = await getJson(
-    `https://api.skynovels.net/api/novels?q=${encodeURIComponent(q)}&limit=${limit}&page=1`,
-    12000
-  );
-  const items = data?.novels;
-  if (!Array.isArray(items)) return [];
-  const out = [];
-  const seen = new Set();
-  for (const it of items) {
-    const title = (it.nvl_title || "").trim();
-    const id = it.id;
-    const slug = (it.nvl_name || "").trim();
-    if (!title || !id || !slug) continue;
-    const abs = `https://www.skynovels.net/novelas/${id}/${slug}`;
-    if (seen.has(abs)) continue;
-    seen.add(abs);
-    out.push({
-      title,
-      url: abs,
-      chapters: Number(it.nvl_chapters) || 0,
-      author: (it.nvl_writer || "").trim(),
-      language: "Spanish",
-      source: "",
-    });
-    if (out.length >= limit) break;
-  }
-  return out;
-}
 
 // Search chireads.com (French): GET /search?x=0&y=0&name=<query>.
 // Results are div#content li a rows (title in the aria-label, link to
@@ -3466,11 +3264,6 @@ export async function searchGluttonyfiction(query, limit = 10) {
 
 // Search lumos.sycophanthex.com (POST search.php; searchtype=title must be
 // set explicitly — the default penname option returns 0 for title words).
-export async function searchLumos(query, limit = 10) {
-  const q = String(query || "").trim();
-  if (!q) return [];
-  return efictionSearchPost("https://lumos.sycophanthex.com", "/search.php", { searchtype: "title", searchterm: q, submit: "Submit" }, limit);
-}
 
 // Search mediaminer.org (GET /fanfic/src.php?srch=...&srcht=srcht — the
 // srcht=srcht param selects Title search; without it the page returns the
@@ -3903,10 +3696,6 @@ async function tocNovelFull(url) {
   return results;
 }
 
-
-
-
-
 /** POSTs to /api/reader/get, rotating egress routes when Turnstile blocks one. */
 
 /** True when a block of text is mostly non-Latin (i.e. still needs translating). */
@@ -3919,9 +3708,6 @@ async function tocNovelFull(url) {
  * count we re-translate that batch one paragraph at a time so nothing is lost
  * or misaligned (this was the cause of chapters staying in Chinese).
  */
-
-
-
 
 function wattpadStoryId(url) {
   return url.match(/(?:\/story\/|story\/)([0-9]+)/)?.[1] || url.match(/wattpad\.com\/([0-9]+)/)?.[1] || null;
@@ -3948,7 +3734,6 @@ async function tocWattpad(url) {
  * Chapter list lives in <ol class="chapter-group__list"> with <li._publish a>.
  * Fictioneer uses single-quoted href attributes, so we combine DOM + regex.
  */
-
 
 // ---------------- ln.hako.vn / docln (Vietnamese light novels) ----------------
 
@@ -4006,8 +3791,6 @@ async function bodyHako(url) {
 
 // ---------------- kanunu8.com (努努书坊) ----------------
 
-
-
 // ---------------- tianyabooks.com (天涯书库) ----------------
 
 async function tocTianya(url) {
@@ -4030,8 +3813,6 @@ async function bodyTianya(url) {
 }
 
 // ---------------- readthedrama.com ----------------
-
-
 
 // ---------------- Body parsers ----------------
 
@@ -4375,8 +4156,6 @@ async function bodyGeneric(url, selector) {
   if (good(dense)) return dense;
   return weak || dense || "";
 }
-
-
 
 // ---------------- Generic site table ----------------
 //
@@ -5438,8 +5217,6 @@ async function tocJjwxc(url) {
   return dedupeByUrl(out);
 }
 
-
-
 // --- Pixiv Novel (novel.pixiv.net): series API ---
 async function tocPixivNovel(url) {
   const seriesId = url.match(/series\/(\d+)/)?.[1];
@@ -5708,7 +5485,6 @@ async function tocNineHeavens(startUrl) {
   return [...byUrl.values()].sort((a, b) => chapNum(a.url) - chapNum(b.url));
 }
 
-
 // --- LNMTL (lnmtl.com): the book page is a Vue app embedding lnmtl.volumes;
 // each volume's chapters paginate as JSON at /chapter?volumeId={id}&page={n}
 // (50 per page, rows carry the chapter slug).
@@ -5839,7 +5615,6 @@ async function tocXpaoshuba(startUrl) {
   if (numbered >= Math.max(10, out.length * 0.9)) out.sort((a, b) => chapNo(a.title) - chapNo(b.title));
   return out;
 }
-
 
 // --- Ilwxs mobile (m.ilwxs.com): the book list paginates on the book URL
 // itself — /shu/{id}/ then /shu/{id}_{n}/ (~50 per page, ascending).
@@ -6039,8 +5814,6 @@ async function bodyInkitt(url) {
   return last;
 }
 
-
-
 // --- ReadLightNovel (.me / .org / .mobi): AJAX chapter list ---
 async function tocReadLightNovel(url) {
   const html = await getText(url);
@@ -6176,7 +5949,6 @@ async function toc69shuba(url) {
   return [];
 }
 
-
 // --- NovelHi (novelhi.com): chapter pages render a "Loading chapter..."
 // shell; the real text comes from a tokenized /content endpoint whose JSON
 // payload is ROT13-obfuscated. Tokens are per-page and short-lived, so the
@@ -6240,7 +6012,6 @@ async function tocMvlempyr(startUrl) {
   return [...byNum.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 }
 
-
 // --- LunoxScans (lunoxscans.com): a Madara-based novel site whose chapter
 // list is custom markup (a.lunox-chapter-item, newest first). The generic
 // TOC picks up the series page itself as a bogus first chapter and keeps
@@ -6256,7 +6027,6 @@ async function tocLunox(startUrl) {
   const num = (x) => parseInt(x.url.match(/\/chapter-(\d+)\/?$/)?.[1] || "0", 10);
   return dedupeByUrl(items).sort((a, b) => num(a) - num(b));
 }
-
 
 // --- Foxteller (foxteller.com): chapter text comes from POST /aux_dem with
 // the page's own d (novel id) / e (chapter id) variables + CSRF token; the
@@ -6295,7 +6065,6 @@ async function bodyFoxteller(url) {
   return bodyGeneric(url, 'article');
 }
 
-
 // --- Timotxt (timotxt.com): the book page shows only the latest-12 window;
 // the full ordered list lives at /{bookId}/dir.
 async function tocTimotxt(startUrl) {
@@ -6308,7 +6077,6 @@ async function tocTimotxt(startUrl) {
   const num = (x) => parseInt(x.url.match(/(\d+)\.html$/)?.[1] || '0', 10);
   return dedupeByUrl(items).sort((a, b) => num(a) - num(b));
 }
-
 
 // --- Wuxia.click (WuxiaWorld.eu-family software): the book page paginates
 // its chapter list inline at ?page=N (~100 per page); chapters live at
@@ -6556,7 +6324,6 @@ async function novelarchiveMeta(tocUrl) {
   };
 }
 
-
 // --- Piaotia (piaotia.com / ptwxz.com): chapter prose has no container at
 // all — paragraphs are direct <body> children between div.toplink and
 // div.bottomlink. Slice that region and strip the remaining furniture.
@@ -6614,7 +6381,6 @@ async function bodyQuanben(url) {
   return bodyGeneric(url, 'div#content');
 }
 
-
 // --- WoopRead (woopread.com): a Next.js app (not Madara, despite the old
 // routing). The series page's RSC flight payload embeds the complete
 // chapter array as escaped JSON: {"number":N,"slug":"chapter-…",…}.
@@ -6635,7 +6401,6 @@ async function tocWoopRead(startUrl) {
   }
   return [...byNum.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 }
-
 
 // --- TomoTranslations (tomotranslations.com): the series page links ALL
 // chapters, but the early ones live on the old tomotranslations.wordpress.com
@@ -6711,7 +6476,6 @@ async function tocZirusMusings(startUrl) {
   return out.sort((a, b) => key(a) - key(b));
 }
 
-
 // --- PawRead (pawread.com): the full chapter list IS in the book page, but
 // as onclick divs (goC('id')), not anchors — only "Latest Release" is a link.
 // Extract the ids + titles from #chapter-list-1 and synthesize reader URLs.
@@ -6781,7 +6545,6 @@ async function tocWeTriedTls(startUrl) {
   return [...byIndex.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 }
 
-
 // --- CkandaWrites (ckandawrites.online): WP series pages server-render the
 // complete episode list inside .eplister (newest-first). Scope collection
 // to that block (the generic sweep also catches ~0.5% foreign furniture
@@ -6817,7 +6580,6 @@ async function bodySnoutAndCo(url) {
   return `<div>${paras.map((p) => `<p>${esc(p)}</p>`).join('')}</div>`;
 }
 
-
 // --- Metanovel (m.metanovel.org): the book page embeds only a latest-10
 // block plus the head of the list; the complete ascending list paginates
 // at /book/{id}/chapters/{n} (200 per page, page count linked on page 1).
@@ -6849,7 +6611,6 @@ async function tocMetanovel(startUrl) {
   for (let n = 1; n <= Math.min(maxPage, 100); n++) for (const it of pages.get(n) || []) if (!byUrl.has(it.url)) byUrl.set(it.url, it);
   return [...byUrl.values()];
 }
-
 
 // --- Konkon (konkon.ink, the new home of Zetro Translations): a Nuxt front
 // over a public API at api-k.konkon.ink. The SSR series page exposes only a
@@ -6892,7 +6653,6 @@ async function bodyKonkon(chapterUrl) {
   throw new Error('Chapter is locked on konkon.ink (no public content)');
 }
 
-
 // --- JonaxxStories (jonaxxstories.com): a book's landing page carries no
 // full chapter list; the chapters are dated WP posts filed under
 // /category/{book-slug}/ (10 per archive page, newest-first).
@@ -6927,7 +6687,6 @@ async function tocJonaxxStories(startUrl) {
   };
   return [...byUrl.values()].sort((a, b) => num(a) - num(b) || a.url.localeCompare(b.url));
 }
-
 
 // --- TigerTranslations (tigertranslations.org): the config's div.the-content
 // selector is dead (the theme changed); the series page's div.entry-content
@@ -6982,7 +6741,6 @@ async function tocTwkan(startUrl) {
   const html = await smartGetText(`${u.origin}/ajax_novels/chapterlist/${id}.html`);
   return regexLinks(html, u.origin, new RegExp(`/txt/${id}/`));
 }
-
 
 // --- Novel543 (novel543.com): book pages show Ch 1 + latest 12; the full
 // list is the book's /{id}/dir page (single fetch, any length). Chapters
@@ -7085,7 +6843,6 @@ async function tocAsianovel(startUrl) {
   return dedupeByUrl(regexLinks(region, u.origin, /\/chapter\//));
 }
 
-
 // --- XiaXueNovels (xiaxuenovels.xyz): the novel page mixes two chapter URL
 // patterns — the original /chapter-N-slug/ (ch 1-23) and the revised
 // /bsi-chapter-N-slug/ (ch 16-223) — plus a stray cross-novel link and
@@ -7116,7 +6873,6 @@ async function tocXiaxueNovels(startUrl) {
     .sort((a, b) => a[0] - b[0])
     .map(([, v]) => ({ url: v.url, title: v.title }));
 }
-
 
 // --- Sonako wiki (sonako.fandom.com / sonako.wikia.com): series pages are
 // MediaWiki project pages; the sweep harvests wiki furniture. The series
@@ -7173,7 +6929,6 @@ async function tocSonako(startUrl) {
     .sort((a, b) => (volOf(a.t) - volOf(b.t)) || (a.i - b.i))
     .map(({ t }) => ({ url: `${origin}/vi/wiki/${encodeURIComponent(t.replace(/ /g, '_')).replace(/%3A/gi, ':')}`, title: t }));
 }
-
 
 // --- Readingpia (readingpia.me): prose is server-rendered but interleaved
 // with decoy blocks carrying inline display:none styles and garbage text.
@@ -7295,7 +7050,6 @@ async function body69shuba(url) {
 }
 
 // --- UUKanshu: CN raw fiction ---
-
 
 // --- Shanghai Fantasy: chapter list comes from a WordPress JSON API keyed by data-cat ---
 async function tocAlicesw(url) {
@@ -8953,7 +8707,6 @@ async function bodyNovelight(url) {
   return content;
 }
 
-
 /** Hosts covered by the dedicated parsers above (used by supportedDomains). */
 const MAJOR_DOMAINS = [
   "novelight.net",
@@ -9115,7 +8868,6 @@ const MAJOR_BODY_SELECTORS = {
   asexstories: "div.story-block",
   bloodshedverse: ".storytext",
 };
-
 
 const MAJOR_SITES = [
   [/(^|\.)scribblehub\.com$/, "scribblehub"],
@@ -9295,8 +9047,6 @@ export function siteKey(hostname) {
   }
   return "generic";
 }
-
-
 
 // --- JonaxxStories (jonaxxstories.com): WordPress comment machinery leaks
 // into the swept TOC — the a.comment-reply-link "Reply" anchor
@@ -9651,7 +9401,6 @@ export async function fetchChapterLinks(tocUrl, linkSelector = "") {
   }
   return swept;
 }
-
 
 // Whole-page download, used for the main URL chapter on undefined-parser
 // hosts: no content selector is applied at all, so the chapter is the
