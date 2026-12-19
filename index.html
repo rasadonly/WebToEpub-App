@@ -215,12 +215,9 @@
         width: 40%;
         background: currentColor;
         opacity: 0.6;
-        animation: converter-loading-slide 1.6s ease-in-out infinite;
+        animation: converter-loading-pulse 1.6s ease-in-out infinite;
       }
-      @keyframes converter-loading-slide {
-        from { transform: translateX(-100%); }
-        to { transform: translateX(350%); }
-      }
+      @keyframes converter-loading-pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) {
         .converter-loading-track::after {
           animation: none;

@@ -21,7 +21,7 @@ export function Footer() {
           <span className="text-border">·</span>
           <Link to="/privacy" className="hover:text-primary transition-colors">Privacy</Link>
         </div>
-        <div className="pt-2 text-xs text-muted-foreground/60">
+        <div className="pt-2 text-xs text-muted-foreground">
           © {new Date().getFullYear()} LinkToEpub. All rights reserved.
         </div>
       </div>

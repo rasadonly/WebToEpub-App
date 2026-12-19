@@ -854,7 +854,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                           <span className="font-semibold text-primary/90 bg-primary/10 px-2 py-0.5 rounded text-[10px] tracking-wider uppercase font-sans">
                             {r.source}
                           </span>
-                          <span className="truncate text-muted-foreground/70 text-[11px]">{r.url}</span>
+                          <span className="truncate text-muted-foreground text-xs">{r.url}</span>
                         </div>
 
                         {/* Title */}
@@ -950,7 +950,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
         <div className="flex flex-col items-center justify-center gap-5 sm:gap-8 pt-4 sm:pt-10">
           {/* Wordmark */}
           <div className="text-center space-y-2 sm:space-y-3 px-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/60 px-3 py-1 text-[11px] sm:text-xs text-muted-foreground">
+            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/60 px-3 py-1 text-xs text-muted-foreground">
               <Sparkles className="w-3.5 h-3.5 text-primary" />
               Web novels, beautifully bound
             </div>
@@ -980,7 +980,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                 value={tocUrl}
                 onChange={(e) => { setTocUrl(e.target.value); setLncrawlNoContent(false); }}
                 placeholder="Paste TOC URL or search a novel…"
-                className="h-11 sm:h-13 pl-11 sm:pl-13 pr-24 sm:pr-28 text-sm sm:text-base rounded-full border-0 bg-transparent shadow-none focus-visible:ring-0 text-foreground placeholder:text-muted-foreground/70"
+                className="h-11 sm:h-13 pl-11 sm:pl-13 pr-24 sm:pr-28 text-sm sm:text-base rounded-full border-0 bg-transparent shadow-none focus-visible:ring-0 text-foreground placeholder:text-muted-foreground"
               />
               <Button
                 type="submit"
@@ -1046,12 +1046,12 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                     className="rounded-xl border border-border/80 bg-card/60 p-3.5 shadow-2xs hover:border-primary/40 hover:shadow-xs transition-all duration-200 group"
                   >
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                         {s.n}
                       </span>
                       <span className="text-xs font-bold text-foreground">{s.t}</span>
                     </div>
-                    <p className="text-[11px] leading-relaxed text-muted-foreground">{s.d}</p>
+                    <p className="text-sm leading-relaxed text-muted-foreground">{s.d}</p>
                   </div>
                 ))}
               </div>
@@ -1060,7 +1060,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
             {/* Recent searches */}
             {!isSearching && searchResults.length === 0 && recentSearches.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/70 mr-1">Recent</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground mr-1">Recent</span>
                 {recentSearches.map((q) => (
                   <button
                     key={q}

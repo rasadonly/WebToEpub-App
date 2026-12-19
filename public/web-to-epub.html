@@ -27,7 +27,7 @@
     .logo{font-size:1.2rem;font-weight:700;color:#e11d48;margin-bottom:2rem}
     h1{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;line-height:1.2;margin-bottom:1rem;max-width:700px}
     p{color:#9ca3af;max-width:600px;line-height:1.7;margin-bottom:2rem;font-size:1.05rem}
-    .btn{display:inline-flex;align-items:center;gap:.5rem;background:#e11d48;color:#fff;border-radius:10px;padding:1rem 2.2rem;font-size:1.05rem;font-weight:700;text-decoration:none;box-shadow:0 4px 24px #e11d4840}
+    .btn{display:inline-flex;align-items:center;gap:.5rem;background:#e11d48;color:#fff;border-radius:10px;padding:1rem 2.2rem;font-size:1.05rem;font-weight:700;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.15)}
     .features{margin-top:3.5rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.5rem;max-width:800px;width:100%}
     .card{background:#18181b;border:1px solid #27272a;padding:1.5rem;border-radius:12px;text-align:left}
     .card h3{font-size:1.1rem;margin-bottom:.5rem;color:#f4f4f5}
@@ -35,6 +35,9 @@
     footer{margin-top:4rem;font-size:.85rem;color:#71717a;display:flex;gap:1rem;flex-wrap:wrap;justify-content:center}
     footer a{color:#a1a1aa;text-decoration:none}
     footer a:hover{color:#e11d48}
+      p{text-wrap:pretty}
+    h1,h2,h3{text-wrap:balance}
+      .card-h{font-size:1.1rem;font-weight:700;margin-bottom:.5rem;color:#f4f4f5}
   </style>
 
     <script type="application/ld+json">
@@ -58,15 +61,15 @@
 
   <div class="features">
     <div class="card">
-      <h3>Automatic Chapter Parsing</h3>
+      <h2 class="card-h">Automatic Chapter Parsing</h2>
       <p>Fetches and extracts full chapter text while removing intrusive ads and site watermarks.</p>
     </div>
     <div class="card">
-      <h3>Background Server Conversion</h3>
+      <h2 class="card-h">Background Server Conversion</h2>
       <p>Start downloading long multi-thousand chapter novels and close your tab safely while the cloud server works.</p>
     </div>
     <div class="card">
-      <h3>100% Free &amp; Private</h3>
+      <h2 class="card-h">100% Free &amp; Private</h2>
       <p>No mandatory signups or user tracking. Converts instantly online.</p>
     </div>
   </div>

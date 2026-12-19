@@ -371,7 +371,7 @@ export function LibraryModal({ open, onClose }: LibraryModalProps) {
             type="button"
             onClick={() => { setTab(id); setQuery(''); updateSearchDraft(''); }}
             className={cn(
-              'flex items-center gap-1.5 px-3 py-2 text-[11px] sm:text-xs font-semibold rounded-t-lg transition-all whitespace-nowrap shrink-0 border-b-2',
+              'flex items-center gap-1.5 px-3 py-2 text-[11px] sm:text-xs font-semibold transition-all whitespace-nowrap shrink-0 border-b-2',
               tab === id
                 ? 'text-primary border-b-primary bg-primary/5'
                 : 'text-muted-foreground hover:text-foreground border-b-transparent hover:bg-muted/50'

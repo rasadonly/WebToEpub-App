@@ -53,14 +53,14 @@ export default function GuidePage() {
             <Steps
               items={[
                 <>
-                  Open the novel&apos;s <strong>main page</strong> on the source site — the page with the
+                  Open the novel&apos;s <strong>main page</strong> on the source site: the page with the
                   synopsis and the chapter list, not a chapter or reader page. Examples of good URLs:
                   <span className="block mt-1 font-mono text-xs bg-muted px-2 py-1 rounded">allnovelfull.com/the-beginning-after-the-end.html</span>
                   <span className="block mt-1 font-mono text-xs bg-muted px-2 py-1 rounded">novelcool.com/novel/Alchemy-Emperor-of-the-Divine-Dao.html</span>
                 </>,
                 <>
                   Copy that URL and paste it into the search bar on the home page. The book&apos;s title,
-                  author, and cover load automatically — fix anything that looks wrong before you continue.
+                  author, and cover load automatically. Fix anything that looks wrong before you continue.
                 </>,
                 <>
                   Click <strong>Fetch Chapters</strong>. The chapter list loads with a progress bar.
@@ -68,7 +68,7 @@ export default function GuidePage() {
                 </>,
                 <>
                   Pick your chapters. By default everything is selected. Under{' '}
-                  <strong>Show advanced options</strong> you can set a Start and End Chapter instead —
+                  <strong>Show advanced options</strong> you can set a Start and End Chapter instead,
                   handy for splitting a huge novel into volumes.
                 </>,
                 <>
@@ -85,7 +85,7 @@ export default function GuidePage() {
           <Section title="2. No URL? Search by novel name">
             <p>
               Type the novel&apos;s name into the same search bar instead of a URL. Results come back
-              from across the supported sites — pick the right one and it fills in the link for you,
+              from across the supported sites. Pick the right one and it fills in the link for you,
               then continue from Fetch Chapters as above.
             </p>
           </Section>
@@ -101,7 +101,7 @@ export default function GuidePage() {
 
           <Section title="4. Read it">
             <p>
-              Open the downloaded EPUB in any ebook app — Kindle, Kobo, Apple Books, Moon+ Reader,
+              Open the downloaded EPUB in any ebook app: Kindle, Kobo, Apple Books, Moon+ Reader,
               or anything else that reads EPUB. You can also open it in the built-in{' '}
               <strong>EPUB Reader</strong> from the menu, without leaving the site.
             </p>
@@ -111,11 +111,11 @@ export default function GuidePage() {
             <p>
               Thousands of novels are already converted. In the <strong>Library</strong> you can
               download ready-made EPUBs straight from the Community collection, plus the Archive.org
-              collection — no converting needed. Your own downloads live under My Books.
+              collection, no converting needed. Your own downloads live under My Books.
             </p>
             <p>
               The <strong>Forum</strong> is where the community helps out: report a site that fails,
-              request a new site, or request a book you cannot find — another reader can upload the
+              request a new site, or request a book you cannot find; another reader can upload the
               EPUB for you and you get thanked by name in the thread.
             </p>
           </Section>
@@ -137,7 +137,7 @@ export default function GuidePage() {
               </li>
               <li>
                 <strong className="text-foreground">Your site is not in the list of 239 supported sites.</strong>{' '}
-                Paste the URL anyway — the AI fallback handles most novel sites automatically.
+                Paste the URL anyway. The AI fallback handles most novel sites automatically.
               </li>
               <li>
                 <strong className="text-foreground">Only recent chapters appear.</strong> Some sites

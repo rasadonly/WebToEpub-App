@@ -35,7 +35,7 @@ export default function AdBanner() {
 
   return (
     <div className="flex flex-col items-center gap-1 py-2" aria-label="Advertisement">
-      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Sponsored</span>
+      <span className="text-xs uppercase tracking-wide text-muted-foreground">Sponsored</span>
       <div ref={hostRef} className="min-h-[250px] w-[300px] max-w-full overflow-hidden" />
     </div>
   );
