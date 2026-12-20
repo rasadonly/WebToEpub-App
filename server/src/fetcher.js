@@ -4190,6 +4190,7 @@ export function supportedDomains() {
     "novelbuddy.com",
     "novelbuddy.me",
     "novelphoenix.com",
+    "novelfreely.com",
     "truyenfull.live",
     "skynovels.net",
     "chireads.com",
@@ -7269,6 +7270,76 @@ async function bodyNovelNice(url) {
   return prose.innerHTML;
 }
 
+// --- NovelFreely (novelfreely.com) ---
+// Next.js site (verified live 2026-12-20): novel /novel/{slug}, chapters
+// /novel/{slug}/chapter/chapter-{n}-{uuid} (UUIDs cannot be constructed, so
+// TOC pages must be harvested). Each ?page=N TOC page (20 chapters) embeds
+// the chapter list as RSC flight JSON with id/serial/title per chapter.
+// Chapter prose sits in article#chapter-content as clean paragraphs, with
+// a trailing "Next Chapter" paragraph to strip.
+function novelFreelyPageChapters(html, slug, origin) {
+  const out = [];
+  const flat = String(html || "").replace(/\\"/g, '"').replace(/\\u0026/g, "&");
+  const re = /"id":"(chapter-(\d+)-[^"]+)","serial":(\d+),[\s\S]{0,400}?"title":"([^"]*)"/g;
+  let m;
+  while ((m = re.exec(flat))) {
+    const serial = parseInt(m[3], 10);
+    const title = m[4].replace(/\s+/g, " ").trim();
+    out.push({
+      serial,
+      url: `${origin}/novel/${slug}/chapter/${m[1]}`,
+      title: title || `Chapter ${serial}`,
+    });
+  }
+  return out;
+}
+
+async function tocNovelFreely(url) {
+  const m = String(url).match(/novelfreely\.com\/novel\/([a-z0-9][a-z0-9-]*)/i);
+  if (!m) throw new Error("NovelFreely: no novel slug in URL");
+  const slug = m[1];
+  const origin = new URL(url).origin;
+  const first = await getText(`${origin}/novel/${slug}`);
+  let totalPages = 1;
+  for (const pm of first.matchAll(/[?&]page=(\d+)/g)) totalPages = Math.max(totalPages, parseInt(pm[1], 10));
+  const bySerial = new Map();
+  const take = (html) => {
+    for (const c of novelFreelyPageChapters(html, slug, origin)) {
+      if (!bySerial.has(c.serial)) bySerial.set(c.serial, c);
+    }
+  };
+  take(first);
+  // 20 chapters per page means a 4,700-chapter novel spans ~236 pages;
+  // fetch in parallel batches (the streaming TOC route carries long
+  // walks; batches keep the plain route as fast as the proxies allow).
+  const BATCH = 32;
+  for (let start = 2; start <= totalPages; start += BATCH) {
+    const pages = [];
+    for (let p = start; p < Math.min(start + BATCH, totalPages + 1); p++) pages.push(p);
+    const htmls = await Promise.all(pages.map((p) => tryText(`${origin}/novel/${slug}?page=${p}`)));
+    let added = 0;
+    for (const h of htmls) {
+      const before = bySerial.size;
+      if (h) take(h);
+      added += bySerial.size - before;
+    }
+    if (!added) break;
+  }
+  if (!bySerial.size) throw new Error("NovelFreely: no chapters found");
+  return [...bySerial.values()].sort((a, b) => a.serial - b.serial).map(({ url: u, title }) => ({ url: u, title }));
+}
+
+async function bodyNovelFreely(url) {
+  const doc = parseHtml(await getText(url));
+  const article = doc.querySelector("article#chapter-content, article");
+  if (!article) return extractWithSelector(doc, "article#chapter-content, article");
+  article.querySelectorAll("a, button, script, ins").forEach((e) => e.remove());
+  const ps = article.querySelectorAll("p");
+  const last = ps[ps.length - 1];
+  if (last && /^(next chapter|previous chapter)$/i.test((last.textContent || "").trim())) last.remove();
+  return article.innerHTML;
+}
+
 // --- ReadNovelMtl (readnovelmtl.com) ---
 async function tocReadNovelMtl(url) {
   const html = await getText(url);
@@ -8976,6 +9047,7 @@ const MAJOR_SITES = [
     "madara",
   ],
   [/(^|\.)novelnice\.com$/, "novelnice"],
+  [/(^|\.)novelfreely\.com$/, "novelfreely"],
   [/(^|\.)ncode\.syosetu\.com$/, "syosetu"],
   [/(^|\.)kakuyomu\.jp$/, "kakuyomu"],
   [/(^|\.)novelcool\.com$/, "novelcool"],
@@ -9208,6 +9280,8 @@ export async function fetchChapterLinks(tocUrl, linkSelector = "") {
         return tocMadara(tocUrl);
       case "novelnice":
         return tocNovelNice(tocUrl);
+      case "novelfreely":
+        return tocNovelFreely(tocUrl);
       case "novelcool":
         return tocNovelCool(tocUrl);
       case "allnovelfull":
@@ -9544,6 +9618,8 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyShanghaiFantasy(chapterUrl);
       case "novelnice":
         return bodyNovelNice(chapterUrl);
+      case "novelfreely":
+        return bodyNovelFreely(chapterUrl);
       case "alicesw":
         return bodyGeneric(chapterUrl, ".read-content, .j_readContent");
       case "novelphoenix":

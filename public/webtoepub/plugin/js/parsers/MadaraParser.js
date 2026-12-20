@@ -2,6 +2,7 @@
 
 parserFactory.register("listnovel.com", () => new MadaraParser());
 parserFactory.register("novelnice.com", () => new NovelniceParser());
+parserFactory.register("novelfreely.com", () => new NovelFreelyParser());
 //dead url
 parserFactory.register("wuxiaworld.site", () => new MadaraParser());
 //dead url
@@ -342,5 +343,71 @@ class NovelniceParser extends MadaraParser {
         }
 
         return super.findContent(dom);
+    }
+}
+
+class NovelFreelyParser extends Parser {
+    constructor() {
+        super();
+    }
+
+    // NovelFreely (Next.js): chapter URLs carry UUIDs, so the TOC pages
+    // (?page=N, 20 chapters each) must be harvested. Each page embeds the
+    // chapter list as RSC flight JSON with id/serial/title.
+    async getChapterUrls(dom) {
+        let slug = null;
+        for (let a of dom.querySelectorAll('a[href*="/novel/"]')) {
+            let m = (a.getAttribute("href") || "").match(/\/novel\/([a-z0-9][a-z0-9-]*)/i);
+            if (m) { slug = m[1]; break; }
+        }
+        if (!slug) return [];
+        let html = dom.documentElement ? dom.documentElement.outerHTML : "";
+        let totalPages = 1;
+        for (let m of html.matchAll(/[?&]page=(\d+)/g)) totalPages = Math.max(totalPages, parseInt(m[1], 10));
+        let bySerial = new Map();
+        let take = (text) => {
+            let flat = String(text || "").replace(/\\"/g, '"');
+            let re = /"id":"(chapter-(\d+)-[^"]+)","serial":(\d+),[\s\S]{0,400}?"title":"([^"]*)"/g;
+            let m;
+            while ((m = re.exec(flat))) {
+                let serial = parseInt(m[3], 10);
+                if (bySerial.has(serial)) continue;
+                bySerial.set(serial, {
+                    sourceUrl: `https://novelfreely.com/novel/${slug}/chapter/${m[1]}`,
+                    title: m[4].replace(/\s+/g, " ").trim() || `Chapter ${serial}`,
+                    newArc: null
+                });
+            }
+        };
+        take(html);
+        const BATCH = 32;
+        for (let start = 2; start <= totalPages; start += BATCH) {
+            let pages = [];
+            for (let p = start; p < Math.min(start + BATCH, totalPages + 1); p++) pages.push(p);
+            let texts = await Promise.all(pages.map(async (p) => {
+                try {
+                    let d = (await HttpClient.fetchHtml(`https://novelfreely.com/novel/${slug}?page=${p}`)).responseXML;
+                    return d && d.documentElement ? d.documentElement.outerHTML : "";
+                } catch (e) {
+                    return "";
+                }
+            }));
+            let before = bySerial.size;
+            for (let t of texts) take(t);
+            if (bySerial.size === before) break;
+        }
+        if (bySerial.size === 0) return [];
+        return [...bySerial.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+    }
+
+    findContent(dom) {
+        let article = dom.querySelector("article#chapter-content") || dom.querySelector("article");
+        if (article != null && article.textContent.trim().length > 0) {
+            let ps = article.querySelectorAll("p");
+            let last = ps[ps.length - 1];
+            if (last && /^(next chapter|previous chapter)$/i.test(last.textContent.trim())) last.remove();
+            return article;
+        }
+        return dom.body;
     }
 }

@@ -1748,5 +1748,15 @@
       "article",
       "main"
     ]
+  },
+  "novelfreely.com": {
+    "parser": "NovelFreelyParser",
+    "toc": [
+      "a[href*=\"/chapter/\"]"
+    ],
+    "content": [
+      "article#chapter-content",
+      "article"
+    ]
   }
 }

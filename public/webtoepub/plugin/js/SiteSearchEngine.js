@@ -37,7 +37,8 @@ class SiteSearchEngine {
             "m.88xiaoshuo.net", "m.ilwxs.com", "m.ttshu8.com", "m.xpaoshuba.com",
             "mtl-novel.com", "mtlnovel.me", "mydramanovel.com", "ncode.syosetu.com",
             "neobook.org", "nobadnovel.com", "novel543.com", "novelarrow.com",
-            "noveldrama.org", "novelfire.net", "novelfull.com", "novelfull.net",
+            "noveldrama.org", "novelfire.net", "novelfreely.com", "novelfull.com", "novelfull.net",
+            "novelnice.com",
             "novelib.com", "novelingua.com", "novelnow.com", "novgo.me",
             "novgo.net", "pandanovel.co", "peachpitting.com", "peachpuff.in",
             "piaotia.com", "ptwxz.com", "quanben.io", "ranobes.com",
@@ -342,6 +343,15 @@ class SiteSearchEngine {
             parseResults: (dom) => SiteSearchEngine.parseNovelNiceStyle(dom, "https://novelnice.com", "novelnice.com")
         });
 
+        // NovelFreely (Next.js design; search at /search?q=, results are
+        // grid cards linking /novel/{slug}; catalogue has duplicates, so
+        // results are deduped by URL and title)
+        addIfNew("novelfreely.com", {
+            name: "novelfreely.com", hostname: "novelfreely.com",
+            searchUrl: (q) => `https://novelfreely.com/search?q=${encodeURIComponent(q)}`,
+            parseResults: (dom) => SiteSearchEngine.parseNovelFreelyStyle(dom, "https://novelfreely.com", "novelfreely.com")
+        });
+
         // Madara Engine
         const madaraHosts = ["greenztl2.com","kdtnovels.com","mangaread.co","mangasushi.net","manhwaden.com","manhwatop.com","readwebnovel.xyz","vipnovel.com","wuxiaworld.site","hiraethtranslation.com","novelmic.com","sonicmtl.com","zetrotranslation.com","crescentmoon.blog",];
         for (let h of madaraHosts) {
@@ -586,6 +596,33 @@ class SiteSearchEngine {
             let title = (h3 ? h3.textContent : img ? img.getAttribute("alt") || "" : "").replace(/\s+/g, " ").trim();
             if (!title) continue;
             seen.add(url);
+            results.push({ title, url, snippet: "", source: sourceName });
+        }
+        return results;
+    }
+
+    // NovelFreely search cards: an anchor to /novel/{slug} wrapping a
+    // cover img (alt = title) and an h3 title. Chapter links and
+    // duplicate catalogue entries (same title, different slug) are
+    // dropped; a nonsense query returns an empty grid.
+    static parseNovelFreelyStyle(dom, baseUrl, sourceName) {
+        let results = [];
+        let seenUrls = new Set();
+        let seenTitles = new Set();
+        let anchors = dom.querySelectorAll("a[href]");
+        for (let a of anchors) {
+            let href = a.getAttribute("href") || "";
+            try { href = decodeURIComponent(href); } catch (e) { /* keep raw */ }
+            let m = href.match(/\/novel\/([a-z0-9][a-z0-9-]*)\/?(?:[?#]|$)/i);
+            if (!m || /\/chapter\//i.test(href)) continue;
+            let url = SiteSearchEngine.resolveUrl(baseUrl, `/novel/${m[1]}`);
+            if (seenUrls.has(url)) continue;
+            let h3 = a.querySelector("h3");
+            let img = a.querySelector("img");
+            let title = (h3 ? h3.textContent : img ? img.getAttribute("alt") || "" : "").replace(/\s+/g, " ").trim();
+            if (!title || seenTitles.has(title.toLowerCase())) continue;
+            seenUrls.add(url);
+            seenTitles.add(title.toLowerCase());
             results.push({ title, url, snippet: "", source: sourceName });
         }
         return results;

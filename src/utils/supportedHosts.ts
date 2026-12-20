@@ -105,6 +105,7 @@ export const SUPPORTED_HOSTS: string[] = [
   "novelight.net",
   "novelingua.com",
   "novelnice.com",
+  "novelfreely.com",
   "novelnow.com",
   "novelsquare.blog",
   "novelversetranslations.com",
