@@ -362,7 +362,10 @@ class NovelFreelyParser extends Parser {
         }
         if (!slug) return [];
         let html = dom.documentElement ? dom.documentElement.outerHTML : "";
-        let totalPages = 1;
+        let totalPages = 0;
+        let flatHtml = html.replace(/\\"/g, '"');
+        let totalM = flatHtml.match(/"total"\s*:\s*(\d+)/) || flatHtml.match(/"numberOfPages"\s*:\s*(\d+)/);
+        if (totalM) totalPages = Math.ceil(parseInt(totalM[1], 10) / 20);
         for (let m of html.matchAll(/[?&]page=(\d+)/g)) totalPages = Math.max(totalPages, parseInt(m[1], 10));
         let bySerial = new Map();
         let take = (text) => {
@@ -381,9 +384,11 @@ class NovelFreelyParser extends Parser {
         };
         take(html);
         const BATCH = 32;
-        for (let start = 2; start <= totalPages; start += BATCH) {
+        for (let start = 2; start <= 2000; start += BATCH) {
+            if (totalPages && start > totalPages) break;
             let pages = [];
-            for (let p = start; p < Math.min(start + BATCH, totalPages + 1); p++) pages.push(p);
+            let last = totalPages ? Math.min(start + BATCH, totalPages + 1) : start + BATCH;
+            for (let p = start; p < last; p++) pages.push(p);
             let texts = await Promise.all(pages.map(async (p) => {
                 try {
                     let d = (await HttpClient.fetchHtml(`https://novelfreely.com/novel/${slug}?page=${p}`)).responseXML;

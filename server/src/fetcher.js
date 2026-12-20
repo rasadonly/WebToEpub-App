@@ -7300,8 +7300,6 @@ async function tocNovelFreely(url) {
   const slug = m[1];
   const origin = new URL(url).origin;
   const first = await getText(`${origin}/novel/${slug}`);
-  let totalPages = 1;
-  for (const pm of first.matchAll(/[?&]page=(\d+)/g)) totalPages = Math.max(totalPages, parseInt(pm[1], 10));
   const bySerial = new Map();
   const take = (html) => {
     for (const c of novelFreelyPageChapters(html, slug, origin)) {
@@ -7309,13 +7307,25 @@ async function tocNovelFreely(url) {
     }
   };
   take(first);
+  // Page count: the raw HTML carries no ?page= links (pagination is
+  // client-side), but the flight JSON states the chapter total
+  // ("total":4710, mirrored as JSON-LD numberOfPages). Derive pages
+  // from that; without a total, walk until a batch adds nothing.
+  const flatFirst = first.replace(/\\"/g, '"');
+  const totalM = flatFirst.match(/"total"\s*:\s*(\d+)/) || flatFirst.match(/"numberOfPages"\s*:\s*(\d+)/);
+  const perPage = Math.max(1, bySerial.size);
+  let totalPages = totalM ? Math.ceil(parseInt(totalM[1], 10) / perPage) : 0;
+  for (const pm of first.matchAll(/[?&]page=(\d+)/g)) totalPages = Math.max(totalPages, parseInt(pm[1], 10));
   // 20 chapters per page means a 4,700-chapter novel spans ~236 pages;
   // fetch in parallel batches (the streaming TOC route carries long
   // walks; batches keep the plain route as fast as the proxies allow).
   const BATCH = 32;
-  for (let start = 2; start <= totalPages; start += BATCH) {
+  const MAX_PAGES = 2000;
+  for (let start = 2; start <= MAX_PAGES; start += BATCH) {
+    if (totalPages && start > totalPages) break;
+    const last = totalPages ? Math.min(start + BATCH, totalPages + 1) : start + BATCH;
     const pages = [];
-    for (let p = start; p < Math.min(start + BATCH, totalPages + 1); p++) pages.push(p);
+    for (let p = start; p < last; p++) pages.push(p);
     const htmls = await Promise.all(pages.map((p) => tryText(`${origin}/novel/${slug}?page=${p}`)));
     let added = 0;
     for (const h of htmls) {
