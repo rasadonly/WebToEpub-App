@@ -7319,21 +7319,32 @@ async function tocNovelFreely(url) {
   // 20 chapters per page means a 4,700-chapter novel spans ~236 pages;
   // fetch in parallel batches (the streaming TOC route carries long
   // walks; batches keep the plain route as fast as the proxies allow).
-  const BATCH = 32;
+  const BATCH = 16;
   const MAX_PAGES = 2000;
+  const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
   for (let start = 2; start <= MAX_PAGES; start += BATCH) {
     if (totalPages && start > totalPages) break;
     const last = totalPages ? Math.min(start + BATCH, totalPages + 1) : start + BATCH;
     const pages = [];
     for (let p = start; p < last; p++) pages.push(p);
-    const htmls = await Promise.all(pages.map((p) => tryText(`${origin}/novel/${slug}?page=${p}`)));
     let added = 0;
-    for (const h of htmls) {
-      const before = bySerial.size;
-      if (h) take(h);
-      added += bySerial.size - before;
+    // NovelFreely throttles after a burst (observed live 2026-12-20: a
+    // full 236-page walk succeeded, then the next walk's batches came
+    // back empty). A batch that adds nothing while the stated total
+    // says more pages exist gets one retry after a pause instead of
+    // silently truncating the TOC to page 1.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const htmls = await Promise.all(pages.map((p) => tryText(`${origin}/novel/${slug}?page=${p}`)));
+      for (const h of htmls) {
+        const before = bySerial.size;
+        if (h) take(h);
+        added += bySerial.size - before;
+      }
+      if (added || !totalPages || start > totalPages) break;
+      await sleepMs(3000);
     }
     if (!added) break;
+    await sleepMs(250);
   }
   if (!bySerial.size) throw new Error("NovelFreely: no chapters found");
   return [...bySerial.values()].sort((a, b) => a.serial - b.serial).map(({ url: u, title }) => ({ url: u, title }));

@@ -1169,7 +1169,11 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
 
   const range = options.chapterRange;
   if (range && !range.useAll) {
+    const found = list.length;
     list = list.slice(Math.max(0, (range.start || 1) - 1), range.end || list.length);
+    if (!list.length && found) {
+      throw new Error(`Chapter range ${range.start || 1}-${range.end || found} is outside this book's ${found} chapters`);
+    }
   }
 
   if (!list.length) throw new Error("No chapters found for this URL");
