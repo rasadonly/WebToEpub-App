@@ -313,7 +313,7 @@ class SiteSearchEngine {
         };
 
         // NovelFull Engine
-        const novelFullHosts = ["all-novelfull.net","allnovel.org","allnovelfull.com","allnovelfull.net","allnovelnext.com","boxnovel.org","fastnovel.net","novel-bin.com","novel-bin.net","novelbin.net","noveldrama.org","novelfull.com","novelfull.net","novelgate.net","novelgreat.net","novelmax.net","novelnext.com","novelnext.net","novelnextz.com","novelonlinefree.info","noveltop1.org","novgo.net","novlove.com","readnovelfull.me","thenovelbin.org","topnovelfull.com","wuxia-world.online","novelnice.com","novgo.me",];
+        const novelFullHosts = ["all-novelfull.net","allnovel.org","allnovelfull.com","allnovelfull.net","allnovelnext.com","boxnovel.org","fastnovel.net","novel-bin.com","novel-bin.net","novelbin.net","noveldrama.org","novelfull.com","novelfull.net","novelgate.net","novelgreat.net","novelmax.net","novelnext.com","novelnext.net","novelnextz.com","novelonlinefree.info","noveltop1.org","novgo.net","novlove.com","readnovelfull.me","thenovelbin.org","topnovelfull.com","wuxia-world.online","novgo.me",];
         for (let h of novelFullHosts) {
             addIfNew(h, {
                 name: h, hostname: h,
@@ -332,6 +332,14 @@ class SiteSearchEngine {
             name: "indratranslations.com", hostname: "indratranslations.com",
             searchUrl: (q) => `https://indratranslations.com/series/?keyword=${encodeURIComponent(q)}`,
             parseResults: (dom) => SiteSearchEngine.parseIndratranslationsStyle(dom, "https://indratranslations.com", "indratranslations.com")
+        });
+
+        // NovelNice (Next.js design; the old NovelFull-style route
+        // /search?keyword= now 404s — its search is /?s=)
+        addIfNew("novelnice.com", {
+            name: "novelnice.com", hostname: "novelnice.com",
+            searchUrl: (q) => `https://novelnice.com/?s=${encodeURIComponent(q)}`,
+            parseResults: (dom) => SiteSearchEngine.parseNovelNiceStyle(dom, "https://novelnice.com", "novelnice.com")
         });
 
         // Madara Engine
@@ -552,6 +560,33 @@ class SiteSearchEngine {
                     source: sourceName
                 });
             }
+        }
+        return results;
+    }
+
+    // NovelNice (Next.js design): search lives at /?s= and results are
+    // grid cards — an anchor to /read/{slug} wrapping a cover img (alt =
+    // title) and an h3 title. Chapter links (/chapter-N) and nav links
+    // are excluded; a nonsense query returns an empty grid.
+    static parseNovelNiceStyle(dom, baseUrl, sourceName) {
+        let results = [];
+        let seen = new Set();
+        // Hrefs may arrive proxy-wrapped (percent-encoded), so decode
+        // before matching instead of selecting on the raw attribute.
+        let anchors = dom.querySelectorAll("a[href]");
+        for (let a of anchors) {
+            let href = a.getAttribute("href") || "";
+            try { href = decodeURIComponent(href); } catch (e) { /* keep raw */ }
+            let m = href.match(/\/read\/([a-z0-9][a-z0-9-]*)\/?(?:[?#]|$)/i);
+            if (!m || /chapter-\d+/i.test(href)) continue;
+            let url = SiteSearchEngine.resolveUrl(baseUrl, `/read/${m[1]}`);
+            if (seen.has(url)) continue;
+            let h3 = a.querySelector("h3");
+            let img = a.querySelector("img");
+            let title = (h3 ? h3.textContent : img ? img.getAttribute("alt") || "" : "").replace(/\s+/g, " ").trim();
+            if (!title) continue;
+            seen.add(url);
+            results.push({ title, url, snippet: "", source: sourceName });
         }
         return results;
     }

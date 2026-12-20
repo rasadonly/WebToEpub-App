@@ -919,17 +919,10 @@
   "novelnice.com": {
     "parser": "NovelniceParser",
     "toc": [
-      "li.wp-manga-chapter a:not([title])",
-      "#manga-chapters-holder a",
-      ".wp-manga-action-btn a"
+      "a[href*=\"/chapter-\"]"
     ],
     "content": [
-      ".reading-content",
-      ".text-left",
-      ".chapter-content",
-      ".entry-content",
-      ".cha-content",
-      "#chapter-content"
+      ".chapter-prose"
     ]
   },
   "novelping.com": {

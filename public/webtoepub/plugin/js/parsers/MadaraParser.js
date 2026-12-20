@@ -259,7 +259,53 @@ class NovelniceParser extends MadaraParser {
         super();
     }
 
+    // NovelNice moved from WordPress/Madara to a Next.js design: the novel
+    // page shows only chapter 1 plus the latest 50, and the full list is
+    // paginated at /read/{slug}/chapters?page=N (100 per page).
+    async getChapterUrls(dom) {
+        let slug = null;
+        for (let a of dom.querySelectorAll('a[href*="/read/"]')) {
+            let m = (a.getAttribute("href") || "").match(/\/read\/([a-z0-9][a-z0-9-]*)/i);
+            if (m) { slug = m[1]; break; }
+        }
+        if (!slug) return super.getChapterUrls(dom);
+        let byNum = new Map();
+        for (let page = 1; page <= 80; page++) {
+            let pageDom;
+            try {
+                pageDom = (await HttpClient.fetchHtml(`https://novelnice.com/read/${slug}/chapters?page=${page}`)).responseXML;
+            } catch (e) {
+                break;
+            }
+            if (!pageDom) break;
+            let added = 0;
+            for (let a of pageDom.querySelectorAll('a[href*="/chapter-"]')) {
+                let cm = (a.getAttribute("href") || "").match(new RegExp(`/read/${slug}/chapter-(\\d+)`, "i"));
+                if (!cm) continue;
+                let n = parseInt(cm[1], 10);
+                if (byNum.has(n)) continue;
+                let ps = a.querySelectorAll("p");
+                let sub = ps.length > 1 ? ps[1].textContent.replace(/\s+/g, " ").trim() : "";
+                sub = sub.replace(new RegExp(`^${n}\\s+Chapter\\s+${n}\\s+`, "i"), "").replace(new RegExp(`^Chapter\\s+${n}\\s*[:\\-]?\\s*`, "i"), "");
+                byNum.set(n, {
+                    sourceUrl: `https://novelnice.com/read/${slug}/chapter-${n}`,
+                    title: sub ? `Chapter ${n}: ${sub}` : `Chapter ${n}`,
+                    newArc: null
+                });
+                added++;
+            }
+            if (added === 0) break;
+        }
+        if (byNum.size === 0) return super.getChapterUrls(dom);
+        return [...byNum.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+    }
+
     findContent(dom) {
+        let prose = dom.querySelector(".chapter-prose");
+        if (prose != null && prose.textContent.trim().length > 0) {
+            return prose;
+        }
+
         let content = dom.querySelector(".reading-content");
         if (content != null && content.textContent.trim().length > 0) {
             return content;
