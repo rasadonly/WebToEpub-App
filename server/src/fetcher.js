@@ -7322,29 +7322,44 @@ async function tocNovelFreely(url) {
   const BATCH = 16;
   const MAX_PAGES = 2000;
   const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
-  for (let start = 2; start <= MAX_PAGES; start += BATCH) {
-    if (totalPages && start > totalPages) break;
-    const last = totalPages ? Math.min(start + BATCH, totalPages + 1) : start + BATCH;
-    const pages = [];
-    for (let p = start; p < last; p++) pages.push(p);
+  // NovelFreely throttles after a burst (observed live 2026-12-20: one
+  // walk returned all 4,710 chapters, the next truncated at 4,270).
+  // Track which pages came back short and re-fetch just those pages in
+  // later rounds instead of silently shipping a truncated TOC.
+  const pageCount = new Map();
+  const takePage = (p, html) => {
+    const before = bySerial.size;
+    if (html) take(html);
+    pageCount.set(p, bySerial.size - before + (pageCount.get(p) || 0));
+    return bySerial.size - before;
+  };
+  pageCount.set(1, bySerial.size);
+  const fetchPages = async (pages) => {
     let added = 0;
-    // NovelFreely throttles after a burst (observed live 2026-12-20: a
-    // full 236-page walk succeeded, then the next walk's batches came
-    // back empty). A batch that adds nothing while the stated total
-    // says more pages exist gets one retry after a pause instead of
-    // silently truncating the TOC to page 1.
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const htmls = await Promise.all(pages.map((p) => tryText(`${origin}/novel/${slug}?page=${p}`)));
-      for (const h of htmls) {
-        const before = bySerial.size;
-        if (h) take(h);
-        added += bySerial.size - before;
-      }
-      if (added || !totalPages || start > totalPages) break;
-      await sleepMs(3000);
+    for (let i = 0; i < pages.length; i += BATCH) {
+      const slice = pages.slice(i, i + BATCH);
+      const htmls = await Promise.all(slice.map((p) => tryText(`${origin}/novel/${slug}?page=${p}`)));
+      slice.forEach((p, j) => { added += takePage(p, htmls[j]); });
+      await sleepMs(250);
     }
-    if (!added) break;
-    await sleepMs(250);
+    return added;
+  };
+  if (totalPages) {
+    const all = [];
+    for (let p = 2; p <= Math.min(totalPages, MAX_PAGES); p++) all.push(p);
+    await fetchPages(all);
+    for (let round = 0; round < 3; round++) {
+      const short = all.filter((p) => (pageCount.get(p) || 0) < perPage && p < totalPages);
+      if (!short.length) break;
+      await sleepMs(3000);
+      await fetchPages(short);
+    }
+  } else {
+    for (let start = 2; start <= MAX_PAGES; start += BATCH) {
+      const pages = [];
+      for (let p = start; p < start + BATCH; p++) pages.push(p);
+      if (!(await fetchPages(pages))) break;
+    }
   }
   if (!bySerial.size) throw new Error("NovelFreely: no chapters found");
   return [...bySerial.values()].sort((a, b) => a.serial - b.serial).map(({ url: u, title }) => ({ url: u, title }));
