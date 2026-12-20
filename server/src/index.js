@@ -1228,6 +1228,24 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   };
   const noteContent = () => {
     emptyStreak = 0;
+    notFoundStreak = 0;
+  };
+
+  // Deleted-book fail-fast (2026-12-20): NovelNice removed a book mid-job
+  // ("Necromancer Kingdom Building With My Legion", 414 chapters) — the
+  // first 43 chapters downloaded, then every chapter answered HTTP 404.
+  // A 404 is not a bot wall: waiting cannot bring a deleted chapter back,
+  // and counting 404s as empty chapters made the job die with a wrong
+  // "anti-bot protection" message after a pointless bot-check pause.
+  // 404s now fail their chapter at once; 10 in a row stops the job with
+  // an honest not-found message. A single missing chapter in an
+  // otherwise healthy book just counts as one failed chapter.
+  const NOT_FOUND_STREAK_LIMIT = 10;
+  let notFoundStreak = 0;
+  let bookGone = false;
+  const noteNotFound = () => {
+    notFoundStreak++;
+    if (notFoundStreak >= NOT_FOUND_STREAK_LIMIT) bookGone = true;
   };
 
   // Failure-rate auto-close (2026-11-19): a job that fails most of its
@@ -1323,6 +1341,9 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
           touch();
           continue;
         }
+        // Pause budget spent (or not a wall): do not leave the job
+        // showing "Waiting out a bot check" after the wait is over.
+        if (wallPauses > 0) job.phase = `Downloading ${list.length} chapters`;
         throw e;
       }
     }
@@ -1330,7 +1351,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
 
   const results = await mapPool(list, poolSize, async (c, i) => {
 
-    if (stopped() || antiBotBlocked || tooManyFailures) return null;
+    if (stopped() || antiBotBlocked || tooManyFailures || bookGone) return null;
     try {
       const file = path.join(chapterDir, `${i}.xhtml`);
       // A previous run of this same job (e.g. resumed after a restart) may
@@ -1344,9 +1365,9 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
         return { title: c.title || `Chapter ${i + 1}`, file };
       }
       const saved = await chapterPool.run(async () => {
-        if (stopped() || antiBotBlocked || tooManyFailures) return false;
+        if (stopped() || antiBotBlocked || tooManyFailures || bookGone) return false;
         const content = await fetchWithWallPause(c);
-        if (stopped() || antiBotBlocked || tooManyFailures) return false;
+        if (stopped() || antiBotBlocked || tooManyFailures || bookGone) return false;
         if (!textOf(content)) {
           // No readable text — the site returned an empty/blocked page.
           noteEmpty();
@@ -1356,7 +1377,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
         await writeChapterFile(file, { title: c.title || `Chapter ${i + 1}`, content });
         return true;
       });
-      if (!saved || stopped() || antiBotBlocked || tooManyFailures) {
+      if (!saved || stopped() || antiBotBlocked || tooManyFailures || bookGone) {
         // An empty chapter produced no text — count it as failed. (A
         // stop/cancel is not a failure, so it is not counted.)
         if (!saved && !stopped()) {
@@ -1371,9 +1392,10 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
       touch();
       checkFailureRate();
       return { title: c.title || `Chapter ${i + 1}`, file };
-    } catch {
+    } catch (e) {
       if (stopped()) return null;
-      noteEmpty();
+      if (e?.status === 404) noteNotFound();
+      else noteEmpty();
       job.failed++;
       job.completed++;
       touch();
@@ -1381,6 +1403,12 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
       return null;
     }
   });
+
+  // The book vanished mid-job: 10 chapters in a row answered HTTP 404.
+  // Say so plainly instead of blaming anti-bot protection.
+  if (bookGone) {
+    throw new Error("Chapters not found on the site (HTTP 404) — the book may have been removed. Stopping this job.");
+  }
 
   // The site blocked the server: 10 chapters in a row with no readable
   // text. Fail the job at once with a clear message instead of letting it

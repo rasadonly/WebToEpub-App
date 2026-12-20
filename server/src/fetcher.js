@@ -9731,6 +9731,9 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
       if (e?.blocked) throw e; // bot wall — retrying cannot help
       if (e?.lockedChapter) throw e; // paywalled chapter — retrying cannot
       // help, and the generic fallback below would ship the lock teaser.
+      if (e?.status === 404) throw e; // chapter/book gone (2026-12-20:
+      // NovelNice deleted a book mid-job; swallowing the 404 here turned
+      // it into "empty content", which the job runner read as a bot wall)
       /* retry */
     }
     if (i < maxAttempts - 1) await new Promise((r) => setTimeout(r, 400 * (i + 1)));
