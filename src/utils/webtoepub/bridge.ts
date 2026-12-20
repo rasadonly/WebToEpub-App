@@ -816,9 +816,17 @@ export async function engineSearch(
           // prefixed slugs (atcf-ch-148, bto-ch11), volume-chapter codes
           // (fxdl-v4c6), episode numbers, and dated post permalinks
           // (WP chapter posts; novel pages are not dated).
+          // /read/ alone is not a chapter: NovelNice serves the NOVEL
+          // page at /read/{slug} (chapters add /chapter-N after it), and
+          // the blanket /read/ exclusion silently dropped every
+          // NovelNice search result (found live 2026-12-20). A /read/
+          // URL is a chapter only when a further segment follows the
+          // slug or the slug itself is chapter-like.
+          const isReadChapter = /\/read\/[^/]+\/.+/i.test(u) ||
+                                /\/read\/(chapter|ch)-?\d+/i.test(u);
           const isChapter = /\/chapter-?\d+/i.test(u) ||
                             /\/ch-?\d+/i.test(u) ||
-                            /\/read\//i.test(u) ||
+                            isReadChapter ||
                             /\/c\d+/i.test(u) ||
                             /-chapter-\d+/i.test(u) ||
                             /-ch-?\d+/i.test(u) ||
