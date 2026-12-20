@@ -7265,7 +7265,7 @@ async function bodyNovelNice(url) {
   if (first) {
     const t = first.textContent || "";
     const dup = t.match(/^(.{4,90}?)\1\s*/);
-    if (dup && /chapter/i.test(dup[1])) first.textContent = t.slice(dup[0].length);
+    if (dup && /chapter|prologue|episode|part/i.test(dup[1])) first.textContent = t.slice(dup[0].length);
   }
   return prose.innerHTML;
 }

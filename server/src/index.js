@@ -1304,7 +1304,11 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   // failed 25/25 at pool 16 the same day, so it joins the gentle pool.
   const isNoveli = /noveli\.to/i.test(list[0]?.url || "");
   const solo = /shanghaifantasy\.com/i.test(list[0]?.url || "");
-  const gentle = /snowytranslations\.com|novelping\.com|trxs\.cc|czbooks\.net|mydramanovel\.com|mochistar\.org/i.test(list[0]?.url || "");
+  // novelnice.com joins the gentle pool (2026-12-20): at full
+  // concurrency its Cloudflare wall trips after ~50 chapter fetches
+  // and the job dies mid-book; batches of 25 with pauses between jobs
+  // converted cleanly, so 2-at-a-time stays under the burst limit.
+  const gentle = /snowytranslations\.com|novelping\.com|trxs\.cc|czbooks\.net|mydramanovel\.com|mochistar\.org|novelnice\.com/i.test(list[0]?.url || "");
   const poolSize = isNoveli ? 4 : solo ? 1 : gentle ? 2 : CONCURRENCY;
 
   // Bot-wall pause (2026-12-09): sites like shanghaifantasy.com wall the
