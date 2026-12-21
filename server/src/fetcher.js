@@ -5,6 +5,7 @@ import { parseHTML } from "linkedom";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { aiContentSelectors, aiEnabled, aiFilterChapterLinks, aiTocSelectors } from "./aiParser.js";
+import { firecrawlEnabled, firecrawlHost, firecrawlFetchHtml } from "./firecrawlSession.js";
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36";
@@ -79,9 +80,63 @@ const HOST_THROTTLE = [
 
 const DEFAULT_GAP_MS = 250;
 
-function gapFor(host) {
+function baseGapFor(host) {
   for (const [re, ms] of HOST_THROTTLE) if (re.test(host)) return ms;
   return DEFAULT_GAP_MS;
+}
+
+// Adaptive per-host wall state (2026-12-21): a host that walls our direct
+// route gets an escalating cooldown (direct route skipped, gap multiplied)
+// so parallel jobs stop re-tripping the wall; a direct success resets it.
+// Hosts that never wall keep the base gap and full speed — successful sites
+// are never slowed.
+const hostWall = new Map(); // host -> { streak, cooldownUntil }
+
+function gapFor(host) {
+  const st = hostWall.get(host);
+  const mult = st ? Math.min(16, 2 ** st.streak) : 1;
+  return baseGapFor(host) * mult;
+}
+
+function noteWall(host, retryAfterSec = 0) {
+  const st = hostWall.get(host) || { streak: 0, cooldownUntil: 0 };
+  st.streak = Math.min(st.streak + 1, 4);
+  const backoff = Math.min(300_000, 60_000 * 2 ** (st.streak - 1));
+  const ra = retryAfterSec > 0 ? Math.min(retryAfterSec, 600) * 1000 : 0;
+  st.cooldownUntil = Date.now() + Math.max(backoff, ra);
+  hostWall.set(host, st);
+}
+
+function noteDirectSuccess(host) {
+  hostWall.delete(host);
+}
+
+// Cookie jar for the direct route: sites that set session/unlock cookies
+// (e.g. ShanghaiFantasy's reading unlock) stop re-challenging every chapter
+// when the cookie rides along. Per host, in memory only.
+const cookieJar = new Map(); // host -> Map(name -> value)
+
+function jarCookieHeader(host) {
+  const jar = cookieJar.get(host);
+  if (!jar || !jar.size) return "";
+  return [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
+}
+
+function jarStore(host, response) {
+  try {
+    const setCookies = response.headers.getSetCookie ? response.headers.getSetCookie() : [];
+    if (!setCookies.length) return;
+    let jar = cookieJar.get(host);
+    if (!jar) { jar = new Map(); cookieJar.set(host, jar); }
+    for (const sc of setCookies) {
+      const pair = String(sc).split(";")[0];
+      const eq = pair.indexOf("=");
+      if (eq > 0) jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+    }
+    if (jar.size > 40) {
+      for (const k of [...jar.keys()].slice(0, jar.size - 40)) jar.delete(k);
+    }
+  } catch { /* jar is best-effort */ }
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -117,15 +172,57 @@ function throttle(host) {
   return new Promise((r) => st.waiters.push(r)).then(acquire);
 }
 
-// host -> timestamp until which direct fetching is skipped
-const blockedUntil = new Map();
-const BLOCK_TTL_MS = 5 * 60 * 1000;
-
+// Direct-route cooldown, driven by the adaptive wall state above: add()
+// records a wall (escalating cooldown + wider gap), delete() records a
+// direct success and restores full speed.
 const blockedHosts = {
-  has: (h) => (blockedUntil.get(h) || 0) > Date.now(),
-  add: (h) => blockedUntil.set(h, Date.now() + BLOCK_TTL_MS),
-  delete: (h) => blockedUntil.delete(h),
+  has: (h) => (hostWall.get(h)?.cooldownUntil || 0) > Date.now(),
+  add: (h, retryAfterSec = 0) => noteWall(h, retryAfterSec),
+  delete: (h) => noteDirectSuccess(h),
 };
+
+// Peer backends (our own second egress, e.g. the Altare shadow): when the
+// direct route is walled, a peer fetches the page from its own IP before we
+// fall to public proxies. Authenticated server-to-server; the peer answers
+// /api/peer/fetch and never re-enters the peer route itself (hop guard).
+const PEER_FETCH_URLS = (process.env.PEER_FETCH_URLS || "")
+  .split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
+const PEER_FETCH_TOKEN = (process.env.PEER_FETCH_TOKEN || "").trim();
+
+async function peerFetchHtml(url) {
+  for (const base of PEER_FETCH_URLS) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 25000);
+    try {
+      const r = await fetch(`${base}/api/peer/fetch`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-peer-token": PEER_FETCH_TOKEN,
+          // Browser-shaped headers: the Altare edge (Cloudflare) 1010-blocks
+          // bare API clients on POSTs (verified 2026-12-21).
+          "User-Agent": UA,
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ url }),
+        signal: ctrl.signal,
+      });
+      if (r.ok) {
+        const j = await r.json().catch(() => null);
+        if (j && typeof j.html === "string" && j.html) return j.html;
+      }
+    } catch { /* peer down — next route */ } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
+
+/** HTML fetch for the peer endpoint: full route ladder minus peer routes. */
+export async function peerFetchHtmlLocal(url) {
+  const r = await httpGet(url, {}, 20000, { peerHop: true });
+  return r.text();
+}
 
 const RETRY_STATUS = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
 
@@ -303,7 +400,7 @@ async function decodeBodyText(r) {
   return { text, declared: declaredCs && !/^utf-?8$/i.test(declaredCs) ? declaredCs : null, bad: badness(text) };
 }
 
-async function httpGet(url, extra = {}, timeoutMs = 7000) {
+async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
   const parsed = new URL(url);
   const host = parsed.hostname;
   const origin = parsed.origin;
@@ -332,11 +429,41 @@ async function httpGet(url, extra = {}, timeoutMs = 7000) {
     // 2026-12-09: any route serving a challenge page at all, even one
     // (see the rewrite before the final throw below).
     let sawChallenge = false;
+    // Route ladder: direct first for healthy hosts (fast path unchanged),
+    // then our peer backends (second egress), then public proxies. For
+    // CF-protected hosts the peer goes first — its egress is ours and
+    // unshared, unlike the public proxies' pooled IPs.
+    const routes = [];
+    const peerRoutes = (!opts.peerHop && PEER_FETCH_URLS.length)
+      ? PEER_FETCH_URLS.map((base) => ({ kind: "peer", base }))
+      : [];
+    if (isCfProtected(host)) routes.push(...peerRoutes);
+    for (const p of proxyOrderFor(host)) {
+      routes.push({ kind: p === "" ? "direct" : "proxy", base: p });
+      if (p === "" && !isCfProtected(host)) routes.push(...peerRoutes);
+    }
+
     for (let attempt = 0; attempt < 3; attempt++) {
       let responded = 0;
       let challenged = 0;
-      for (const proxy of proxyOrderFor(host)) {
-        if (!proxy && blockedHosts.has(host)) continue;
+      for (const route of routes) {
+        const proxy = route.base;
+        if (route.kind === "direct" && blockedHosts.has(host)) continue;
+        if (route.kind === "peer") {
+          const html = await peerFetchHtml(url);
+          responded++;
+          if (html) {
+            if (looksLikeChallenge(html)) {
+              challenged++;
+              sawChallenge = true;
+              lastErr = new Error("Cloudflare challenge");
+              continue;
+            }
+            return htmlResponse(html);
+          }
+          lastErr = new Error("Peer fetch failed");
+          continue;
+        }
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), effTimeout);
         try {
@@ -353,6 +480,9 @@ async function httpGet(url, extra = {}, timeoutMs = 7000) {
           if (host.includes("inkitt.com")) {
             headers["Cookie"] = extra.Cookie || INKITT_COOKIE;
             headers["x-proxy-cookie"] = extra.Cookie || INKITT_COOKIE;
+          } else if (!proxy && !headers["Cookie"]) {
+            const jar = jarCookieHeader(host);
+            if (jar) headers["Cookie"] = jar;
           }
           const r = await fetch(buildUrl(proxy, url), {
             headers,
@@ -360,6 +490,7 @@ async function httpGet(url, extra = {}, timeoutMs = 7000) {
             redirect: "follow",
           });
           responded++;
+          if (!proxy) jarStore(host, r);
           if (r.ok) {
             const ct = r.headers.get("content-type") || "";
             if (/html|text\/plain/i.test(ct)) {
@@ -414,6 +545,7 @@ async function httpGet(url, extra = {}, timeoutMs = 7000) {
           if (r.status === 429) {
             const ra = parseInt(r.headers.get("retry-after") || "", 10);
             if (Number.isFinite(ra) && ra > 0 && ra <= 30) await sleep(ra * 1000);
+            if (!proxy && Number.isFinite(ra) && ra > 0) blockedHosts.add(host, ra);
           }
           if (!RETRY_STATUS.has(r.status) && r.status !== 403 && r.status !== 401) {
             // 404 and friends won't change on retry with another proxy
@@ -9241,7 +9373,40 @@ function cleanJonaxxToc(items) {
 }
 
 /** Returns [{ url, title }]. */
+// TOC through the Firecrawl session for hosts whose wall blocks even the
+// table of contents (fanfiction.net). Heuristic link sweep on the fetched
+// HTML, plus fanfiction.net's chapter-select dropdown.
+async function firecrawlToc(tocUrl) {
+  const html = await firecrawlFetchHtml(tocUrl);
+  const doc = parseHtml(html);
+  const host = new URL(tocUrl).hostname;
+  if (/fanfiction\.net$/i.test(host)) {
+    const m = tocUrl.match(/fanfiction\.net\/s\/(\d+)/i);
+    const opts = [...doc.querySelectorAll("select#chap_select option, select[name='chapter'] option")];
+    if (m && opts.length) {
+      return opts.map((o, i) => ({
+        url: `https://www.fanfiction.net/s/${m[1]}/${o.getAttribute("value") || i + 1}/`,
+        title: (o.textContent || "").trim() || `Chapter ${i + 1}`,
+      }));
+    }
+  }
+  const swept = heuristicTocLinks(doc, tocUrl);
+  if (swept.length) return swept;
+  const e = new Error("Firecrawl session returned no chapter list");
+  e.blocked = true;
+  throw e;
+}
+
 export async function fetchChapterLinks(tocUrl, linkSelector = "") {
+  try {
+    return await fetchChapterLinksInner(tocUrl, linkSelector);
+  } catch (e) {
+    if (e?.blocked && firecrawlHost(new URL(tocUrl).hostname)) return firecrawlToc(tocUrl);
+    throw e;
+  }
+}
+
+async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
   const key = siteKey(new URL(tocUrl).hostname);
   const isJonaxx = new URL(tocUrl).hostname.includes("jonaxxstories.com");
   const dedicated = async () => {
@@ -9588,6 +9753,46 @@ export async function fetchWholePage(url) {
   return doc.body.innerHTML;
 }
 
+// Extract chapter HTML from a page fetched through the Firecrawl session
+// route, reusing the same selectors the normal parsers use.
+function extractChapterFromHtml(rawHtml, url, key, selector) {
+  const doc = parseHtml(rawHtml);
+  if (key === "shanghaifantasy") {
+    doc.querySelectorAll(".patreon1, nav, button, template, #comments, footer, .hideme, .ai-viewports, .code-block, script, ins").forEach((e) => e.remove());
+    return extractWithSelector(doc, "div.contenta, body > div.flex, article");
+  }
+  let config = null;
+  try { config = lookupSiteConfig(new URL(url).hostname); } catch { /* ignore */ }
+  const candidates = [
+    ...(selector ? [selector] : []),
+    ...(config?.content || []),
+    "#storytext", ".storytext",
+    "#chapter-content", ".chapter-content", "#chr-content", "#mw-content-text",
+    "main", "#content", "div.entry-content", "div.post-content",
+    "div.reading-content", "article", ".content",
+  ];
+  const good = (html) => html && html.replace(/<[^>]+>/g, "").trim().length >= 200;
+  let weak = "";
+  for (const sel of candidates) {
+    const html = extractWithSelector(doc, sel);
+    if (good(html)) return html;
+    if (!weak && html && html.replace(/<[^>]+>/g, "").trim().length >= 20) weak = html;
+  }
+  const dense = bodyByDensity(doc);
+  return good(dense) ? dense : (weak || dense || "");
+}
+
+async function firecrawlChapter(chapterUrl, key, selector) {
+  const html = await firecrawlFetchHtml(chapterUrl);
+  const out = extractChapterFromHtml(html, chapterUrl, key, selector);
+  if (!out || out.replace(/<[^>]+>/g, "").trim().length < 20) {
+    const e = new Error("Firecrawl session returned no readable chapter text");
+    e.blocked = true;
+    throw e;
+  }
+  return out;
+}
+
 export async function fetchChapterContent(chapterUrl, contentSelector = "") {
   let hostname = "";
   try {
@@ -9764,7 +9969,12 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         if (++thinTries >= 2) break;
       }
     } catch (e) {
-      if (e?.blocked) throw e; // bot wall — retrying cannot help
+      if (e?.blocked) {
+        // Bot wall on every datacenter route: the Firecrawl session route
+        // (mobile-carrier egress) is the proven way through for its hosts.
+        if (firecrawlHost(hostname)) return firecrawlChapter(chapterUrl, key, contentSelector);
+        throw e;
+      }
       if (e?.lockedChapter) throw e; // paywalled chapter — retrying cannot
       // help, and the generic fallback below would ship the lock teaser.
       if (e?.status === 404) throw e; // chapter/book gone (2026-12-20:
@@ -9786,6 +9996,9 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
     }
   }
   if (last) return last;
+  // Nothing readable through the normal routes: for Firecrawl hosts the
+  // empty page is usually the wall itself, so try the session route once.
+  if (firecrawlHost(hostname)) return firecrawlChapter(chapterUrl, key, contentSelector);
   throw new Error("Chapter content appears to be empty");
 
 }

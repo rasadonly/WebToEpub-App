@@ -18,6 +18,7 @@ import {
   lookupSiteConfig,
   stealthGet,
   smartGetText,
+  peerFetchHtmlLocal,
   siteKey,
   detectChapterSelectors,
   searchLncrawl,
@@ -744,6 +745,89 @@ for (const [path, fn] of wpdSearchRoutes) {
 // Replaces the need for third-party public CORS proxies.
 // Few slow backup fetches at once, so one blocked site never stalls a search.
 let proxyFallbacks = 0;
+
+// Altare shadow-backend egress fallback (2026-12-21 probe: 21 of the 37
+// routes Heroku's egress cannot reach answer cleanly from Altare's Prague
+// egress). Dormant unless ALTARE_PROXY_URL is set (e.g.
+// http://cz-prg01.altare.global:25469). For the hosts below, when this
+// backend's own fetch is blocked or fails, the same /api/proxy request is
+// retried through the Altare backend before the slower smartGetText routes.
+// The x-altare-fallback header stops the Altare backend from bouncing the
+// request back here (no proxy loops).
+const ALTARE_PROXY_URL = (process.env.ALTARE_PROXY_URL || "").trim().replace(/\/$/, "");
+const ALTARE_PROXY_HOSTS = new Set(
+  (process.env.ALTARE_PROXY_HOSTS ||
+    "asianhobbyist.com,dummynovels.com,fanmtl.com,fannovel.com,fannovels.com,fansmtl.com,ilwxs.com,m.88xiaoshuo.net,m.ilwxs.com,m.ttshu8.com,m.xpaoshuba.com,ncode.syosetu.com,novelib.com,novelingua.com,piaotia.com,ptwxz.com,readhive.org,ttshu8.com,universalnovel.com,xbanxia.cc,xpaoshuba.com")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+);
+let altareFallbacks = 0;
+function altareCoversHost(hostname) {
+  const h = String(hostname || "").toLowerCase().replace(/^www\./, "");
+  if (ALTARE_PROXY_HOSTS.has(h)) return true;
+  for (const base of ALTARE_PROXY_HOSTS) {
+    if (h.endsWith(`.${base}`)) return true;
+  }
+  return false;
+}
+async function tryAltareProxy(target) {
+  if (!ALTARE_PROXY_URL || altareFallbacks >= 6) return null;
+  let host = "";
+  try {
+    host = new URL(target).hostname;
+  } catch {
+    return null;
+  }
+  if (!altareCoversHost(host)) return null;
+  altareFallbacks++;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const resp = await fetch(`${ALTARE_PROXY_URL}/api/proxy?url=${encodeURIComponent(target)}`, {
+      headers: { "x-altare-fallback": "1" },
+      signal: ctrl.signal,
+    });
+    if (!resp.ok) return null;
+    const text = await resp.text();
+    if (!text || text.length < 200) return null;
+    if (/<title>Just a moment|cf-chl|challenge-platform/i.test(text.slice(0, 4000))) return null;
+    return text;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    altareFallbacks--;
+  }
+}
+// Peer fetch (2026-12-21): our own second backend (Altare shadow) asks this
+// backend to fetch a page from its egress when its direct route is walled,
+// and vice versa. Token-authenticated, server-to-server only; the fetch runs
+// the full route ladder minus peer routes, so peers never loop. Disabled
+// (404) unless PEER_FETCH_TOKEN is set.
+app.post("/api/peer/fetch", async (req, res) => {
+  const token = (process.env.PEER_FETCH_TOKEN || "").trim();
+  if (!token) return res.status(404).json({ error: "peer fetch disabled" });
+  if (String(req.get("x-peer-token") || "") !== token) {
+    return res.status(401).json({ error: "bad peer token" });
+  }
+  const target = String(req.body?.url || "");
+  try {
+    const url = new URL(target);
+    if (!["http:", "https:"].includes(url.protocol)) {
+      return res.status(400).json({ error: "only http/https allowed" });
+    }
+  } catch {
+    return res.status(400).json({ error: "invalid url" });
+  }
+  try {
+    const html = await peerFetchHtmlLocal(target);
+    res.json({ html });
+  } catch (e) {
+    res.status(e?.blocked ? 403 : 502).json({ error: e?.message || "peer fetch failed", blocked: Boolean(e?.blocked) });
+  }
+});
+
 app.get("/api/proxy", async (req, res) => {
   const target = String(req.query.url || "");
   if (!target) return res.status(400).json({ error: "url required" });
@@ -799,6 +883,14 @@ app.get("/api/proxy", async (req, res) => {
     const buf = Buffer.from(await upstream.arrayBuffer());
     const blocked = upstream.status === 403 || upstream.status === 429 || upstream.status >= 500 ||
       /<title>Just a moment|cf-chl|challenge-platform/i.test(buf.subarray(0, 4000).toString());
+    if (blocked && !req.headers["x-altare-fallback"]) {
+      const viaAltare = await tryAltareProxy(target);
+      if (viaAltare) {
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        return res.status(200).send(viaAltare);
+      }
+    }
     if (blocked && proxyFallbacks < 6) {
       proxyFallbacks++;
       try {
@@ -813,6 +905,14 @@ app.get("/api/proxy", async (req, res) => {
     res.send(buf);
   } catch (e) {
     clearTimeout(timer);
+    if (!req.headers["x-altare-fallback"]) {
+      const viaAltare = await tryAltareProxy(target);
+      if (viaAltare) {
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        return res.status(200).send(viaAltare);
+      }
+    }
     if (proxyFallbacks < 6) try {
       proxyFallbacks++;
       const html = await smartGetText(target, 5000, 7000);
@@ -1303,7 +1403,9 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   // sequential (pool 1) plus the 2000 ms HOST_THROTTLE gap. trxs.cc
   // failed 25/25 at pool 16 the same day, so it joins the gentle pool.
   const isNoveli = /noveli\.to/i.test(list[0]?.url || "");
-  const solo = /shanghaifantasy\.com/i.test(list[0]?.url || "");
+  // Firecrawl session hosts fetch through one paced browser session, so
+  // they run solo like ShanghaiFantasy (its session queue also serializes).
+  const solo = /shanghaifantasy\.com|fanfiction\.net|trxs\.cc/i.test(list[0]?.url || "");
   // novelnice.com joins the gentle pool (2026-12-20): at full
   // concurrency its Cloudflare wall trips after ~50 chapter fetches
   // and the job dies mid-book; batches of 25 with pauses between jobs

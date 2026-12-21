@@ -1,0 +1,260 @@
+// Firecrawl session fallback for hosts whose Cloudflare wall no datacenter
+// route can pass (proven 2026-12-21: ShanghaiFantasy 150/150 chapters, zero
+// wall hits, 34 credits). Firecrawl's browser egress is a mobile-carrier IP
+// Cloudflare trusts; cookie reuse from our own IPs does NOT work
+// (cf_clearance is IP-bound), so the fetch must happen inside the session.
+//
+// Recipe: scrape (enhanced proxy) -> interact unlock (goto + "Continue
+// reading" click + verification wait) -> in-page fetch() at 4 s pacing
+// (under ShanghaiFantasy's ~14 req/min rate wall) -> rotate the session
+// before Firecrawl's 600 s cap. Fetches queue per host and batch (up to 5
+// URLs per interact call) to stay under the free tier's 10 req/min.
+//
+// Cost control: estimated credits (1 per scrape + ~1 per 30 s of session
+// time, measured 2026-12-21) are counted against a monthly cap persisted in
+// JOB_STATE_DIR. At the cap the route refuses honestly instead of spending.
+
+import fs from "node:fs";
+import path from "node:path";
+
+const API = "https://api.firecrawl.dev";
+const KEY = (process.env.FIRECRAWL_API_KEY || "").trim();
+const CAP = Number(process.env.FIRECRAWL_CREDIT_CAP || 900);
+const PACING_MS = Number(process.env.FIRECRAWL_PACING_MS || 4000);
+const ROTATE_MS = 9 * 60 * 1000;
+const IDLE_CLOSE_MS = 10 * 60 * 1000;
+const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc"];
+const HOSTS = (process.env.FIRECRAWL_HOSTS || "")
+  .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+const FIRECRAWL_HOSTS = HOSTS.length ? HOSTS : DEFAULT_HOSTS;
+
+export function firecrawlEnabled() {
+  return Boolean(KEY);
+}
+
+export function firecrawlHost(host) {
+  if (!KEY) return false;
+  const h = String(host || "").toLowerCase().replace(/^www\./, "");
+  return FIRECRAWL_HOSTS.some((x) => h === x || h.endsWith("." + x));
+}
+
+// --- credit accounting ------------------------------------------------------
+const stateDir = process.env.JOB_STATE_DIR || "/tmp";
+const creditFile = path.join(stateDir, "firecrawl-credits.json");
+let creditState = { month: "", credits: 0 };
+try {
+  creditState = JSON.parse(fs.readFileSync(creditFile, "utf8"));
+} catch { /* first run */ }
+
+function monthKey() {
+  const d = new Date();
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+function charge(credits) {
+  const m = monthKey();
+  if (creditState.month !== m) creditState = { month: m, credits: 0 };
+  creditState.credits += credits;
+  try {
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(creditFile, JSON.stringify(creditState));
+  } catch { /* accounting must never break fetching */ }
+}
+
+function capLeft() {
+  if (creditState.month !== monthKey()) return CAP;
+  return CAP - creditState.credits;
+}
+
+// --- API --------------------------------------------------------------------
+async function api(method, p, payload) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 120000);
+  try {
+    const r = await fetch(API + p, {
+      method,
+      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+      body: payload ? JSON.stringify(payload) : undefined,
+      signal: ctrl.signal,
+    });
+    const text = await r.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch { /* keep null */ }
+    return { status: r.status, json, text };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function interact(scrapeId, body) {
+  const code = "await (async () => {\n" + body + "\n})();";
+  const { status, json } = await api("POST", `/v2/scrape/${scrapeId}/interact`, { code });
+  if (json && typeof json.result === "string") {
+    try { return JSON.parse(json.result); } catch { return { raw: json.result.slice(0, 300) }; }
+  }
+  return { http: status, stderr: String(json?.stderr || "").slice(0, 200) };
+}
+
+const UNLOCK_BODY = (url) => `
+await page.goto(${JSON.stringify(url)}, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => null);
+await page.waitForTimeout(1000);
+let len = await page.evaluate(() => document.body ? document.body.innerText.length : 0).catch(() => 0);
+if (len <= 1000) {
+  const nav = page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 12000 }).catch(() => null);
+  await page.evaluate(() => {
+    const el = [...document.querySelectorAll('a, button')].find(e => /continue reading/i.test(e.textContent || ''));
+    if (el) el.click();
+  }).catch(() => {});
+  await nav;
+  for (let i = 0; i < 15; i++) {
+    len = await page.evaluate(() => document.body ? document.body.innerText.length : 0).catch(() => 0);
+    if (len > 1000) break;
+    await page.waitForTimeout(1000);
+  }
+}
+return JSON.stringify({ unlocked: len > 1000, len });
+`;
+
+const FETCH_BODY = (urls) => `
+const urls = ${JSON.stringify(urls)};
+const out = [];
+for (const url of urls) {
+  const t = Date.now();
+  try {
+    const f = await page.evaluate(async (u) => {
+      const r = await fetch(u, { credentials: 'include' });
+      const text = await r.text();
+      const wall = /quick check|security verification|browsing very quickly|just a moment/i.test(text.slice(0, 3000));
+      return { status: r.status, wall, html: text };
+    }, url);
+    out.push({ url, status: f.status, wall: f.wall, html: f.html, ms: Date.now() - t });
+  } catch (e) {
+    out.push({ url, error: String(e).slice(0, 120), ms: Date.now() - t });
+  }
+  await page.waitForTimeout(${PACING_MS});
+}
+return JSON.stringify(out);
+`;
+
+// --- per-host session manager ------------------------------------------------
+const sessions = new Map(); // host -> session
+
+function blockedError(msg) {
+  const e = new Error(msg);
+  e.blocked = true;
+  return e;
+}
+
+async function openSession(host, sampleUrl) {
+  if (capLeft() <= 0) {
+    const e = new Error(`Firecrawl monthly credit cap (${CAP}) reached`);
+    e.code = "FIRECRAWL_CAP";
+    throw e;
+  }
+  const { status, json } = await api("POST", "/v2/scrape", {
+    url: sampleUrl, formats: ["rawHtml"], proxy: "enhanced", waitFor: 5000, timeout: 90000,
+  });
+  const scrapeId = json?.data?.metadata?.scrapeId;
+  if (!scrapeId) throw blockedError(`Firecrawl scrape failed (HTTP ${status})`);
+  charge(1);
+  const sess = {
+    host, scrapeId, createdAt: Date.now(), lastUsed: Date.now(),
+    queue: [], flushing: false, closed: false, idleTimer: null,
+  };
+  const u = await interact(scrapeId, UNLOCK_BODY(sampleUrl));
+  charge(2);
+  if (!u || !u.unlocked) {
+    await closeSession(sess);
+    throw blockedError("Firecrawl session could not unlock the site");
+  }
+  sessions.set(host, sess);
+  return sess;
+}
+
+async function closeSession(sess) {
+  if (!sess || sess.closed) return;
+  sess.closed = true;
+  if (sess.idleTimer) clearTimeout(sess.idleTimer);
+  const secs = (Date.now() - sess.createdAt) / 1000;
+  charge(Math.max(0, Math.round(secs / 30) - 2)); // session time beyond the unlock calls
+  if (sessions.get(sess.host) === sess) sessions.delete(sess.host);
+  try { await api("DELETE", `/v2/scrape/${sess.scrapeId}/interact`); } catch { /* best effort */ }
+}
+
+function armIdleClose(sess) {
+  if (sess.idleTimer) clearTimeout(sess.idleTimer);
+  sess.idleTimer = setTimeout(() => { closeSession(sess).catch(() => {}); }, IDLE_CLOSE_MS);
+  if (sess.idleTimer.unref) sess.idleTimer.unref();
+}
+
+async function flush(sess) {
+  if (sess.flushing) return;
+  sess.flushing = true;
+  try {
+    while (sess.queue.length && !sess.closed) {
+      if (Date.now() - sess.createdAt > ROTATE_MS) {
+        const pending = sess.queue.splice(0);
+        await closeSession(sess);
+        const fresh = await openSession(sess.host, pending[0].url);
+        fresh.queue.push(...pending);
+        return flush(fresh);
+      }
+      const batch = sess.queue.splice(0, 5);
+      let results = await interact(sess.scrapeId, FETCH_BODY(batch.map((b) => b.url)));
+      sess.lastUsed = Date.now();
+      if (!Array.isArray(results)) {
+        // Session may have died (600 s cap / 502): reopen once and retry.
+        const pending = [...batch, ...sess.queue.splice(0)];
+        await closeSession(sess);
+        const fresh = await openSession(sess.host, pending[0].url);
+        fresh.queue.push(...pending);
+        return flush(fresh);
+      }
+      const byUrl = new Map(results.map((r) => [r.url, r]));
+      let needReunlock = false;
+      for (const item of batch) {
+        const r = byUrl.get(item.url);
+        if (r && r.status === 200 && !r.wall && r.html) {
+          item.resolve(r.html);
+        } else if (r && r.wall) {
+          needReunlock = true;
+          item.retry = true;
+        } else {
+          item.reject(blockedError(`Firecrawl fetch failed for ${item.url} (${r?.status || r?.error || "no result"})`));
+        }
+      }
+      const retries = batch.filter((b) => b.retry);
+      if (needReunlock && retries.length) {
+        const u = await interact(sess.scrapeId, UNLOCK_BODY(retries[0].url));
+        charge(2);
+        if (u && u.unlocked) {
+          sess.queue.unshift(...retries.map((b) => ({ ...b, retry: false })));
+        } else {
+          for (const b of retries) b.reject(blockedError("Site re-walled inside the Firecrawl session"));
+        }
+      }
+    }
+  } catch (e) {
+    const pending = sess.queue.splice(0);
+    for (const b of pending) b.reject(e);
+  } finally {
+    sess.flushing = false;
+    if (!sess.closed) armIdleClose(sess);
+  }
+}
+
+/**
+ * Fetch one URL's HTML through the host's Firecrawl session.
+ * Throws a `blocked` error when the wall holds or the cap is spent.
+ */
+export async function firecrawlFetchHtml(url) {
+  const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+  if (!firecrawlHost(host)) throw blockedError(`Firecrawl route not enabled for ${host}`);
+  let sess = sessions.get(host);
+  if (!sess || sess.closed) sess = await openSession(host, url);
+  return new Promise((resolve, reject) => {
+    sess.queue.push({ url, resolve, reject, retry: false });
+    // Small coalescing delay so parallel chapter fetches batch together.
+    setTimeout(() => { flush(sess).catch(() => {}); }, 300);
+  });
+}
