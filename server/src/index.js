@@ -19,6 +19,11 @@ import {
   stealthGet,
   smartGetText,
   peerFetchHtmlLocal,
+  httpPostText,
+  peerPostHtml,
+  jarCookieHeader,
+  jarStore,
+  decodeBodyText,
   siteKey,
   detectChapterSelectors,
   searchLncrawl,
@@ -821,7 +826,9 @@ app.post("/api/peer/fetch", async (req, res) => {
     return res.status(400).json({ error: "invalid url" });
   }
   try {
-    const html = await peerFetchHtmlLocal(target);
+    const html = String(req.body?.method || "GET").toUpperCase() === "POST"
+      ? await httpPostText(target, String(req.body?.body ?? ""), String(req.body?.contentType || "application/x-www-form-urlencoded"))
+      : await peerFetchHtmlLocal(target);
     res.json({ html });
   } catch (e) {
     res.status(e?.blocked ? 403 : 502).json({ error: e?.message || "peer fetch failed", blocked: Boolean(e?.blocked) });
@@ -901,6 +908,18 @@ app.get("/api/proxy", async (req, res) => {
         }
       } catch {} finally { proxyFallbacks--; }
     }
+    // GBK/Big5 pages (Jieqi CN sites) arrive without a charset header; the
+    // browser would decode them as UTF-8 mojibake. Re-serve text bodies
+    // decoded with the declared/sniffed charset as UTF-8.
+    if (/text\/html|text\/plain/i.test(ct)) {
+      try {
+        const { text, declared } = await decodeBodyText(new Response(buf, { headers: { "content-type": ct } }));
+        if (declared) {
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          return res.status(upstream.status).send(text);
+        }
+      } catch { /* fall through to raw bytes */ }
+    }
     res.status(upstream.status);
     res.send(buf);
   } catch (e) {
@@ -956,26 +975,124 @@ app.post("/api/proxy", express.raw({ type: "*/*", limit: "2mb" }), async (req, r
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 25000);
   try {
-    const upstream = await fetch(target, {
-      method: "POST",
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
-        "Content-Type": req.headers["content-type"] || "application/json",
-        Accept: "application/json, text/plain, */*",
-        "Accept-Language": "en-US,en;q=0.9",
-        ...(req.headers["x-proxy-cookie"] ? { Cookie: String(req.headers["x-proxy-cookie"]) } : {}),
-        ...(req.headers["x-proxy-origin"] ? { Origin: String(req.headers["x-proxy-origin"]), Referer: String(req.headers["x-proxy-origin"]) + "/" } : {}),
-      },
-      body: req.body,
-      redirect: "follow",
-      signal: ctrl.signal,
-    });
+    // EmpireCMS/Jieqi search flows POST, set a session cookie, then redirect
+    // to a results page that reads that cookie. Node fetch drops cookies
+    // across redirects, so follow them manually carrying the cookie jar
+    // (2026-12-21: fanmtl search returned "No relevant content" without it).
+    const jar = new Map();
+    if (req.headers["x-proxy-cookie"]) {
+      for (const pair of String(req.headers["x-proxy-cookie"]).split(";")) {
+        const eq = pair.indexOf("=");
+        if (eq > 0) jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+      }
+    }
+    let url = target;
+    let method = "POST";
+    let body = req.body;
+    let upstream = null;
+    // Warm-up GET (x-proxy-warmup): EmpireCMS search only honours the POST
+    // when the session cookie from the search page rides along — a real
+    // browser visit to fanmtl /search.html then POST returned 173 results,
+    // while a cold POST returns "No relevant content" (2026-12-21).
+    if (req.headers["x-proxy-warmup"]) {
+      try {
+        const warm = await fetch(String(req.headers["x-proxy-warmup"]), {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
+            Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+          },
+          redirect: "follow",
+          signal: ctrl.signal,
+        });
+        const warmCookies = warm.headers.getSetCookie ? warm.headers.getSetCookie() : [];
+        for (const sc of warmCookies) {
+          const pair = String(sc).split(";")[0];
+          const eq = pair.indexOf("=");
+          if (eq > 0) jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+        }
+        await warm.arrayBuffer().catch(() => {});
+      } catch { /* warm-up is best-effort */ }
+    }
+    for (let hop = 0; hop <= 3; hop++) {
+      upstream = await fetch(url, {
+        method,
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
+          ...(method === "POST" ? { "Content-Type": req.headers["content-type"] || "application/json" } : {}),
+          Accept: "text/html,application/xhtml+xml,application/json, text/plain, */*",
+          "Accept-Language": "en-US,en;q=0.9",
+          ...(jar.size ? { Cookie: [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ") } : {}),
+          ...(req.headers["x-proxy-origin"] ? { Origin: String(req.headers["x-proxy-origin"]), Referer: String(req.headers["x-proxy-origin"]) + "/" } : {}),
+        },
+        body: method === "POST" ? body : undefined,
+        redirect: "manual",
+        signal: ctrl.signal,
+      });
+      const setCookies = upstream.headers.getSetCookie ? upstream.headers.getSetCookie() : [];
+      for (const sc of setCookies) {
+        const pair = String(sc).split(";")[0];
+        const eq = pair.indexOf("=");
+        if (eq > 0) jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+      }
+      const loc = upstream.headers.get("location");
+      if (![301, 302, 303, 307, 308].includes(upstream.status) || !loc || hop === 3) break;
+      url = new URL(loc, url).href;
+      if (upstream.status === 303 || ((upstream.status === 301 || upstream.status === 302) && method === "POST")) {
+        method = "GET";
+        body = undefined;
+      }
+      await upstream.arrayBuffer().catch(() => {}); // drain
+    }
     clearTimeout(timer);
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    // Blocked POST (e.g. Jieqi/EmpireCMS search behind a wall on this
+    // egress): retry through the Altare backend's POST proxy, mirroring the
+    // GET fallback. Dormant without ALTARE_PROXY_URL.
+    const blocked = upstream.status === 403 || upstream.status === 429 || upstream.status >= 500 ||
+      /<title>Just a moment|cf-chl|challenge-platform/i.test(buf.subarray(0, 4000).toString());
+    if (blocked && ALTARE_PROXY_URL && !req.headers["x-altare-fallback"]) {
+      let host = "";
+      try { host = new URL(target).hostname; } catch { /* invalid handled above */ }
+      if (host && altareCoversHost(host)) {
+        try {
+          const ctrl2 = new AbortController();
+          const timer2 = setTimeout(() => ctrl2.abort(), 15000);
+          const alt = await fetch(`${ALTARE_PROXY_URL}/api/proxy?url=${encodeURIComponent(target)}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": req.headers["content-type"] || "application/x-www-form-urlencoded",
+              "x-altare-fallback": "1",
+              ...(req.headers["x-proxy-origin"] ? { "x-proxy-origin": String(req.headers["x-proxy-origin"]) } : {}),
+            },
+            body: req.body,
+            signal: ctrl2.signal,
+          });
+          clearTimeout(timer2);
+          if (alt.ok) {
+            const altBuf = Buffer.from(await alt.arrayBuffer());
+            if (altBuf.length >= 200 && !/<title>Just a moment|cf-chl|challenge-platform/i.test(altBuf.subarray(0, 4000).toString())) {
+              res.setHeader("Content-Type", alt.headers.get("content-type") || "text/html; charset=utf-8");
+              res.setHeader("Access-Control-Allow-Origin", "*");
+              return res.status(200).send(altBuf);
+            }
+          }
+        } catch { /* fall through to the upstream response */ }
+      }
+    }
+    if (blocked && !req.headers["x-peer-hop"]) {
+      const viaPeer = await peerPostHtml(target, Buffer.isBuffer(req.body) ? req.body.toString("utf8") : String(req.body ?? ""), req.headers["content-type"] || "application/x-www-form-urlencoded").catch(() => null);
+      if (viaPeer && !/<title>Just a moment|cf-chl|challenge-platform/i.test(viaPeer.slice(0, 4000))) {
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        return res.status(200).send(viaPeer);
+      }
+    }
     const ct = upstream.headers.get("content-type") || "application/json";
     res.setHeader("Content-Type", ct);
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.status(upstream.status);
-    res.send(Buffer.from(await upstream.arrayBuffer()));
+    res.send(buf);
   } catch (e) {
     clearTimeout(timer);
     res.status(502).json({ error: e.message });
@@ -1405,7 +1522,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   const isNoveli = /noveli\.to/i.test(list[0]?.url || "");
   // Firecrawl session hosts fetch through one paced browser session, so
   // they run solo like ShanghaiFantasy (its session queue also serializes).
-  const solo = /shanghaifantasy\.com|fanfiction\.net|trxs\.cc/i.test(list[0]?.url || "");
+  const solo = /shanghaifantasy\.com|fanfiction\.net|trxs\.cc|fanmtl\.com|fannovel\.com|fannovels\.com|fansmtl\.com/i.test(list[0]?.url || "");
   // novelnice.com joins the gentle pool (2026-12-20): at full
   // concurrency its Cloudflare wall trips after ~50 chapter fetches
   // and the job dies mid-book; batches of 25 with pauses between jobs

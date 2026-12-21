@@ -23,7 +23,9 @@ const CAP = Number(process.env.FIRECRAWL_CREDIT_CAP || 900);
 const PACING_MS = Number(process.env.FIRECRAWL_PACING_MS || 4000);
 const ROTATE_MS = 9 * 60 * 1000;
 const IDLE_CLOSE_MS = 10 * 60 * 1000;
-const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc"];
+// fanmtl cluster added 2026-12-21: Cloudflare-walled on Heroku and Altare
+// egress alike; Firecrawl session conversion verified 5/5.
+const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com"];
 const HOSTS = (process.env.FIRECRAWL_HOSTS || "")
   .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const FIRECRAWL_HOSTS = HOSTS.length ? HOSTS : DEFAULT_HOSTS;

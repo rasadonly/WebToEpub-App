@@ -352,6 +352,28 @@ class SiteSearchEngine {
             parseResults: (dom) => SiteSearchEngine.parseNovelFreelyStyle(dom, "https://novelfreely.com", "novelfreely.com")
         });
 
+        // AsianHobbyist: /?s= returns the homepage and /series/?s= ignores
+        // the query (identical listing for every query, verified 2026-12-21).
+        // Real search is the theme's live-search AJAX: POST admin-ajax.php
+        // action=gsr&enc=<meta token>&src=<query>, HTML fragment back.
+        addIfNew("asianhobbyist.com", {
+            name: "asianhobbyist.com", hostname: "asianhobbyist.com",
+            searchUrl: () => "https://www.asianhobbyist.com/wp-admin/admin-ajax.php",
+            getFetchOptions: async (q) => {
+                let enc = "";
+                try {
+                    const home = await SiteSearchEngine.fetchViaProxy("https://asianhobbyist.com/");
+                    enc = (home || "").match(/<meta name="enc" content="([^"]+)"/)?.[1] || "";
+                } catch { /* enc stays empty; search returns nothing honestly */ }
+                return {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: `action=gsr&enc=${encodeURIComponent(enc)}&src=${encodeURIComponent(q)}`
+                };
+            },
+            parseResults: (dom) => SiteSearchEngine.parseAsianhobbyistStyle(dom, "https://www.asianhobbyist.com", "asianhobbyist.com")
+        });
+
         // Madara Engine
         const madaraHosts = ["greenztl2.com","kdtnovels.com","mangaread.co","mangasushi.net","manhwaden.com","manhwatop.com","readwebnovel.xyz","vipnovel.com","wuxiaworld.site","hiraethtranslation.com","novelmic.com","sonicmtl.com","zetrotranslation.com","crescentmoon.blog",];
         for (let h of madaraHosts) {
@@ -362,13 +384,34 @@ class SiteSearchEngine {
             });
         }
 
-        // Readwn Engine
+        // Readwn Engine (EmpireCMS): search is a POST to /e/search/index.php
+        // (show=title, tbname=news, keyboard=<query>) that redirects to
+        // /e/search/result/?searchid=... — the old GET /search.html?keyword=
+        // only ever returned the empty search shell. The POST is honoured
+        // only with the session cookie from a /search.html visit, so our
+        // proxy is asked to warm up first (x-proxy-warmup; verified on
+        // fanmtl 2026-12-21: cold POST = "No relevant content", warmed =
+        // 173 results for "talents").
         const readwnHosts = ["fanmtl.com","fannovel.com","fannovels.com","fansmtl.com","novellive.app","novellive.com","novellive.net","novelmtl.com","readwn.com","readwn.org","wuxiafox.com","wuxiamtl.com","wuxiapub.com","wuxiaspot.com"];
         for (let h of readwnHosts) {
+            // fannovel/fannovels/fansmtl are FanMTL aliases: their pages
+            // redirect to fanmtl.com and the search session cookie lives on
+            // that domain, so search them through fanmtl.com directly
+            // (verified in a real browser 2026-12-21).
+            const base = ["fannovel.com", "fannovels.com", "fansmtl.com"].includes(h) ? "www.fanmtl.com" : `www.${h}`;
             addIfNew(h, {
                 name: h, hostname: h,
-                searchUrl: (q) => `https://${h}/search.html?keyword=${encodeURIComponent(q)}`,
-                parseResults: (dom) => SiteSearchEngine.parseReadwnStyle(dom, `https://${h}`, h)
+                searchUrl: () => `https://${base}/e/search/index.php`,
+                getFetchOptions: (q) => ({
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "x-proxy-warmup": `https://${base}/search.html`,
+                        "x-proxy-origin": `https://${base}`
+                    },
+                    body: `show=title&tempid=1&tbname=news&keyboard=${encodeURIComponent(q)}`
+                }),
+                parseResults: (dom) => SiteSearchEngine.parseReadwnStyle(dom, `https://${base}`, h)
             });
         }
 
@@ -449,7 +492,11 @@ class SiteSearchEngine {
             if (h.includes("wattpad.com")) {
                 searchUrl = (q) => `https://www.wattpad.com/search/${encodeURIComponent(q)}`;
             } else if (h.includes("syosetu.com")) {
-                searchUrl = (q) => `https://syosetu.com/search/search/?word=${encodeURIComponent(q)}`;
+                // syosetu.com/search/search/ 404s; the working search is
+                // yomou.syosetu.com/search.php (verified 2026-12-21: real
+                // query returns ncode links, nonsense returns none).
+                searchUrl = (q) => `https://yomou.syosetu.com/search.php?word=${encodeURIComponent(q)}`;
+                parseResults = (dom) => SiteSearchEngine.parseSyosetuStyle(dom, "https://ncode.syosetu.com", h);
             } else if (h.includes("69shu")) {
                 searchUrl = () => `https://${h}/modules/article/search.php`;
                 getFetchOptions = (q) => {
@@ -459,6 +506,32 @@ class SiteSearchEngine {
                         body: `searchkey=${encodeURIComponent(q)}`
                     };
                 };
+            } else if (h === "piaotia.com" || h === "ptwxz.com") {
+                // Jieqi search.php answers GET with a GBK-encoded keyword
+                // (verified 2026-12-21: results list /bookinfo/{a}/{id}.html).
+                // ptwxz.com is a piaotia mirror; its results link piaotia.com.
+                searchUrl = (q) => `https://${h}/modules/article/search.php?searchkey=${SiteSearchEngine.gbkEncode(q)}&searchtype=articlename`;
+                parseResults = (dom) => SiteSearchEngine.parseJieqiBookinfo(dom, `https://${h}`, h);
+            } else if (h === "xbanxia.cc") {
+                // Traditional-Chinese Jieqi variant: search_t.php takes a
+                // UTF-8 keyword (verified 2026-12-21, /books/{id}.html).
+                searchUrl = (q) => `https://xbanxia.cc/modules/article/search_t.php?searchkey=${encodeURIComponent(q)}&charset=utf`;
+                parseResults = (dom) => SiteSearchEngine.parseJieqiBooks(dom, "https://xbanxia.cc", h);
+            } else if (/(^|\.)(ilwxs\.com|ttshu8\.com|xpaoshuba\.com|88xiaoshuo\.net)$/.test(h)) {
+                // Layui-template family: search is POST /search.html with a
+                // GBK keyword (GET search is refused with 401). Book pages
+                // are /info-{id}.html (desktop) / /shu/{id}/ (mobile lists).
+                searchUrl = () => `https://${h}/search.html`;
+                getFetchOptions = (q) => ({
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "x-proxy-warmup": `https://${h}/search.html`,
+                        "x-proxy-origin": `https://${h}`
+                    },
+                    body: `searchkey=${SiteSearchEngine.gbkEncode(q)}&searchtype=all`
+                });
+                parseResults = (dom) => SiteSearchEngine.parseLayuiInfo(dom, `https://${h}`, h);
             } else if (h.includes("czbooks.net")) {
                 searchUrl = (q) => `https://czbooks.net/s/${encodeURIComponent(q)}`;
             } else if (h.includes("chyoa.com")) {
@@ -795,6 +868,109 @@ class SiteSearchEngine {
         return results;
     }
 
+    // Percent-encode a string as GBK bytes (Jieqi search endpoints decode
+    // the keyword as GBK; a UTF-8 keyword searches for mojibake). Browsers
+    // cannot encode GBK natively, so build the reverse map once by decoding
+    // every GBK byte pair with TextDecoder.
+    static _gbkMap = null;
+    static gbkEncode(str) {
+        if (!SiteSearchEngine._gbkMap) {
+            const map = new Map();
+            try {
+                const dec = new TextDecoder("gbk");
+                const buf = new Uint8Array(2);
+                for (let lead = 0x81; lead <= 0xfe; lead++) {
+                    for (let trail = 0x40; trail <= 0xfe; trail++) {
+                        if (trail === 0x7f) continue;
+                        buf[0] = lead; buf[1] = trail;
+                        const ch = dec.decode(buf);
+                        if (ch.length === 1 && ch !== "\uFFFD" && !map.has(ch)) {
+                            map.set(ch, "%" + lead.toString(16).toUpperCase().padStart(2, "0") + "%" + trail.toString(16).toUpperCase().padStart(2, "0"));
+                        }
+                    }
+                }
+            } catch (e) { /* GBK unsupported: fall through to UTF-8 */ }
+            SiteSearchEngine._gbkMap = map;
+        }
+        let out = "";
+        for (const ch of String(str || "")) {
+            const code = ch.codePointAt(0);
+            if (code < 0x80) {
+                out += /[A-Za-z0-9\-_.~]/.test(ch) ? ch : "%" + code.toString(16).toUpperCase().padStart(2, "0");
+            } else {
+                out += SiteSearchEngine._gbkMap.get(ch) || encodeURIComponent(ch);
+            }
+        }
+        return out;
+    }
+
+    // Jieqi search.php results (piaotia/ptwxz): each result links a
+    // /bookinfo/{sort}/{id}.html book page and a latest-chapter page.
+    static parseJieqiBookinfo(dom, baseUrl, sourceName) {
+        let results = [];
+        let seen = new Set();
+        for (let a of dom.querySelectorAll('a[href*="/bookinfo/"]')) {
+            let href = a.getAttribute("href") || "";
+            let title = (a.textContent || "").trim();
+            if (!href || !title || seen.has(href)) continue;
+            seen.add(href);
+            // The bookinfo page's chapter list is only the latest few; the
+            // /html/{sort}/{id}/index.html page carries the full TOC
+            // (verified: 9 vs 7,113 chapters), so link that instead.
+            let bookUrl = href.replace(/\/bookinfo\/(\d+)\/(\d+)\.html/, "/html/$1/$2/index.html");
+            results.push({
+                title,
+                url: SiteSearchEngine.resolveUrl(baseUrl, bookUrl),
+                snippet: "",
+                source: sourceName
+            });
+        }
+        return results;
+    }
+
+    // xbanxia search_t.php results: /books/{id}.html book pages.
+    static parseJieqiBooks(dom, baseUrl, sourceName) {
+        let results = [];
+        let seen = new Set();
+        for (let a of dom.querySelectorAll('a[href*="/books/"]')) {
+            let href = a.getAttribute("href") || "";
+            let title = (a.textContent || "").trim();
+            if (!/\/books\/\d+\.html/.test(href) || !title || seen.has(href)) continue;
+            seen.add(href);
+            results.push({
+                title,
+                url: SiteSearchEngine.resolveUrl(baseUrl, href),
+                snippet: "",
+                source: sourceName
+            });
+        }
+        return results;
+    }
+
+    // Layui-template family (ilwxs/ttshu8/xpaoshuba/88xiaoshuo): book pages
+    // are /info-{id}.html or /shu/{id}/. The search landing page carries a
+    // hot-books button row (.layui-btn-container) with the same link shape;
+    // it must never leak in as results, so those anchors are excluded.
+    static parseLayuiInfo(dom, baseUrl, sourceName) {
+        let results = [];
+        let seen = new Set();
+        for (let a of dom.querySelectorAll('a[href*="/info-"], a[href*="/shu/"], a[href*="/Book/"], a[href*="/book/"]')) {
+            let href = a.getAttribute("href") || "";
+            if (!/\/(info-\d+\.html|shu\/\d+\/?|Book\/\d+\/?|book\/\d+\/(index\.html)?)$/.test(href)) continue;
+            if (a.closest(".layui-btn-container")) continue;
+            let title = (a.textContent || "").trim();
+            if (!title || title.length < 2 || seen.has(href)) continue;
+            seen.add(href);
+            results.push({
+                title,
+                url: SiteSearchEngine.resolveUrl(baseUrl, href),
+                snippet: "",
+                source: sourceName
+            });
+        }
+        return results;
+    }
+
     static parseWordpressStyle(dom, baseUrl, sourceName) {
         let results = [];
         let items = dom.querySelectorAll("article, .post-item, .latest-post, .entry, .flexbox2-item");
@@ -820,18 +996,69 @@ class SiteSearchEngine {
 
     static parseReadwnStyle(dom, baseUrl, sourceName) {
         let results = [];
-        let items = dom.querySelectorAll(".novels-list li, .chapter-list li, .list-chapter li, li");
+        let seen = new Set();
+        // EmpireCMS result pages list ul.novel-list > li.novel-item with the
+        // clean title in the anchor's title attribute.
+        let items = dom.querySelectorAll(".novel-list li, .novels-list li, .chapter-list li, .list-chapter li");
+        if (items.length === 0) items = dom.querySelectorAll("li");
         for (let item of items) {
-            let a = item.querySelector("a");
+            let a = item.querySelector("a[href*='/novel/'], a[href*='/book/']") || item.querySelector("a");
             if (a && a.href && (a.href.includes("/novel/") || a.href.includes("/book/"))) {
-                let title = item.querySelector(".novel-title, h4, .title") || a;
+                let url = SiteSearchEngine.resolveUrl(baseUrl, a.getAttribute("href"));
+                if (seen.has(url)) continue;
+                seen.add(url);
+                let titleEl = item.querySelector(".novel-title, h4, .title");
+                let title = (a.getAttribute("title") || (titleEl ? titleEl.textContent : a.textContent) || "").trim();
+                if (!title) continue;
                 results.push({
-                    title: title.textContent.trim(),
-                    url: SiteSearchEngine.resolveUrl(baseUrl, a.getAttribute("href")),
+                    title: title,
+                    url: url,
                     snippet: "",
                     source: sourceName
                 });
             }
+        }
+        return results;
+    }
+
+    static parseSyosetuStyle(dom, baseUrl, sourceName) {
+        let results = [];
+        let seen = new Set();
+        for (let box of dom.querySelectorAll(".searchkekka_box")) {
+            let a = box.querySelector(".novel_h a.tl, .novel_h a");
+            if (!a) continue;
+            let url = SiteSearchEngine.resolveUrl(baseUrl, a.getAttribute("href"));
+            if (!/ncode\.syosetu\.com\/n[0-9a-z]+\/?$/i.test(url) || seen.has(url)) continue;
+            seen.add(url);
+            let ex = box.querySelector(".ex");
+            results.push({
+                title: a.textContent.trim(),
+                url: url,
+                snippet: ex ? ex.textContent.trim().substring(0, 150) : "",
+                source: sourceName
+            });
+        }
+        return results;
+    }
+
+    static parseAsianhobbyistStyle(dom, baseUrl, sourceName) {
+        // Live-search AJAX fragment: <li> items linking /series/{slug}/.
+        let results = [];
+        let seen = new Set();
+        for (let a of dom.querySelectorAll("a[href*='/series/']")) {
+            let url = SiteSearchEngine.resolveUrl(baseUrl, a.getAttribute("href"));
+            if (!/\/series\/[a-z0-9-]+\/?$/i.test(url) || seen.has(url)) continue;
+            seen.add(url);
+            let li = a.closest ? a.closest("li") : null;
+            let title = (a.getAttribute("title") || a.textContent || "").trim();
+            if (!title && li) title = li.textContent.trim().split("\n")[0].trim();
+            if (!title) continue;
+            results.push({
+                title: title,
+                url: url,
+                snippet: "",
+                source: sourceName
+            });
         }
         return results;
     }
@@ -967,6 +1194,35 @@ class SiteSearchEngine {
             : [];
 
         if (proxies.length === 0) return null;
+
+        // POST searches (EmpireCMS/Jieqi/AJAX) must not race: public proxies
+        // that mishandle POST return the empty search form with HTTP 200,
+        // which wins Promise.any and yields zero results even though our
+        // own proxy (first in the list, POST-capable with warm-up support)
+        // would have returned real results (verified 2026-12-21). Try
+        // proxies in order for POST; GET keeps the race for speed.
+        if ((fetchOptions.method || "GET").toUpperCase() === "POST") {
+            for (let proxy of proxies) {
+                let controller = new AbortController();
+                let timeoutId = setTimeout(() => controller.abort(), SiteSearchEngine.PROXY_TIMEOUT_MS * 3);
+                try {
+                    let response = await fetch(proxy.url + encodeURIComponent(url),
+                        Object.assign({ credentials: "omit", signal: controller.signal }, fetchOptions));
+                    clearTimeout(timeoutId);
+                    if (!response.ok) continue;
+                    let text = await response.text();
+                    if (!text || text.length < 200) continue;
+                    let lower = text.toLowerCase();
+                    if (lower.includes("window._cf_chl_opt") || lower.includes("cf-challenge-") ||
+                        lower.includes("<title>just a moment...</title>") || lower.includes("<title>attention required")) continue;
+                    return text;
+                } catch {
+                    clearTimeout(timeoutId);
+                    continue;
+                }
+            }
+            return null;
+        }
 
         // Build one racing promise per proxy
         let proxyPromises = proxies.map(proxy => {

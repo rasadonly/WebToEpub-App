@@ -116,13 +116,13 @@ function noteDirectSuccess(host) {
 // when the cookie rides along. Per host, in memory only.
 const cookieJar = new Map(); // host -> Map(name -> value)
 
-function jarCookieHeader(host) {
+export function jarCookieHeader(host) {
   const jar = cookieJar.get(host);
   if (!jar || !jar.size) return "";
   return [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
 }
 
-function jarStore(host, response) {
+export function jarStore(host, response) {
   try {
     const setCookies = response.headers.getSetCookie ? response.headers.getSetCookie() : [];
     if (!setCookies.length) return;
@@ -222,6 +222,83 @@ async function peerFetchHtml(url) {
 export async function peerFetchHtmlLocal(url) {
   const r = await httpGet(url, {}, 20000, { peerHop: true });
   return r.text();
+}
+
+// POST variant for the peer endpoint and the POST proxy fallback: browser-
+// shaped headers, cookie jar, challenge detection. Direct route only (the
+// public proxies do not forward POST bodies reliably), throttled like GETs.
+export async function httpPostText(url, body, contentType = "application/x-www-form-urlencoded") {
+  const parsed = new URL(url);
+  const host = parsed.hostname;
+  const lease = blockedHosts.has(host) ? { done() {} } : await throttle(host);
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+      const headers = {
+        ...DEFAULT_HEADERS,
+        "User-Agent": UA_POOL[0],
+        "Content-Type": contentType,
+        Referer: parsed.origin + "/",
+        "Upgrade-Insecure-Requests": "1",
+        "Sec-Fetch-Dest": "document",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Site": "same-origin",
+        "Sec-Fetch-User": "?1",
+      };
+      const jar = jarCookieHeader(host);
+      if (jar) headers["Cookie"] = jar;
+      const r = await fetch(url, { method: "POST", headers, body, redirect: "follow", signal: ctrl.signal });
+      jarStore(host, r);
+      const { text } = await decodeBodyText(r);
+      if (looksLikeChallenge(text)) {
+        blockedHosts.add(host);
+        const e = new Error("Cloudflare challenge");
+        e.blocked = true;
+        throw e;
+      }
+      if (!r.ok) {
+        if (r.status === 403 || r.status === 401 || r.status === 429) blockedHosts.add(host);
+        const e = new Error(`HTTP ${r.status}`);
+        e.status = r.status;
+        throw e;
+      }
+      blockedHosts.delete(host);
+      return text;
+    } finally {
+      clearTimeout(timer);
+    }
+  } finally {
+    lease.done();
+  }
+}
+
+/** POST through peer backends (their httpPostText ladder). Returns HTML or null. */
+export async function peerPostHtml(url, body, contentType) {
+  for (const base of PEER_FETCH_URLS) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 25000);
+    try {
+      const r = await fetch(`${base}/api/peer/fetch`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-peer-token": PEER_FETCH_TOKEN,
+          "User-Agent": UA,
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ url, method: "POST", body: String(body ?? ""), contentType }),
+        signal: ctrl.signal,
+      });
+      if (r.ok) {
+        const j = await r.json().catch(() => null);
+        if (j && typeof j.html === "string" && j.html) return j.html;
+      }
+    } catch { /* peer down — next route */ } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
 }
 
 const RETRY_STATUS = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
@@ -378,7 +455,7 @@ const INKITT_COOKIE =
 // tag (or not at all in the header); fetch's text() then defaults to UTF-8
 // and GBK/Big5/Shift_JIS pages come back as mojibake. Decode the raw bytes
 // with the declared charset instead (header first, then meta sniffing).
-async function decodeBodyText(r) {
+export async function decodeBodyText(r) {
   const buf = await r.arrayBuffer();
   const ct = r.headers.get("content-type") || "";
   const headerCs = ct.match(/charset=([\w-]+)/i)?.[1];
