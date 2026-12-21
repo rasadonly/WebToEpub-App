@@ -1,6 +1,11 @@
 /** Preserve every writing system while ignoring punctuation and filename suffixes. */
 export function normalizeBookSearch(value: string): string {
   return (value || '').normalize('NFKC').toLowerCase()
+    // Fold Latin diacritics (ä→a) so "Kampfer" matches "Kämpfer" — without
+    // this, correctly-found results scored as no-match and were filtered
+    // out of live search (2026-12-21). CJK characters carry no combining
+    // marks and are unaffected.
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/\.(epub|txt)$/i, '')
     .replace(/[’'`]/g, '')
     .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')

@@ -510,7 +510,12 @@ class SiteSearchEngine {
                 // Jieqi search.php answers GET with a GBK-encoded keyword
                 // (verified 2026-12-21: results list /bookinfo/{a}/{id}.html).
                 // ptwxz.com is a piaotia mirror; its results link piaotia.com.
+                // GBK pages must come through our proxy (it transcodes to
+                // UTF-8): a racing public proxy returns mojibake titles that
+                // the UI relevance filter then drops (live 2026-12-21:
+                // "found 20" but zero cards shown).
                 searchUrl = (q) => `https://${h}/modules/article/search.php?searchkey=${SiteSearchEngine.gbkEncode(q)}&searchtype=articlename`;
+                getFetchOptions = () => ({ orderedProxies: true });
                 parseResults = (dom) => SiteSearchEngine.parseJieqiBookinfo(dom, `https://${h}`, h);
             } else if (h === "xbanxia.cc") {
                 // Traditional-Chinese Jieqi variant: search_t.php takes a
@@ -1201,7 +1206,7 @@ class SiteSearchEngine {
         // own proxy (first in the list, POST-capable with warm-up support)
         // would have returned real results (verified 2026-12-21). Try
         // proxies in order for POST; GET keeps the race for speed.
-        if ((fetchOptions.method || "GET").toUpperCase() === "POST") {
+        if ((fetchOptions.method || "GET").toUpperCase() === "POST" || fetchOptions.orderedProxies) {
             for (let proxy of proxies) {
                 let controller = new AbortController();
                 let timeoutId = setTimeout(() => controller.abort(), SiteSearchEngine.PROXY_TIMEOUT_MS * 3);
