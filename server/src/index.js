@@ -894,7 +894,7 @@ app.get("/api/proxy", async (req, res) => {
     if (blocked && proxyFallbacks < 6) {
       proxyFallbacks++;
       try {
-        const html = await smartGetText(target, 5000, 7000);
+        const html = await smartGetText(target, 5000, 12000);
         if (html && !/<title>Just a moment/i.test(html.slice(0, 4000))) {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           return res.status(200).send(html);
@@ -915,7 +915,7 @@ app.get("/api/proxy", async (req, res) => {
     }
     if (proxyFallbacks < 6) try {
       proxyFallbacks++;
-      const html = await smartGetText(target, 5000, 7000);
+      const html = await smartGetText(target, 5000, 12000);
       proxyFallbacks--;
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Content-Type", "text/html; charset=utf-8");

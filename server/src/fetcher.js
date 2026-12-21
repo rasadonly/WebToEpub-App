@@ -192,7 +192,7 @@ const PEER_FETCH_TOKEN = (process.env.PEER_FETCH_TOKEN || "").trim();
 async function peerFetchHtml(url) {
   for (const base of PEER_FETCH_URLS) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 25000);
+    const timer = setTimeout(() => ctrl.abort(), 12000);
     try {
       const r = await fetch(`${base}/api/peer/fetch`, {
         method: "POST",
