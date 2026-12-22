@@ -27,7 +27,10 @@ const IDLE_CLOSE_MS = 10 * 60 * 1000;
 // egress alike; Firecrawl session conversion verified 5/5.
 // novelcool.com added 22 Dec 2026: chapters wall after ~25 fetches.
 // webnovel.com removed same day: premium/paywalled, unsupported.
-const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "novelcool.com"];
+// alicesw.com added 22 Dec: chapter API demands a browser reader
+// ticket (READER_TICKET_REQUIRED) and chapter pages carry no prose
+// in HTML; only a real browser session gets text.
+const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "novelcool.com", "alicesw.com"];
 const HOSTS = (process.env.FIRECRAWL_HOSTS || "")
   .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const FIRECRAWL_HOSTS = HOSTS.length ? HOSTS : DEFAULT_HOSTS;

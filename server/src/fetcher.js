@@ -7523,6 +7523,21 @@ async function tocAlicesw(url) {
   }
   const bookTitle = (doc.querySelector("h1")?.textContent || "").trim();
   const clean = html.replace(/\\"/g, '"');
+  // 22 Dec 2026: chapter pages dropped their 下一章 anchors, so the
+  // gap-walk below silently returned only the 20 embedded chapters
+  // (forum report 21 Dec: "only went to 20"). The site's own chapters
+  // API returns the full list in one call — use it first.
+  const bookId = clean.match(/"book_id":(\d+)/)?.[1];
+  if (bookId) {
+    try {
+      const api = await getJson(`https://www.alicesw.com/api/v1/books/${bookId}/chapters`);
+      const rows = Array.isArray(api?.data) ? api.data : [];
+      const list = rows
+        .filter((c) => c && c.chapter_no && c.is_free !== false)
+        .map((c) => ({ url: readUrl(c.chapter_no), title: c.display_title || c.title || `Chapter ${c.display_number || ""}`.trim() }));
+      if (list.length) return list;
+    } catch { /* fall through to embedded windows + walk */ }
+  }
   let out = chapterObjs(clean);
   // The JSON windows miss unnumbered extras (e.g. a 后记 epilogue, which
   // is rendered as a chapter row but is not a chapter object), so merge in
