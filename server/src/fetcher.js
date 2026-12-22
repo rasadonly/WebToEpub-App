@@ -99,7 +99,7 @@ function gapFor(host) {
 }
 
 function noteWall(host, retryAfterSec = 0) {
-  const st = hostWall.get(host) || { streak: 0, cooldownUntil: 0 };
+  const st = hostWall.get(host) || { streak: 0, cooldownUntil: 0, lastProbeAt: 0 };
   st.streak = Math.min(st.streak + 1, 4);
   const backoff = Math.min(300_000, 60_000 * 2 ** (st.streak - 1));
   const ra = retryAfterSec > 0 ? Math.min(retryAfterSec, 600) * 1000 : 0;
@@ -109,6 +109,20 @@ function noteWall(host, retryAfterSec = 0) {
 
 function noteDirectSuccess(host) {
   hostWall.delete(host);
+}
+
+// Half-open probe: Cloudflare rate walls release after a while, but while
+// a host sits in cooldown the direct route is skipped entirely, so we
+// would keep burning Firecrawl credits long after the wall lifted. Allow
+// one direct probe per minute during cooldown; a success resets the wall
+// state (noteDirectSuccess) and regular scraping resumes mid-job, chapter
+// by chapter — completed chapters are never refetched.
+function directProbeAllowed(host) {
+  const st = hostWall.get(host);
+  if (!st || st.cooldownUntil <= Date.now()) return true;
+  if (Date.now() - (st.lastProbeAt || 0) < 60_000) return false;
+  st.lastProbeAt = Date.now();
+  return true;
 }
 
 // Cookie jar for the direct route: sites that set session/unlock cookies
@@ -551,7 +565,7 @@ async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
       let challenged = 0;
       for (const route of routes) {
         const proxy = route.base;
-        if (route.kind === "direct" && blockedHosts.has(host)) continue;
+        if (route.kind === "direct" && blockedHosts.has(host) && !directProbeAllowed(host)) continue;
         if (route.kind === "peer") {
           const html = await peerFetchHtml(url);
           responded++;
