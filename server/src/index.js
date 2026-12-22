@@ -4,6 +4,7 @@ import express from "express";
 import cors from "cors";
 import compression from "compression";
 import fs from "node:fs";
+import dns from "node:dns/promises";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -241,6 +242,27 @@ function publicUrlError(url) {
   if (u.protocol !== "http:" && u.protocol !== "https:") return "only http(s) URLs are supported";
   if (isPrivateHost(u.hostname)) return "that address is not allowed";
   return null;
+}
+// DNS-rebinding guard: a public name resolving to a private address is
+// still private. Cached 10 min; lookup failure does not block (the
+// fetch itself will fail honestly).
+const dnsCache = new Map();
+async function publicUrlErrorAsync(url) {
+  const sync = publicUrlError(url);
+  if (sync) return sync;
+  let host;
+  try { host = new URL(String(url)).hostname.toLowerCase(); } catch { return "invalid URL"; }
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(":")) return null;
+  const hit = dnsCache.get(host);
+  if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.err;
+  let err = null;
+  try {
+    const records = await dns.lookup(host, { all: true });
+    if (records.some((r) => isPrivateHost(r.address))) err = "that address is not allowed";
+  } catch { /* unresolvable: let fetch report it */ }
+  if (dnsCache.size > 5000) dnsCache.clear();
+  dnsCache.set(host, { err, at: Date.now() });
+  return err;
 }
 
 // Admin Panel: delete one EPUB from the shared library. The path must be a
@@ -921,7 +943,7 @@ app.post("/api/peer/fetch", async (req, res) => {
 app.get("/api/proxy", async (req, res) => {
   const target = String(req.query.url || "");
   if (!target) return res.status(400).json({ error: "url required" });
-  const badTarget = publicUrlError(target);
+  const badTarget = await publicUrlErrorAsync(target);
   if (badTarget) return res.status(400).json({ error: badTarget });
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
@@ -1049,9 +1071,9 @@ app.get("/api/stealth", async (req, res) => {
 app.post("/api/proxy", express.raw({ type: "*/*", limit: "2mb" }), async (req, res) => {
   const target = String(req.query.url || "");
   if (!target) return res.status(400).json({ error: "url required" });
-  const badTarget = publicUrlError(target);
+  const badTarget = await publicUrlErrorAsync(target);
   if (badTarget) return res.status(400).json({ error: badTarget });
-  if (req.headers["x-proxy-warmup"] && publicUrlError(String(req.headers["x-proxy-warmup"]))) {
+  if (req.headers["x-proxy-warmup"] && await publicUrlErrorAsync(String(req.headers["x-proxy-warmup"]))) {
     return res.status(400).json({ error: "warmup address not allowed" });
   }
   const ctrl = new AbortController();
@@ -1220,7 +1242,7 @@ app.get("/api/toc/stream", async (req, res) => {
   }
   const premium = premiumSiteWarning(url);
   if (premium) return res.status(400).json({ error: premium });
-  const badUrl = publicUrlError(url);
+  const badUrl = await publicUrlErrorAsync(url);
   if (badUrl) return res.status(400).json({ error: badUrl });
   res.setHeader("Content-Type", "application/x-ndjson");
   res.setHeader("Cache-Control", "no-cache");
@@ -1320,7 +1342,7 @@ app.post("/api/jobs", async (req, res) => {
     || (Array.isArray(providedChapters) ? providedChapters.map((c) => premiumSiteWarning(c?.url || "")).find(Boolean) : null);
   if (premium) return res.status(400).json({ error: premium });
   if (tocUrl) {
-    const badUrl = publicUrlError(tocUrl);
+    const badUrl = await publicUrlErrorAsync(tocUrl);
     if (badUrl) return res.status(400).json({ error: badUrl });
   }
   if (Array.isArray(providedChapters) && providedChapters.length > 20000) {

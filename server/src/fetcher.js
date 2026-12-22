@@ -203,7 +203,12 @@ const PEER_FETCH_URLS = (process.env.PEER_FETCH_URLS || "")
   .split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
 const PEER_FETCH_TOKEN = (process.env.PEER_FETCH_TOKEN || "").trim();
 
+const peerFailCache = new Map(); // host -> until ms (peer bounce guard)
 async function peerFetchHtml(url, onlyBase = null) {
+  let host = "";
+  try { host = new URL(url).hostname; } catch { /* ignore */ }
+  if (host && (peerFailCache.get(host) || 0) > Date.now()) return null;
+  let anyOk = false;
   for (const base of (onlyBase ? [onlyBase] : PEER_FETCH_URLS)) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 12000);
@@ -223,11 +228,15 @@ async function peerFetchHtml(url, onlyBase = null) {
       });
       if (r.ok) {
         const j = await r.json().catch(() => null);
-        if (j && typeof j.html === "string" && j.html) return j.html;
+        if (j && typeof j.html === "string" && j.html) { anyOk = true; return j.html; }
       }
     } catch { /* peer down — next route */ } finally {
       clearTimeout(timer);
     }
+  }
+  if (host && !anyOk) {
+    if (peerFailCache.size > 2000) peerFailCache.clear();
+    peerFailCache.set(host, Date.now() + 5 * 60 * 1000);
   }
   return null;
 }
@@ -4661,8 +4670,12 @@ function sortChapterLinks(items) {
     return m ? parseFloat(m[1]) : null;
   };
   const decorated = items.map((item, idx) => ({ item, idx, n: numOf(item) }));
-  const numbered = decorated.filter((d) => d.n !== null).length;
-  if (numbered >= Math.max(3, items.length * 0.6)) {
+  const numberedItems = decorated.filter((d) => d.n !== null);
+  const numbered = numberedItems.length;
+  // Only reorder a newest-first (descending) list; ascending or
+  // volume-reset lists keep page order.
+  const descending = numbered >= 2 && numberedItems[0].n > numberedItems[numberedItems.length - 1].n;
+  if (descending && numbered >= Math.max(3, items.length * 0.6)) {
     decorated.sort((a, b) => (a.n ?? Infinity) - (b.n ?? Infinity) || a.idx - b.idx);
     return decorated.map((d) => d.item);
   }
@@ -4954,7 +4967,7 @@ async function tocFromConfig(url, config, linkSelector) {
       console.warn("[fetcher] AI chapter filter failed", e?.message || e);
     }
   }
-  return best;
+  return sortChapterLinks(best);
 }
 
 // ---------------- Dedicated parsers for major sites ----------------

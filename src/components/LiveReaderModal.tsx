@@ -57,6 +57,10 @@ function sanitizeChapterHtml(html: string): string {
       ) {
         el.removeAttribute(attr.name);
       }
+      if ((name === 'href' || name === 'src' || name === 'xlink:href') &&
+          /^\s*(javascript|data|vbscript):/i.test(attr.value)) {
+        el.removeAttribute(attr.name);
+      }
     }
   });
   return root.innerHTML;

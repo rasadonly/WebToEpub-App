@@ -1028,7 +1028,7 @@ export async function backendChapter(chapterUrl: string): Promise<string> {
   const data = await api<{ content?: string; error?: string }>(
     `/api/chapter?url=${encodeURIComponent(chapterUrl)}`,
     undefined,
-    20_000
+    75_000
   );
   if (!data?.content?.trim()) throw new Error(data?.error || 'Server returned an empty chapter');
   return data.content;

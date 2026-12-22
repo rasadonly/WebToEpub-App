@@ -154,7 +154,10 @@ function blockedError(msg) {
 }
 
 async function openSession(host, sampleUrl) {
-  if (capLeft() <= 0) {
+  // Reserve headroom: a session costs scrape+unlock+time (~10+ credits)
+  // before any chapter lands, so refuse near the cap instead of
+  // overshooting it.
+  if (capLeft() <= 25) {
     const e = new Error(`Firecrawl monthly credit cap (${CAP}) reached`);
     e.code = "FIRECRAWL_CAP";
     throw e;
@@ -194,7 +197,7 @@ async function closeSession(sess) {
   }
   if (sess.idleTimer) clearTimeout(sess.idleTimer);
   const secs = (Date.now() - sess.createdAt) / 1000;
-  charge(Math.max(0, Math.round(secs / 30) - 2)); // session time beyond the unlock calls
+  charge(Math.max(0, Math.round(secs / 30) - 2 - (sess.chargedTime || 0))); // remainder
   if (sessions.get(sess.host) === sess) sessions.delete(sess.host);
   try { await api("DELETE", `/v2/scrape/${sess.scrapeId}/interact`); } catch { /* best effort */ }
 }
@@ -222,6 +225,9 @@ async function flush(sess) {
       }
       const batch = sess.queue.splice(0, 5);
       inFlight = batch;
+      // Charge elapsed session time as we go so a restart cannot lose it.
+      const elapsedCharge = Math.max(0, Math.round((Date.now() - sess.createdAt) / 30000) - 2 - (sess.chargedTime || 0));
+      if (elapsedCharge > 0) { charge(elapsedCharge); sess.chargedTime = (sess.chargedTime || 0) + elapsedCharge; }
       let results = await interact(sess.scrapeId, FETCH_BODY(batch.map((b) => b.url)));
       sess.lastUsed = Date.now();
       if (!Array.isArray(results)) {
