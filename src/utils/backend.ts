@@ -1091,6 +1091,8 @@ export function getVisitorId(): string {
  * is skipped, not fatal — the rest still list.
  */
 export async function fetchAllJobs(): Promise<AdminJob[]> {
+  let failures = 0;
+  let authFailure = false;
   const results = await Promise.all(
     BACKEND_URLS.map(async (base) => {
       try {
@@ -1102,11 +1104,21 @@ export async function fetchAllJobs(): Promise<AdminJob[]> {
           backend: base,
           backendName: backendName(base),
         }));
-      } catch {
+      } catch (e) {
+        failures++;
+        if (/admin secret/i.test(String((e as Error)?.message || e))) authFailure = true;
         return [];
       }
     }),
   );
+  // Every backend refused: surface it instead of an empty list that
+  // looks like "no jobs" (22 Dec: missing admin secret hid 2 running
+  // jobs behind a blank panel).
+  if (failures === BACKEND_URLS.length) {
+    throw new Error(authFailure
+      ? 'Admin secret missing or wrong — enter it above to see jobs.'
+      : 'No backend answered the jobs list.');
+  }
   return results
     .flat()
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));

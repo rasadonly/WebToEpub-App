@@ -78,7 +78,7 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
   const [backendList, setBackendList] = useState<BackendStatus[]>([]);
   const [jobs, setJobs] = useState<AdminJob[]>([]);
   const [jobsLoading, setJobsLoading] = useState(false);
-  const [jobsError, setJobsError] = useState(false);
+  const [jobsError, setJobsError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [library, setLibrary] = useState<{ totalBooks: number; totalBytes: number; recent: LibraryEntry[] } | null>(null);
   const [libraryLoading, setLibraryLoading] = useState(false);
@@ -96,11 +96,11 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
 
   const refreshJobs = async () => {
     setJobsLoading(true);
-    setJobsError(false);
+    setJobsError('');
     try {
       setJobs(await fetchAllJobs());
-    } catch {
-      setJobsError(true);
+    } catch (e) {
+      setJobsError(String((e as Error)?.message || 'Could not load jobs.'));
     } finally {
       setJobsLoading(false);
     }
@@ -447,7 +447,7 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
             </CardHeader>
             <CardContent className="space-y-3">
               {jobsError && jobs.length === 0 && (
-                <p className="text-xs text-muted-foreground">Could not reach any backend to list jobs.</p>
+                <p className="text-xs text-destructive">{jobsError}</p>
               )}
               {jobs.length === 0 && !jobsError && (
                 <p className="text-xs text-muted-foreground">{jobsLoading ? 'Loading jobs…' : 'No jobs right now.'}</p>
