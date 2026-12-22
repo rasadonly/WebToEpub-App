@@ -2,6 +2,7 @@
 // Runs on Node, so it fetches sites DIRECTLY (no CORS proxy) — much faster.
 // CORS proxies are kept only as a fallback when a site blocks the dyno IP.
 import { parseHTML } from "linkedom";
+import JSZip from "jszip";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { aiContentSelectors, aiEnabled, aiFilterChapterLinks, aiTocSelectors } from "./aiParser.js";
@@ -871,6 +872,57 @@ function extractWithSelector(doc, selectors) {
     }
   }
   return "";
+}
+
+/** Boilerplate strip (built 29 Nov 2026, shipped 22 Dec at his word):
+ *  wide containers drag in nav/comments/share/toolbar and duplicate
+ *  leading headings. Conservative: only known-junk selectors and
+ *  exact boilerplate lines; never touches prose paragraphs. */
+function cleanChapterContent(html) {
+  if (!html || html.length < 200) return html;
+  try {
+    const doc = parseHtml(`<div id="_cc_root">${html}</div>`);
+    const root = doc.querySelector("#_cc_root");
+    if (!root) return html;
+    stripInside(root, [
+      "nav", "header", "footer", "form", "aside",
+      "[class*='comment']", "[id*='comment']",
+      "[class*='share']", "[class*='social']",
+      "[class*='toolbar']", "[class*='breadcrumb']",
+      "[class*='chapter-nav']", "[class*='chapternav']",
+      "[class*='prev-next']", "[class*='pagination']",
+      "[class*='related']", "[class*='recommend']",
+      "[class*='advert']", "[id*='advert']",
+    ].join(", "));
+    const BOILER = /^(previous chapter|next chapter|table of contents|chapter list|home|report (this )?chapter|bookmark|add to library|read (more|online)|advertisement|ads by|please (enable|disable) (javascript|adblock).*|if you (find|see) any errors.*|tip:.*|you can use (left|right) arrow.*)$/i;
+    root.querySelectorAll("p, div, span, li").forEach((el) => {
+      if (el.children.length === 0) {
+        const t = (el.textContent || "").trim();
+        if (t && t.length < 120 && BOILER.test(t)) el.remove();
+      }
+    });
+    // Duplicate leading headings (title shown twice).
+    const heads = [...root.querySelectorAll("h1, h2, h3")];
+    const seen = new Set();
+    for (const h of heads) {
+      const t = (h.textContent || "").trim().toLowerCase();
+      if (t && seen.has(t)) h.remove();
+      else if (t) seen.add(t);
+    }
+    // Unwrap leftover links (keep text).
+    root.querySelectorAll("a").forEach((a) => {
+      const parent = a.parentNode;
+      if (!parent) return;
+      while (a.firstChild) parent.insertBefore(a.firstChild, a);
+      a.remove();
+    });
+    const out = root.innerHTML.replace(/<!--[\s\S]*?-->/g, "");
+    // Safety: never lose a big chunk of prose to cleaning.
+    const strip = (x) => x.replace(/<[^>]+>/g, "").trim().length;
+    return strip(out) >= strip(html) * 0.7 ? out : html;
+  } catch {
+    return html;
+  }
 }
 
 // ---------------- TOC parsers ----------------
@@ -3982,6 +4034,33 @@ function wattpadStoryId(url) {
   return url.match(/(?:\/story\/|story\/)([0-9]+)/)?.[1] || url.match(/wattpad\.com\/([0-9]+)/)?.[1] || null;
 }
 
+// Whole-book ZIP shortcut (verified live 2026-12-06, re-verified
+// 2026-12-22): one request returns every part's HTML keyed by part id.
+// Primed at TOC time, consumed by bodyWattpad; any failure falls back
+// to per-part API fetches.
+const wattpadZipCache = new Map(); // partId -> { html, at }
+async function primeWattpadZip(storyId) {
+  try {
+    const r = await fetch(
+      `https://www.wattpad.com/apiv2/?m=storytext&group_id=${storyId}&output=zip`,
+      { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) }
+    );
+    if (!r.ok) return;
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 4 || buf[0] !== 0x50 || buf[1] !== 0x4b) return;
+    const zip = await JSZip.loadAsync(buf);
+    const now = Date.now();
+    for (const [name, file] of Object.entries(zip.files)) {
+      if (file.dir) continue;
+      const html = await file.async("string");
+      if (html.trim().length > 20) wattpadZipCache.set(name, { html, at: now });
+    }
+    if (wattpadZipCache.size > 20000) {
+      for (const [k, v] of wattpadZipCache) if (now - v.at > 3600_000) wattpadZipCache.delete(k);
+    }
+  } catch { /* fallback: per-part fetches */ }
+}
+
 async function tocWattpad(url) {
   const storyId = wattpadStoryId(url);
   if (!storyId) throw new Error("Wattpad: could not extract story ID");
@@ -3990,6 +4069,7 @@ async function tocWattpad(url) {
   );
   const parts = json?.parts || [];
   if (!parts.length) throw new Error("Wattpad: no chapters found");
+  await primeWattpadZip(storyId);
   return parts.map((p, i) => ({
     url: p.url?.startsWith("http") ? p.url : `https://www.wattpad.com/${p.id}`,
     title: p.title || `Chapter ${i + 1}`,
@@ -4117,8 +4197,8 @@ async function bodyNovelArrow(url) {
 }
 async function bodyWattpad(url) {
   const partId = url.match(/wattpad\.com\/(\d+)/)?.[1];
-  let html = "";
-  if (partId) {
+  let html = partId ? (wattpadZipCache.get(partId)?.html || "") : "";
+  if (!html && partId) {
     try {
       const json = await getJson(
         `https://www.wattpad.com/api/v3/story_parts/${partId}?fields=id,title,text`
@@ -10200,7 +10280,7 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
   for (let i = 0; i < maxAttempts; i++) {
     try {
       const html = await attempt();
-      if (enough(html)) return html;
+      if (enough(html)) return cleanChapterContent(html);
       if (textLen(html) > 0) {
         // The parser DID return content — the chapter is genuinely short (an
         // author's note, a prologue card). Re-downloading cannot change that:
@@ -10230,7 +10310,7 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
   if (!last && key !== "generic") {
     try {
       const html = await bodyGeneric(chapterUrl, contentSelector);
-      if (enough(html)) return html;
+      if (enough(html)) return cleanChapterContent(html);
       last = last || html;
     } catch {
       /* ignore */
@@ -10244,7 +10324,7 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
       if (textLen(fc) > textLen(last)) return fc;
     } catch { /* fall through to whatever we have */ }
   }
-  if (last) return last;
+  if (last) return cleanChapterContent(last);
   // Nothing readable through the normal routes: for Firecrawl hosts the
   // empty page is usually the wall itself, so try the session route once.
   if (firecrawlHost(hostname)) return firecrawlChapter(chapterUrl, key, contentSelector);
