@@ -244,6 +244,13 @@ export async function peerFetchHtmlLocal(url) {
 export async function httpPostText(url, body, contentType = "application/x-www-form-urlencoded") {
   const parsed = new URL(url);
   const host = parsed.hostname;
+  // Honour cooldown: POSTing into a wall re-notes it and starves the
+  // half-open probe recovery. Caller falls back to peer/proxy routes.
+  if (blockedHosts.has(host) && !directProbeAllowed(host)) {
+    const e = new Error("Cloudflare challenge (host in cooldown)");
+    e.blocked = true;
+    throw e;
+  }
   const lease = blockedHosts.has(host) ? { done() {} } : await throttle(host);
   try {
     const ctrl = new AbortController();
@@ -297,6 +304,7 @@ export async function httpPostText(url, body, contentType = "application/x-www-f
 export async function warmJar(url) {
   try {
     const host = new URL(url).hostname;
+    if (blockedHosts.has(host)) return;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 10000);
     try {
@@ -868,7 +876,7 @@ async function tocFreeWebNovel(url) {
   const totalPage = options.length || 1;
 
   const pages = [];
-  for (let p = 2; p <= totalPage; p++) {
+  for (let p = 2; p <= Math.min(totalPage, 400); p++) {
     pages.push(`${base}?page=${p}`);
   }
 
@@ -1280,7 +1288,7 @@ async function tocNovelFire(url) {
 
   const results = [...firstBatch];
   if (maxPage > 1) {
-    const pageNums = Array.from({ length: maxPage - 1 }, (_, i) => i + 2);
+    const pageNums = Array.from({ length: Math.min(maxPage, 400) - 1 }, (_, i) => i + 2);
     const htmls = await mapPool(pageNums, 8, async (p) => {
       try { return await getText(`${chaptersUrl}?page=${p}`); }
       catch { return ""; }
@@ -1882,7 +1890,7 @@ async function tocReadNovelEu(tocUrl) {
   collect(firstProps);
   if (maxPage > 1) {
     const pageUrls = [];
-    for (let p = 2; p <= maxPage; p++) pageUrls.push(`${base}?page=${p}`);
+    for (let p = 2; p <= Math.min(maxPage, 400); p++) pageUrls.push(`${base}?page=${p}`);
     const htmls = await mapPool(pageUrls, 4, async (u) => {
       try {
         return await smartGetText(u, 15000, 45000);
@@ -2085,7 +2093,7 @@ async function tocWuxiadreams(tocUrl) {
   }
   if (maxPage > 1) {
     const pageUrls = [];
-    for (let p = 2; p <= maxPage; p++) pageUrls.push(`${base}?page=${p}`);
+    for (let p = 2; p <= Math.min(maxPage, 400); p++) pageUrls.push(`${base}?page=${p}`);
     const htmls = await mapPool(pageUrls, 4, async (u) => {
       try {
         return await smartGetText(u, 15000, 45000);
@@ -2939,7 +2947,7 @@ async function tocNovelRoll(url) {
   }
   if (maxPage > 1) {
     const pageUrls = [];
-    for (let p = 2; p <= maxPage; p++)
+    for (let p = 2; p <= Math.min(maxPage, 400); p++)
       pageUrls.push(`${NOVELROLL_ORIGIN}/book/${slug}?toc&page=${p}`);
     const htmls = await mapPool(pageUrls, 4, async (u) => {
       try {
@@ -5079,7 +5087,7 @@ async function tocLightNovelWorld(url) {
     .reduce((a, b) => Math.max(a, b), 1);
   if (maxPage > 1) {
     const urls = [];
-    for (let p = 2; p <= maxPage; p++) urls.push(`${firstUrl}?page=${p}`);
+    for (let p = 2; p <= Math.min(maxPage, 400); p++) urls.push(`${firstUrl}?page=${p}`);
     const htmls = await mapPool(urls, 4, tryText);
     htmls.forEach((h) => h && items.push(...pick(h)));
   }
@@ -5114,7 +5122,7 @@ async function tocRanobes(url) {
       .reduce((a, b) => Math.max(a, b), 1);
   const pick = (h) => linksFrom(h, tocUrl, "div#dle-content a[title], .cat_line a, ul.chapters-scroll-list a");
   let items = pick(tocHtml);
-  for (let p = 2; p <= Math.max(pagesCount, 1); p++) {
+  for (let p = 2; p <= Math.min(Math.max(pagesCount, 1), 400); p++) {
     const h = await tryText(`${tocUrl}page/${p}/`);
     const more = pick(h);
     if (!more.length) break;
@@ -5127,7 +5135,10 @@ async function tocRanobes(url) {
 async function tocMadara(url) {
   const base = url.split("?")[0].replace(/\/$/, "") + "/";
   const origin = new URL(url).origin;
-  const pick = (h) => linksFrom(h, base, "li.wp-manga-chapter a:not([title]), li.wp-manga-chapter a");
+  const pick = (h) => {
+    const free = linksFrom(h, base, "li.wp-manga-chapter a:not([title])");
+    return free.length ? free : linksFrom(h, base, "li.wp-manga-chapter a");
+  };
   // 1. Modern theme: AJAX endpoint on the series URL. Some themes serve the
   // chapter list only to POST — a GET returns the book page itself (which
   // has no chapter list), so fall back to POST when GET yields nothing.
@@ -5621,7 +5632,7 @@ async function tocWuxiaWorldEu(startUrl) {
   addItems(pp?.toc?.items);
   if (buildId && pages > 1) {
     const rest = [];
-    for (let p = 2; p <= pages; p++) rest.push(p);
+    for (let p = 2; p <= Math.min(pages, 400); p++) rest.push(p);
     for (let i = 0; i < rest.length; i += 6) {
       await Promise.all(rest.slice(i, i + 6).map(async (p) => {
         try {
@@ -6222,7 +6233,7 @@ async function tocLiterotica(url) {
     const title = textOf(doc.querySelector('h1')) || 'Chapter 1';
     if (maxPage <= 1) return [{ url: base, title }];
     const pages = [{ url: base, title }];
-    for (let p = 2; p <= maxPage; p++) pages.push({ url: `${base}?page=${p}`, title: `Page ${p}` });
+    for (let p = 2; p <= Math.min(maxPage, 400); p++) pages.push({ url: `${base}?page=${p}`, title: `Page ${p}` });
     return pages;
   }
 
@@ -6858,8 +6869,8 @@ async function tocWeTriedTls(startUrl) {
   const first = await get(`/chapters/${seriesId}?page=1&perPage=100&query=&order=asc`);
   addRows(first?.data);
   const lastPage = first?.meta?.last_page || 1;
-  for (let p = 2; p <= lastPage; p++) addRows((await get(`/chapters/${seriesId}?page=${p}&perPage=100&query=&order=asc`))?.data);
-  addRows((await get(`/chapters/${seriesId}/paid?query=&order=asc`))?.data);
+  for (let p = 2; p <= Math.min(lastPage, 400); p++) addRows((await get(`/chapters/${seriesId}?page=${p}&perPage=100&query=&order=asc`))?.data);
+  // Paid chapters are paywalled — free sites only, do not merge /paid.
   return [...byIndex.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 }
 

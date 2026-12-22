@@ -131,6 +131,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
   const analysedUrlRef = useRef<string>('');
   // Prevents auto-start if we just successfully analysed this exact URL.
   const autoStartedUrlRef = useRef<string>('');
+  const searchRunRef = useRef(0);
 
   const isUrlLike = (s: string) => /^https?:\/\//i.test(s.trim());
 
@@ -346,14 +347,14 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
 
     if (r.snippet) score += 2;
     // Penalise if nothing matched at all
-    if (matchedInTitle.length === 0 && !snippet.includes(q)) score -= 50;
+    if (matchedInTitle.length === 0 && !snippet.includes(q)) score -= 25;
     return score;
   };
 
   const rankResults = (list: EngineSearchResult[], query: string) =>
     list
       .map(r => ({ r, s: scoreResult(r, query) }))
-      .filter(({ s }) => s > -10)
+      .filter(({ s }) => s > -40)
       .sort((a, b) => b.s - a.s)
       .map(({ r }) => r);
 
@@ -364,6 +365,8 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
   };
 
   const runSearch = async (query: string) => {
+    const runId = ++searchRunRef.current;
+    const isCurrent = () => searchRunRef.current === runId;
     setIsSearching(true);
     setSearchResults([]);
     setSourceFilter('all');
@@ -393,6 +396,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
             .join(' · '),
         }));
         setSearchResults(prev => {
+          if (!isCurrent()) return prev;
           const merged = [...prev];
           for (const r of mapped) {
             if (!seen.has(r.url)) {
@@ -424,6 +428,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
             .join(' · '),
         }));
         setSearchResults(prev => {
+          if (!isCurrent()) return prev;
           const merged = [...prev];
           for (const r of mapped) {
             if (!seen.has(r.url)) {
@@ -454,6 +459,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
             .join(' · '),
         }));
         setSearchResults(prev => {
+          if (!isCurrent()) return prev;
           const merged = [...prev];
           for (const r of mapped) {
             if (!seen.has(r.url)) {
@@ -571,6 +577,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
           query,
           (partial) => {
             setSearchResults(prev => {
+          if (!isCurrent()) return prev;
               const merged = [...prev];
               for (const r of partial) {
                 if (!seen.has(r.url)) {
@@ -582,6 +589,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
             });
           },
           (site, status, progress) => {
+            if (!isCurrent()) return;
             if (progress) setSearchProgress({ done: progress.done, total: progress.total });
             setSearchStatus(`${site}: ${status}`);
           }
@@ -622,7 +630,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
         adultfanfictionPromise,
         masseffect2Promise,
       ]);
-      setSearchStatus('');
+      if (isCurrent()) setSearchStatus('');
     } catch (err) {
       if (err instanceof Error && err.message === '__cancelled__') {
         // silent — user picked a result or cleared
@@ -634,18 +642,20 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
         });
       }
     } finally {
-      setIsSearching(false);
+      if (isCurrent()) setIsSearching(false);
     }
   };
 
   /** Stop searching but keep whatever results we already collected. */
   const stopSearch = () => {
+    searchRunRef.current++;
     cancelSearch();
     setIsSearching(false);
     setSearchStatus('');
   };
 
   const clearSearch = () => {
+    searchRunRef.current++;
     cancelSearch();
     setIsSearching(false);
     setSearchResults([]);
@@ -677,9 +687,16 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
     if (domain) {
       const saved = localStorage.getItem(`epub-converter-${domain}`);
       if (saved) {
-        const config = JSON.parse(saved);
-        setTocSelector(config.tocSelector || '');
-        setContentSelector(config.contentSelector || '');
+        try {
+          const config = JSON.parse(saved);
+          setTocSelector(config.tocSelector || '');
+          setContentSelector(config.contentSelector || '');
+        } catch { /* corrupt saved config — ignore */ }
+      } else if (!getSiteConfig(tocUrl)) {
+        // No saved config and no site config: clear selectors from the
+        // previous site so they don't leak into this conversion.
+        setTocSelector('');
+        setContentSelector('');
       }
     }
   }, [tocUrl]);
@@ -845,8 +862,9 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                         type="button"
                         onClick={() => {
                           setTocUrl(r.url);
-                          if (r.title && !metadata.title) {
-                            setMetadata(prev => ({ ...prev, title: r.title }));
+                          if (r.title) {
+                            autoFilledRef.current = {};
+                            setMetadata(prev => ({ ...prev, title: r.title, author: 'Unknown Author', description: '' }));
                           }
                           clearSearch();
                         }}
@@ -882,10 +900,10 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                           onClick={(e) => {
                             e.stopPropagation();
                             setTocUrl(r.url);
-                            const newMeta = r.title && !metadata.title
-                              ? { ...metadata, title: r.title }
+                            const newMeta = r.title
+                              ? { ...metadata, title: r.title, author: 'Unknown Author', description: '' }
                               : metadata;
-                            if (r.title && !metadata.title) setMetadata(newMeta);
+                            if (r.title) { autoFilledRef.current = {}; setMetadata(newMeta); }
                             clearSearch();
                             const domain = extractDomain(r.url);
                             if (domain) {

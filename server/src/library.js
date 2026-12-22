@@ -312,8 +312,9 @@ export async function flushDeleteQueue() {
   try {
     await hfCommit(lines, `Remove ${paths.length} job-state file(s)`, { retry: false });
   } catch {
-    // Keep them queued for the next flush.
+    // Keep them queued and reschedule, or they sit until the next delete.
     for (const p of paths) deleteQueue.add(p);
+    scheduleDeleteFlush();
     throw new Error("HF delete batch failed");
   }
 }

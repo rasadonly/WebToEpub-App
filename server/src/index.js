@@ -113,8 +113,11 @@ const lastPersist = new Map();
 function writeLocalJobState(job) {
   lastPersist.set(job.id, Date.now());
   const spec = jobSpecs.get(job.id) || null;
+  const target = path.join(STATE_DIR, `${job.id}.json`);
+  const tmp = `${target}.tmp`;
   fs.promises
-    .writeFile(path.join(STATE_DIR, `${job.id}.json`), JSON.stringify({ job, spec }))
+    .writeFile(tmp, JSON.stringify({ job, spec }))
+    .then(() => fs.promises.rename(tmp, target))
     .catch(() => {});
 }
 
@@ -134,6 +137,9 @@ function persistJob(job, force = false) {
 }
 
 function forgetJob(id) {
+  const job = jobs.get(id);
+  if (job?.file) fs.promises.unlink(job.file).catch(() => {});
+  fs.promises.unlink(path.join(OUT_DIR, `${id}.epub`)).catch(() => {});
   jobs.delete(id);
   jobSpecs.delete(id);
   lastPersist.delete(id);
@@ -152,7 +158,8 @@ function cleanup() {
   for (const [id, job] of jobs) {
     const ttl = job.kind === "raw" ? RAW_JOB_TTL_MS : JOB_TTL_MS;
     if (now - job.updatedAt > ttl) {
-      if (job.file) fs.promises.unlink(job.file).catch(() => {});
+      job.cancelled = true;
+      job.stopped = true;
       forgetJob(id);
     }
   }
@@ -164,6 +171,14 @@ app.get("/health", (_req, res) => res.json({ ok: true, jobs: jobs.size, uptime: 
 // ---- Live stats (active jobs + active users) -------------------------------
 const visitors = new Map(); // visitorId -> lastSeen ms
 const VISITOR_TTL_MS = 90 * 1000;
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, seen] of visitors) if (now - seen > VISITOR_TTL_MS) visitors.delete(id);
+  for (const [ip, hits] of shareAttempts) {
+    const fresh = hits.filter((t) => now - t < 3600_000);
+    if (fresh.length) shareAttempts.set(ip, fresh); else shareAttempts.delete(ip);
+  }
+}, 5 * 60 * 1000).unref();
 
 app.get("/api/library", async (req, res) => {
   try {
@@ -1373,6 +1388,7 @@ const PEER_BACKENDS = (process.env.PEER_BACKEND_URLS || "")
 const jobQueue = [];
 function pumpJobs() {
   while (activeJobs < MAX_ACTIVE_JOBS && jobQueue.length) {
+    if (!jobs.has(jobQueue[0].job.id)) { jobQueue.shift(); continue; }
     const { job, spec } = jobQueue.shift();
     if (job.status === "cancelled") continue;
     activeJobs++;
@@ -1383,7 +1399,8 @@ function pumpJobs() {
       released = true;
       clearInterval(watchdog);
       activeJobs--;
-      jobSpecs.delete(job.id);
+      // Spec deleted in runJob finally path below, not here: watchdog
+      // release while convertJob still runs must not lose the spec.
       if (global.gc) try { global.gc(); } catch { /* ignore */ }
       pumpJobs();
     };
@@ -1394,7 +1411,7 @@ function pumpJobs() {
     // chapters get twice the default limit.
     const jobMaxMs = (job.total || 0) > 1000 ? 2 * JOB_MAX_MS : JOB_MAX_MS;
     const watchdog = setInterval(() => {
-      const idle = Date.now() - (job.updatedAt || startedAt);
+      const idle = Date.now() - (job.lastProgressAt || job.updatedAt || startedAt);
       const total = Date.now() - startedAt;
       if (job.status === "cancelled" || idle > JOB_IDLE_MS || total > jobMaxMs) {
         job.stopped = true;
@@ -1409,13 +1426,16 @@ function pumpJobs() {
     }, 15000);
     runJob(job, spec)
       .catch((e) => {
-        if (released) return;
+        if (job.status === "done" || job.status === "cancelled") return;
         job.status = "error";
         job.error = e.message;
         job.updatedAt = Date.now();
         persistJob(job, true);
       })
-      .finally(release);
+      .finally(() => {
+        jobSpecs.delete(job.id);
+        release();
+      });
   }
 }
 function startJob(job, spec) {
@@ -1454,6 +1474,10 @@ async function runJob(job, spec) {
   // not only when one completes — a single slow chapter (multi-route fetches,
   // long timeouts) could otherwise exceed the idle limit and get the whole
   // job marked "stalled" while it is actively downloading.
+  // Progress = a chapter completed/failed or a phase change (touch()).
+  // The heartbeat only keeps updatedAt fresh for the UI; it must NOT
+  // feed the idle watchdog or a wedged job looks alive forever.
+  job.lastProgressAt = Date.now();
   const heartbeat = setInterval(() => {
     job.updatedAt = Date.now();
   }, 30_000);
@@ -1469,6 +1493,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   const stopped = () => job.cancelled || job.stopped;
   const touch = () => {
     job.updatedAt = Date.now();
+    job.lastProgressAt = Date.now();
     persistJob(job);
   };
 
@@ -1647,34 +1672,27 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   const WALL_PAUSE_LIMIT = 3;
   const WALL_PAUSE_MS = 60000;
   const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
-  const fetchWithWallPause = async (c) => {
-    for (;;) {
-      try {
-        const content = isMainUrl(c.url)
-          ? await fetchWholePage(c.url)
-          : await fetchChapterContent(c.url, selector || detectedSelector);
-        if (wallPauses > 0) {
-          job.phase = `Downloading ${list.length} chapters`;
-          touch();
-        }
-        return content;
-      } catch (e) {
-        if (e?.blocked && wallPauses < WALL_PAUSE_LIMIT && !stopped()) {
-          wallPauses++;
-          job.phase = "Waiting out a bot check — retrying shortly";
-          touch();
-          await sleepMs(WALL_PAUSE_MS);
-          if (stopped()) return null;
-          touch();
-          continue;
-        }
-        // Pause budget spent (or not a wall): do not leave the job
-        // showing "Waiting out a bot check" after the wait is over.
-        if (wallPauses > 0) job.phase = `Downloading ${list.length} chapters`;
-        throw e;
-      }
-    }
+  // One shared pause gate per job: concurrent walled chapters wait on
+  // the same sleep instead of each burning budget, and the sleep
+  // happens OUTSIDE chapterPool so global fetch slots stay free.
+  let wallGate = null;
+  const waitOutWall = async () => {
+    if (wallGate) return wallGate;
+    if (wallPauses >= WALL_PAUSE_LIMIT) return false;
+    wallPauses++;
+    job.phase = "Waiting out a bot check — retrying shortly";
+    touch();
+    wallGate = sleepMs(WALL_PAUSE_MS).then(() => {
+      wallGate = null;
+      job.phase = `Downloading ${list.length} chapters`;
+      touch();
+      return true;
+    });
+    return wallGate;
   };
+  const fetchOnce = (c) => isMainUrl(c.url)
+    ? fetchWholePage(c.url)
+    : fetchChapterContent(c.url, selector || detectedSelector);
 
   const results = await mapPool(list, poolSize, async (c, i) => {
 
@@ -1691,19 +1709,29 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
         checkFailureRate();
         return { title: c.title || `Chapter ${i + 1}`, file };
       }
-      const saved = await chapterPool.run(async () => {
-        if (stopped() || antiBotBlocked || tooManyFailures || bookGone) return false;
-        const content = await fetchWithWallPause(c);
-        if (stopped() || antiBotBlocked || tooManyFailures || bookGone) return false;
+      let content = null;
+      for (;;) {
+        try {
+          content = await chapterPool.run(async () => {
+            if (stopped() || antiBotBlocked || tooManyFailures || bookGone) return null;
+            return fetchOnce(c);
+          });
+          break;
+        } catch (e) {
+          if (e?.blocked && !stopped() && await waitOutWall()) continue;
+          throw e;
+        }
+      }
+      const saved = await (async () => {
+        if (content == null || stopped() || antiBotBlocked || tooManyFailures || bookGone) return false;
         if (!textOf(content)) {
-          // No readable text — the site returned an empty/blocked page.
           noteEmpty();
           return false;
         }
         noteContent();
         await writeChapterFile(file, { title: c.title || `Chapter ${i + 1}`, content });
         return true;
-      });
+      })();
       if (!saved || stopped() || antiBotBlocked || tooManyFailures || bookGone) {
         // An empty chapter produced no text — count it as failed. (A
         // stop/cancel is not a failure, so it is not counted.)
@@ -1722,7 +1750,8 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
     } catch (e) {
       if (stopped()) return null;
       if (e?.status === 404) noteNotFound();
-      else noteEmpty();
+      else if (e?.blocked || e?.premiumSite) noteEmpty();
+      // transient network errors do not feed the anti-bot streak
       job.failed++;
       job.completed++;
       touch();
@@ -1814,11 +1843,16 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   touch();
 
   const file = path.join(OUT_DIR, `${job.id}.epub`);
-  await packingPool.run(async () => {
-    if (stopped()) return;
-    touch();
-    await buildEpub(chapters, metadata, options, file);
-  });
+  try {
+    await packingPool.run(async () => {
+      if (stopped()) return;
+      touch();
+      await buildEpub(chapters, metadata, options, file);
+    });
+  } catch (e) {
+    await fs.promises.unlink(file).catch(() => {});
+    throw e;
+  }
   if (stopped()) {
     await fs.promises.unlink(file).catch(() => {});
     return job.cancelled ? finishCancelled(job) : undefined;
@@ -1852,8 +1886,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   // the (already done) job a few seconds after done in the common case.
   if (libraryEnabled()) {
     job.libraryStatus = "uploading";
-    fs.promises
-      .readFile(file)
+    uploadPool.run(() => fs.promises.readFile(file))
       .then((buffer) => {
         const spec = jobSpecs.get(job.id) || null;
         return uploadToLibraryWithJobState(
@@ -1922,8 +1955,18 @@ async function peerOwnsJob(jobId) {
   return results.some(Boolean);
 }
 
+const restoringJobs = new Set();
 async function restoreOneJob(job, spec) {
   if (!job?.id) return;
+  if (jobs.has(job.id) || restoringJobs.has(job.id)) return;
+  restoringJobs.add(job.id);
+  try {
+    return await restoreOneJobInner(job, spec);
+  } finally {
+    restoringJobs.delete(job.id);
+  }
+}
+async function restoreOneJobInner(job, spec) {
   const ttl = job.kind === "raw" ? RAW_JOB_TTL_MS : JOB_TTL_MS;
   if (Date.now() - (job.updatedAt || 0) > ttl) {
     forgetJob(job.id);
