@@ -229,6 +229,9 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
       });
       if (!error && data?.ok) {
         setIsAuthenticated(true);
+        // One credential: the same password unlocks backend admin
+        // endpoints (server verifies it via admin-login).
+        setAdminSecret(password);
         setPassword('');
         toast({ title: 'Admin access granted' });
       } else {
@@ -297,7 +300,7 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
             <Input
               id="adminSecret"
               type="password"
-              placeholder="Required for jobs list, delete and restart"
+              placeholder="Same as your admin password (auto-filled on login)"
               defaultValue={getAdminSecret()}
               onChange={(e) => {
                 setAdminSecret(e.target.value.trim());

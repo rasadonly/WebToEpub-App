@@ -206,9 +206,37 @@ function isAdmin(req) {
   for (let i = 0; i < given.length; i++) diff |= given.charCodeAt(i) ^ ADMIN_SECRET.charCodeAt(i);
   return diff === 0;
 }
-function requireAdmin(req, res) {
+// One credential for the owner (22 Dec): the Admin Panel password
+// (verified by the Supabase admin-login function) also unlocks the
+// backend admin endpoints, so there is no second secret to paste.
+// Verified passwords are cached by hash for 10 minutes.
+const adminPwCache = new Map();
+async function isAdminAsync(req) {
   if (isAdmin(req)) return true;
-  res.status(ADMIN_SECRET ? 401 : 404).json({ error: ADMIN_SECRET ? "admin secret required" : "not found" });
+  const given = String(req.headers["x-admin-secret"] || "");
+  if (!given || given.length > 200) return false;
+  const hash = crypto.createHash("sha256").update(given).digest("hex");
+  const hit = adminPwCache.get(hash);
+  if (hit && Date.now() - hit < 10 * 60 * 1000) return true;
+  try {
+    const r = await fetch("https://iwttxylxladzdfceswim.supabase.co/functions/v1/admin-login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: "sb_publishable_-nC5Mu1rXo4SNHGoMu-NAw_-AokAtgW" },
+      body: JSON.stringify({ password: given }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const j = await r.json().catch(() => null);
+    if (r.ok && j?.ok) {
+      if (adminPwCache.size > 100) adminPwCache.clear();
+      adminPwCache.set(hash, Date.now());
+      return true;
+    }
+  } catch { /* fall through */ }
+  return false;
+}
+async function requireAdmin(req, res) {
+  if (await isAdminAsync(req)) return true;
+  res.status(401).json({ error: "admin secret required" });
   return false;
 }
 
@@ -268,7 +296,7 @@ async function publicUrlErrorAsync(url) {
 // Admin Panel: delete one EPUB from the shared library. The path must be a
 // books/ EPUB so this endpoint cannot remove anything else from the dataset.
 app.post("/api/library/delete", express.json(), async (req, res) => {
-  if (!requireAdmin(req, res)) return;
+  if (!(await requireAdmin(req, res))) return;
   const path = String(req.body?.path || "");
   if (!/^books\/[^/]+\/[^/]+\.epub$/i.test(path)) {
     return res.status(400).json({ error: "path must be a books/<date>/<name>.epub file" });
@@ -507,8 +535,8 @@ app.get("/api/sites/health", async (_req, res) => {
 // Admin Panel: restart this backend. The platform (Heroku / Northflank /
 // Render) restarts a process that exits, so the service comes back on its
 // own. The response is flushed first, then the process exits.
-app.post("/api/admin/restart", (req, res) => {
-  if (!requireAdmin(req, res)) return;
+app.post("/api/admin/restart", async (req, res) => {
+  if (!(await requireAdmin(req, res))) return;
   res.json({ ok: true, restarting: true });
   setTimeout(() => process.exit(1), 500);
 });
@@ -2143,8 +2171,8 @@ async function restoreRemoteJobs() {
 // first, capped at 200. Each entry carries the source link (tocUrl) and
 // the submitter's visitor id (uid) so the panel can show who submitted
 // it, where it came from and how it ended.
-app.get("/api/jobs", (req, res) => {
-  if (!requireAdmin(req, res)) return;
+app.get("/api/jobs", async (req, res) => {
+  if (!(await requireAdmin(req, res))) return;
   const all = [...jobs.values()]
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
     .slice(0, 200);
@@ -2157,11 +2185,11 @@ app.get("/api/jobs/:id", (req, res) => {
   res.json(publicJob(job));
 });
 
-app.post("/api/jobs/:id/cancel", express.json(), (req, res) => {
+app.post("/api/jobs/:id/cancel", express.json(), async (req, res) => {
   const job = jobs.get(req.params.id);
   if (!job) return res.status(404).json({ error: "job not found" });
   const uid = String(req.body?.uid || req.query.uid || "");
-  if (!isAdmin(req) && job.uid && uid !== job.uid) {
+  if (!(await isAdminAsync(req)) && job.uid && uid !== job.uid) {
     return res.status(403).json({ error: "not your job" });
   }
   if (job.status === "done" || job.status === "error" || job.status === "cancelled") {
