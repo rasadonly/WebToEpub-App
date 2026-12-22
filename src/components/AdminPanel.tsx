@@ -299,7 +299,13 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
               type="password"
               placeholder="Required for jobs list, delete and restart"
               defaultValue={getAdminSecret()}
-              onChange={(e) => setAdminSecret(e.target.value.trim())}
+              onChange={(e) => {
+                setAdminSecret(e.target.value.trim());
+                // Re-list jobs as soon as the secret changes; without
+                // this the panel stayed blank after pasting it (22 Dec).
+                window.clearTimeout((window as any).__adminSecretTimer);
+                (window as any).__adminSecretTimer = window.setTimeout(() => { refreshJobs(); }, 600);
+              }}
             />
           </div>
           <Card>
