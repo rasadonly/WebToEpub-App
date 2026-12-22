@@ -1524,11 +1524,22 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   job.phase = "Fetching chapter list";
   touch();
 
-  let list = Array.isArray(providedChapters) && providedChapters.length
-    ? providedChapters.map((c, i) =>
-        typeof c === "string" ? { url: c, title: `Chapter ${i + 1}` } : c
-      )
-    : await fetchChapterLinks(tocUrl, selector);
+  // A big TOC walk legitimately takes minutes with no chapter
+  // completions; keep progress fresh during this phase only (the
+  // chapter phase reports per chapter, so a wedge there still trips
+  // the idle watchdog).
+  const tocHeartbeat = setInterval(() => { job.lastProgressAt = Date.now(); }, 60_000);
+  let list;
+  try {
+    list = Array.isArray(providedChapters) && providedChapters.length
+      ? providedChapters.map((c, i) =>
+          typeof c === "string" ? { url: c, title: `Chapter ${i + 1}` } : c
+        )
+      : await fetchChapterLinks(tocUrl, selector);
+  } finally {
+    clearInterval(tocHeartbeat);
+    touch();
+  }
 
   if (stopped()) return job.cancelled ? finishCancelled(job) : undefined;
 
@@ -1866,6 +1877,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   touch();
 
   const file = path.join(OUT_DIR, `${job.id}.epub`);
+  const packHeartbeat = setInterval(() => { job.lastProgressAt = Date.now(); }, 60_000);
   try {
     await packingPool.run(async () => {
       if (stopped()) return;
@@ -1875,6 +1887,8 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   } catch (e) {
     await fs.promises.unlink(file).catch(() => {});
     throw e;
+  } finally {
+    clearInterval(packHeartbeat);
   }
   if (stopped()) {
     await fs.promises.unlink(file).catch(() => {});
