@@ -252,6 +252,22 @@ async function flush(sess) {
  * Fetch one URL's HTML through the host's Firecrawl session.
  * Throws a `blocked` error when the wall holds or the cap is spent.
  */
+// Plain scrape (enhanced proxy) for pages the session unlock cannot pass
+// (webnovel catalog: body text stays under the unlock threshold while a
+// waited scrape returns the full list — verified 22 Dec 2026).
+export async function firecrawlScrapeHtml(url) {
+  const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+  if (!firecrawlHost(host)) throw blockedError(`Firecrawl route not enabled for ${host}`);
+  if (capLeft() <= 0) throw blockedError("Monthly Firecrawl credit cap reached");
+  const { status, json } = await api("POST", "/v2/scrape", {
+    url, formats: ["html"], proxy: "enhanced", waitFor: 5000,
+  });
+  charge(5);
+  const html = json?.data?.html || "";
+  if (status !== 200 || !html) throw blockedError(`Firecrawl scrape failed (${status})`);
+  return html;
+}
+
 export async function firecrawlFetchHtml(url) {
   const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
   if (!firecrawlHost(host)) throw blockedError(`Firecrawl route not enabled for ${host}`);

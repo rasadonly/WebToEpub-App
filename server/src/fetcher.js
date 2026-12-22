@@ -5,7 +5,7 @@ import { parseHTML } from "linkedom";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { aiContentSelectors, aiEnabled, aiFilterChapterLinks, aiTocSelectors } from "./aiParser.js";
-import { firecrawlEnabled, firecrawlHost, firecrawlFetchHtml } from "./firecrawlSession.js";
+import { firecrawlEnabled, firecrawlHost, firecrawlFetchHtml, firecrawlScrapeHtml } from "./firecrawlSession.js";
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36";
@@ -9529,9 +9529,25 @@ function cleanJonaxxToc(items) {
 // table of contents (fanfiction.net). Heuristic link sweep on the fetched
 // HTML, plus fanfiction.net's chapter-select dropdown.
 async function firecrawlToc(tocUrl) {
+  const host = new URL(tocUrl).hostname;
+  // Webnovel's book page lists only chapter 1; the full list lives on
+  // /catalog (verified 22 Dec 2026: 54 chapter links via session route).
+  if (/webnovel\.com$/i.test(host)) {
+    const catalog = tocUrl
+      .replace(/(\/book\/(?:.*?_)?\d+\b).*/, "$1/catalog")
+      .replace(/(\/comic\/(?:.*?_)?\d+\b).*/, "$1/catalog");
+    const html = await firecrawlScrapeHtml(catalog);
+    const doc = parseHtml(html);
+    let items = linksFrom(html, catalog, "ul.content-list a[href], div.volume-item ol a[href]");
+    if (!items.length) items = linksFrom(html, catalog, "a[href*='/book/'][href*='_']");
+    items = dedupeByUrl(items.filter((i) => /\/chapter[-_]/i.test(i.url) || /_\d{10,}$/.test(i.url)));
+    if (items.length) return items;
+    const e = new Error("Firecrawl session returned no chapter list");
+    e.blocked = true;
+    throw e;
+  }
   const html = await firecrawlFetchHtml(tocUrl);
   const doc = parseHtml(html);
-  const host = new URL(tocUrl).hostname;
   if (/fanfiction\.net$/i.test(host)) {
     const m = tocUrl.match(/fanfiction\.net\/s\/(\d+)/i);
     const opts = [...doc.querySelectorAll("select#chap_select option, select[name='chapter'] option")];
