@@ -19,8 +19,8 @@ import path from "node:path";
 
 const API = "https://api.firecrawl.dev";
 const KEY = (process.env.FIRECRAWL_API_KEY || "").trim();
-const CAP = Number(process.env.FIRECRAWL_CREDIT_CAP || 900);
-const PACING_MS = Number(process.env.FIRECRAWL_PACING_MS || 4000);
+const CAP = Number.isFinite(Number(process.env.FIRECRAWL_CREDIT_CAP)) && Number(process.env.FIRECRAWL_CREDIT_CAP) > 0 ? Number(process.env.FIRECRAWL_CREDIT_CAP) : 900;
+const PACING_MS = Number.isFinite(Number(process.env.FIRECRAWL_PACING_MS)) && Number(process.env.FIRECRAWL_PACING_MS) >= 0 ? Number(process.env.FIRECRAWL_PACING_MS) : 4000;
 const ROTATE_MS = 9 * 60 * 1000;
 const IDLE_CLOSE_MS = 10 * 60 * 1000;
 // fanmtl cluster added 2026-12-21: Cloudflare-walled on Heroku and Altare
@@ -47,7 +47,8 @@ const stateDir = process.env.JOB_STATE_DIR || "/tmp";
 const creditFile = path.join(stateDir, "firecrawl-credits.json");
 let creditState = { month: "", credits: 0 };
 try {
-  creditState = JSON.parse(fs.readFileSync(creditFile, "utf8"));
+  const parsed = JSON.parse(fs.readFileSync(creditFile, "utf8"));
+  if (parsed && typeof parsed.month === "string" && Number.isFinite(parsed.credits)) creditState = parsed;
 } catch { /* first run */ }
 
 function monthKey() {
@@ -61,7 +62,9 @@ function charge(credits) {
   creditState.credits += credits;
   try {
     fs.mkdirSync(stateDir, { recursive: true });
-    fs.writeFileSync(creditFile, JSON.stringify(creditState));
+    const tmp = creditFile + ".tmp";
+    fs.writeFileSync(tmp, JSON.stringify(creditState));
+    fs.renameSync(tmp, creditFile);
   } catch { /* accounting must never break fetching */ }
 }
 
@@ -142,6 +145,7 @@ return JSON.stringify(out);
 
 // --- per-host session manager ------------------------------------------------
 const sessions = new Map(); // host -> session
+const opening = new Map(); // host -> Promise<session> (dedupe parallel opens)
 
 function blockedError(msg) {
   const e = new Error(msg);
@@ -160,12 +164,18 @@ async function openSession(host, sampleUrl) {
   });
   const scrapeId = json?.data?.metadata?.scrapeId;
   if (!scrapeId) throw blockedError(`Firecrawl scrape failed (HTTP ${status})`);
-  charge(1);
+  charge(5); // enhanced-proxy scrape
   const sess = {
     host, scrapeId, createdAt: Date.now(), lastUsed: Date.now(),
     queue: [], flushing: false, closed: false, idleTimer: null,
   };
-  const u = await interact(scrapeId, UNLOCK_BODY(sampleUrl));
+  let u;
+  try {
+    u = await interact(scrapeId, UNLOCK_BODY(sampleUrl));
+  } catch {
+    await closeSession(sess);
+    throw blockedError("Firecrawl session could not unlock the site");
+  }
   charge(2);
   if (!u || !u.unlocked) {
     await closeSession(sess);
@@ -178,6 +188,10 @@ async function openSession(host, sampleUrl) {
 async function closeSession(sess) {
   if (!sess || sess.closed) return;
   sess.closed = true;
+  if (!sess.flushing && sess.queue.length) {
+    const pending = sess.queue.splice(0);
+    for (const b of pending) b.reject(blockedError("Firecrawl session closed"));
+  }
   if (sess.idleTimer) clearTimeout(sess.idleTimer);
   const secs = (Date.now() - sess.createdAt) / 1000;
   charge(Math.max(0, Math.round(secs / 30) - 2)); // session time beyond the unlock calls
@@ -194,35 +208,56 @@ function armIdleClose(sess) {
 async function flush(sess) {
   if (sess.flushing) return;
   sess.flushing = true;
+  if (sess.idleTimer) { clearTimeout(sess.idleTimer); sess.idleTimer = null; }
+  let inFlight = [];
   try {
     while (sess.queue.length && !sess.closed) {
       if (Date.now() - sess.createdAt > ROTATE_MS) {
         const pending = sess.queue.splice(0);
+        inFlight = [];
         await closeSession(sess);
         const fresh = await openSession(sess.host, pending[0].url);
         fresh.queue.push(...pending);
         return flush(fresh);
       }
       const batch = sess.queue.splice(0, 5);
+      inFlight = batch;
       let results = await interact(sess.scrapeId, FETCH_BODY(batch.map((b) => b.url)));
       sess.lastUsed = Date.now();
       if (!Array.isArray(results)) {
         // Session may have died (600 s cap / 502): reopen once and retry.
+        if (batch.every((b) => (b.reopens || 0) >= 1)) {
+          inFlight = [];
+          for (const b of batch) b.reject(blockedError("Firecrawl session died repeatedly"));
+          continue;
+        }
+        batch.forEach((b) => { b.reopens = (b.reopens || 0) + 1; });
         const pending = [...batch, ...sess.queue.splice(0)];
+        inFlight = [];
         await closeSession(sess);
         const fresh = await openSession(sess.host, pending[0].url);
         fresh.queue.push(...pending);
         return flush(fresh);
       }
+      inFlight = [];
       const byUrl = new Map(results.map((r) => [r.url, r]));
       let needReunlock = false;
       for (const item of batch) {
         const r = byUrl.get(item.url);
         if (r && r.status === 200 && !r.wall && r.html) {
           item.resolve(r.html);
+        } else if (r && (r.status === 404 || r.status === 410)) {
+          const e = new Error(`HTTP ${r.status}`);
+          e.status = r.status;
+          item.reject(e);
         } else if (r && r.wall) {
-          needReunlock = true;
-          item.retry = true;
+          if ((item.attempts || 0) >= 2) {
+            item.reject(blockedError("Site re-walled inside the Firecrawl session"));
+          } else {
+            needReunlock = true;
+            item.retry = true;
+            item.attempts = (item.attempts || 0) + 1;
+          }
         } else {
           item.reject(blockedError(`Firecrawl fetch failed for ${item.url} (${r?.status || r?.error || "no result"})`));
         }
@@ -232,14 +267,15 @@ async function flush(sess) {
         const u = await interact(sess.scrapeId, UNLOCK_BODY(retries[0].url));
         charge(2);
         if (u && u.unlocked) {
-          sess.queue.unshift(...retries.map((b) => ({ ...b, retry: false })));
+          sess.queue.unshift(...retries.map((b) => ({ ...b, retry: false, attempts: b.attempts })));
         } else {
           for (const b of retries) b.reject(blockedError("Site re-walled inside the Firecrawl session"));
         }
       }
     }
   } catch (e) {
-    const pending = sess.queue.splice(0);
+    const pending = [...inFlight, ...sess.queue.splice(0)];
+    inFlight = [];
     for (const b of pending) b.reject(e);
   } finally {
     sess.flushing = false;
@@ -271,7 +307,12 @@ export async function firecrawlFetchHtml(url) {
   const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
   if (!firecrawlHost(host)) throw blockedError(`Firecrawl route not enabled for ${host}`);
   let sess = sessions.get(host);
-  if (!sess || sess.closed) sess = await openSession(host, url);
+  if (!sess || sess.closed) {
+    if (!opening.has(host)) {
+      opening.set(host, openSession(host, url).finally(() => opening.delete(host)));
+    }
+    sess = await opening.get(host);
+  }
   return new Promise((resolve, reject) => {
     sess.queue.push({ url, resolve, reject, retry: false });
     // Small coalescing delay so parallel chapter fetches batch together.

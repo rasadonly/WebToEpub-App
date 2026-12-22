@@ -176,9 +176,61 @@ app.get("/api/library", async (req, res) => {
   }
 });
 
+
+// Admin endpoints (restart, library delete, job list) require the
+// ADMIN_SECRET env var via x-admin-secret header. Unset = disabled.
+// Audit 22 Dec 2026: these were open to anyone with curl.
+const ADMIN_SECRET = (process.env.ADMIN_SECRET || "").trim();
+function isAdmin(req) {
+  if (!ADMIN_SECRET) return false;
+  const given = String(req.headers["x-admin-secret"] || "");
+  if (given.length !== ADMIN_SECRET.length) return false;
+  let diff = 0;
+  for (let i = 0; i < given.length; i++) diff |= given.charCodeAt(i) ^ ADMIN_SECRET.charCodeAt(i);
+  return diff === 0;
+}
+function requireAdmin(req, res) {
+  if (isAdmin(req)) return true;
+  res.status(ADMIN_SECRET ? 401 : 404).json({ error: ADMIN_SECRET ? "admin secret required" : "not found" });
+  return false;
+}
+
+// SSRF guard: user-supplied URLs must be http(s) to public hosts.
+// Blocks loopback/private/link-local IP literals and localhost names
+// (cloud metadata 169.254.169.254, our own admin endpoints, peers'
+// internal networks). DNS-rebinding via public names resolving private
+// is not covered — literal/name checks close the direct vectors.
+function isPrivateHost(hostname) {
+  const h = String(hostname || "").toLowerCase().replace(/\.$/, "");
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    return false;
+  }
+  if (h.includes(":")) { // IPv6 literal
+    const x = h.replace(/^\[|\]$/g, "");
+    return x === "::1" || x.startsWith("fe80") || x.startsWith("fc") || x.startsWith("fd") || x.startsWith("::ffff:127.") || x.startsWith("::ffff:10.") || x.startsWith("::ffff:192.168.");
+  }
+  return false;
+}
+function publicUrlError(url) {
+  let u;
+  try { u = new URL(String(url || "")); } catch { return "invalid URL"; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return "only http(s) URLs are supported";
+  if (isPrivateHost(u.hostname)) return "that address is not allowed";
+  return null;
+}
+
 // Admin Panel: delete one EPUB from the shared library. The path must be a
 // books/ EPUB so this endpoint cannot remove anything else from the dataset.
 app.post("/api/library/delete", express.json(), async (req, res) => {
+  if (!requireAdmin(req, res)) return;
   const path = String(req.body?.path || "");
   if (!/^books\/[^/]+\/[^/]+\.epub$/i.test(path)) {
     return res.status(400).json({ error: "path must be a books/<date>/<name>.epub file" });
@@ -417,7 +469,8 @@ app.get("/api/sites/health", async (_req, res) => {
 // Admin Panel: restart this backend. The platform (Heroku / Northflank /
 // Render) restarts a process that exits, so the service comes back on its
 // own. The response is flushed first, then the process exits.
-app.post("/api/admin/restart", (_req, res) => {
+app.post("/api/admin/restart", (req, res) => {
+  if (!requireAdmin(req, res)) return;
   res.json({ ok: true, restarting: true });
   setTimeout(() => process.exit(1), 500);
 });
@@ -852,14 +905,8 @@ app.post("/api/peer/fetch", async (req, res) => {
 app.get("/api/proxy", async (req, res) => {
   const target = String(req.query.url || "");
   if (!target) return res.status(400).json({ error: "url required" });
-  try {
-    const url = new URL(target); // validate
-    if (!["http:", "https:"].includes(url.protocol)) {
-      return res.status(400).json({ error: "only http/https allowed" });
-    }
-  } catch {
-    return res.status(400).json({ error: "invalid url" });
-  }
+  const badTarget = publicUrlError(target);
+  if (badTarget) return res.status(400).json({ error: badTarget });
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
@@ -986,6 +1033,11 @@ app.get("/api/stealth", async (req, res) => {
 app.post("/api/proxy", express.raw({ type: "*/*", limit: "2mb" }), async (req, res) => {
   const target = String(req.query.url || "");
   if (!target) return res.status(400).json({ error: "url required" });
+  const badTarget = publicUrlError(target);
+  if (badTarget) return res.status(400).json({ error: badTarget });
+  if (req.headers["x-proxy-warmup"] && publicUrlError(String(req.headers["x-proxy-warmup"]))) {
+    return res.status(400).json({ error: "warmup address not allowed" });
+  }
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 25000);
   try {
@@ -1150,16 +1202,23 @@ app.get("/api/toc/stream", async (req, res) => {
     res.status(400).json({ error: "url required" });
     return;
   }
+  const premium = premiumSiteWarning(url);
+  if (premium) return res.status(400).json({ error: premium });
+  const badUrl = publicUrlError(url);
+  if (badUrl) return res.status(400).json({ error: badUrl });
   res.setHeader("Content-Type", "application/x-ndjson");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
   res.flushHeaders();
 
-  const flush = (obj) => res.write(JSON.stringify(obj) + "\n");
+  let closed = false;
+  let heartbeat;
+  req.on("close", () => { closed = true; clearInterval(heartbeat); });
+  const flush = (obj) => { if (!closed && !res.writableEnded) { try { res.write(JSON.stringify(obj) + "\n"); res.flush?.(); } catch { closed = true; } } };
   // Heroku drops a response that sends no bytes for 55s (H15), which made the
   // browser give up and fetch the chapter list again. Keep it alive.
   flush({ type: "ping" });
-  const heartbeat = setInterval(() => flush({ type: "ping" }), 15_000);
+  heartbeat = setInterval(() => flush({ type: "ping" }), 15_000);
 
   try {
     const { chapters, meta } = await getTocCached(url, String(req.query.selector || ""));
@@ -1241,8 +1300,16 @@ app.post("/api/jobs", async (req, res) => {
   if (!tocUrl && !Array.isArray(providedChapters)) {
     return res.status(400).json({ error: "tocUrl or chapters required" });
   }
-  const premium = premiumSiteWarning(tocUrl || providedChapters?.[0]?.url || "");
+  const premium = premiumSiteWarning(tocUrl || "")
+    || (Array.isArray(providedChapters) ? providedChapters.map((c) => premiumSiteWarning(c?.url || "")).find(Boolean) : null);
   if (premium) return res.status(400).json({ error: premium });
+  if (tocUrl) {
+    const badUrl = publicUrlError(tocUrl);
+    if (badUrl) return res.status(400).json({ error: badUrl });
+  }
+  if (Array.isArray(providedChapters) && providedChapters.length > 20000) {
+    return res.status(400).json({ error: "too many chapters in one job (max 20000)" });
+  }
 
   // TruyenFull serves Vietnamese translations: tag the title with the
   // language (this site only) so the converted EPUB and its library copy
@@ -1996,7 +2063,8 @@ async function restoreRemoteJobs() {
 // first, capped at 200. Each entry carries the source link (tocUrl) and
 // the submitter's visitor id (uid) so the panel can show who submitted
 // it, where it came from and how it ended.
-app.get("/api/jobs", (_req, res) => {
+app.get("/api/jobs", (req, res) => {
+  if (!requireAdmin(req, res)) return;
   const all = [...jobs.values()]
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
     .slice(0, 200);
@@ -2009,9 +2077,13 @@ app.get("/api/jobs/:id", (req, res) => {
   res.json(publicJob(job));
 });
 
-app.post("/api/jobs/:id/cancel", (req, res) => {
+app.post("/api/jobs/:id/cancel", express.json(), (req, res) => {
   const job = jobs.get(req.params.id);
   if (!job) return res.status(404).json({ error: "job not found" });
+  const uid = String(req.body?.uid || req.query.uid || "");
+  if (!isAdmin(req) && job.uid && uid !== job.uid) {
+    return res.status(403).json({ error: "not your job" });
+  }
   if (job.status === "done" || job.status === "error" || job.status === "cancelled") {
     return res.json(publicJob(job));
   }

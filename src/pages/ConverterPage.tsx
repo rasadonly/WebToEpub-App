@@ -147,7 +147,7 @@ export default function ConverterPage() {
                 <Globe className="w-4 h-4 text-primary" /> 1. LinkToEpub (Specialized Web Novel EPUB Converter)
               </h3>
               <p>
-                <strong>LinkToEpub</strong> is built specifically for online serialized fiction. Unlike standard document tools, it accepts a single table-of-contents URL from over <strong>240 supported novel sites</strong> (including NovelFull, NovelFire, ScribbleHub, and FreeWebNovel) and automatically extracts every single chapter into a structured EPUB ebook. It features Cloudflare anti-bot proxy routing, automatic ad and watermark removal, and full mobile support on iOS (iPhone/iPad) and Android without installing plugins or apps.
+                <strong>LinkToEpub</strong> is built specifically for online serialized fiction. Unlike standard document tools, it accepts a single table-of-contents URL from over <strong>239 supported novel sites</strong> (including NovelFull, NovelFire, ScribbleHub, and FreeWebNovel) and automatically extracts every single chapter into a structured EPUB ebook. It features Cloudflare anti-bot proxy routing, automatic ad and watermark removal, and full mobile support on iOS (iPhone/iPad) and Android without installing plugins or apps.
               </p>
             </div>
 

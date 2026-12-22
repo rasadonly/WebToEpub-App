@@ -1095,7 +1095,7 @@ export async function fetchAllJobs(): Promise<AdminJob[]> {
     BACKEND_URLS.map(async (base) => {
       try {
         const { jobs } = await api<{ count: number; jobs: BackendJob[] }>(
-          '/api/jobs', undefined, 20_000, base,
+          '/api/jobs', { headers: adminHeaders() }, 20_000, base,
         );
         return (jobs || []).map((j) => ({
           ...j,
@@ -1114,7 +1114,7 @@ export async function fetchAllJobs(): Promise<AdminJob[]> {
 
 /** Cancel a job on the backend that holds it (Admin Panel). */
 export async function cancelAdminJob(job: AdminJob): Promise<void> {
-  await api(`/api/jobs/${job.id}/cancel`, { method: 'POST' }, 15_000, job.backend);
+  await api(`/api/jobs/${job.id}/cancel`, { method: 'POST', headers: adminHeaders() }, 15_000, job.backend);
 }
 
 /** Download a finished job's EPUB from the backend that holds it. */
@@ -1171,11 +1171,23 @@ export async function fetchLibrarySummary(): Promise<{
   return { totalBooks: epubs.length, totalBytes, recent };
 }
 
+/** Admin secret (Admin Panel): stored only in this browser. */
+export function getAdminSecret(): string {
+  try { return localStorage.getItem('admin_secret') || ''; } catch { return ''; }
+}
+export function setAdminSecret(v: string): void {
+  try { v ? localStorage.setItem('admin_secret', v) : localStorage.removeItem('admin_secret'); } catch { /* ignore */ }
+}
+function adminHeaders(): Record<string, string> {
+  const secret = getAdminSecret();
+  return secret ? { 'x-admin-secret': secret } : {};
+}
+
 /** Delete one EPUB from the shared library (Admin Panel). */
 export async function deleteLibraryFile(path: string): Promise<void> {
   await api('/api/library/delete', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...adminHeaders() },
     body: JSON.stringify({ path }),
   }, 30_000, HEROKU_BACKEND_URL);
 }
@@ -1201,7 +1213,7 @@ export async function fetchSiteHealth(): Promise<SiteHealth[]> {
 
 /** Restart one backend. The platform restarts the process on its own. */
 export async function restartBackend(backendUrl: string): Promise<void> {
-  await api('/api/admin/restart', { method: 'POST' }, 15_000, backendUrl);
+  await api('/api/admin/restart', { method: 'POST', headers: adminHeaders() }, 15_000, backendUrl);
 }
 
 export async function backendJobStatus(id: string): Promise<BackendJob> {
@@ -1210,7 +1222,11 @@ export async function backendJobStatus(id: string): Promise<BackendJob> {
 
 export async function backendCancelJob(id: string): Promise<void> {
   try {
-    await api(`/api/jobs/${id}/cancel`, { method: 'POST' }, 15_000, getJobBase(id));
+    await api(`/api/jobs/${id}/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uid: getVisitorId() }),
+    }, 15_000, getJobBase(id));
   } finally {
     clearActiveJobId();
   }
@@ -1301,7 +1317,7 @@ export function pollJob(
       if (stopped) return;
       failures = 0;
       onUpdate(job);
-      if (job.status === 'done' || job.status === 'error' || job.status === 'cancelled') return;
+      if (job.status === 'done' || job.status === 'done_with_errors' || job.status === 'error' || job.status === 'cancelled') return;
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       if (/\b404\b|not found/i.test(msg)) {

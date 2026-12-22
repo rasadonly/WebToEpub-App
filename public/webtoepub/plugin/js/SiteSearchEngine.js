@@ -1404,7 +1404,7 @@ class SiteSearchEngine {
     static normalizeUrl(url) {
         try {
             let u = new URL(url);
-            return u.hostname.replace(/^www\./, "") + u.pathname.replace(/\/+$/, "");
+            return u.hostname.replace(/^www\./, "") + u.pathname.replace(/\/+$/, "") + u.search;
         } catch (e) {
             return url;
         }

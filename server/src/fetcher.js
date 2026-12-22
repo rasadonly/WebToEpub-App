@@ -203,8 +203,8 @@ const PEER_FETCH_URLS = (process.env.PEER_FETCH_URLS || "")
   .split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
 const PEER_FETCH_TOKEN = (process.env.PEER_FETCH_TOKEN || "").trim();
 
-async function peerFetchHtml(url) {
-  for (const base of PEER_FETCH_URLS) {
+async function peerFetchHtml(url, onlyBase = null) {
+  for (const base of (onlyBase ? [onlyBase] : PEER_FETCH_URLS)) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 12000);
     try {
@@ -488,15 +488,35 @@ export function stealthAvailable() {
   return STEALTH_ROUTES.length > 0 && (localStealthOk || Boolean(REMOTE_STEALTH));
 }
 
-const INKITT_COOKIE =
-  "user_credentials=4be4b2f459c9113e1a86bad353c1c89e9886c0285d11bf7cb9441e3f3f61278655ae43c8e47c607dfc31ccd985f88faa3e216542766d50d0b1b2d2fc181e4889%3A%3A12744546%3A%3A2026-09-16T06%3A16%3A52Z; _rocky_session_1=92ea8ac4dcdd4c3c8b169a722c1e9f36; __stripe_mid=94754462-ddb8-4b14-ba53-f09d65f073847cf17b";
+// Inkitt session cookie lives in env only (audit 22 Dec 2026: it was
+// hardcoded in the public repo and leaked to public proxies). Unset =
+// anonymous Inkitt parsing.
+const INKITT_COOKIE = (process.env.INKITT_COOKIE || "").trim();
 
 // Many Chinese/Japanese/Korean sites declare their charset only in a <meta>
 // tag (or not at all in the header); fetch's text() then defaults to UTF-8
 // and GBK/Big5/Shift_JIS pages come back as mojibake. Decode the raw bytes
 // with the declared charset instead (header first, then meta sniffing).
 export async function decodeBodyText(r) {
-  const buf = await r.arrayBuffer();
+  const MAX_BODY = 12 * 1024 * 1024;
+  let buf;
+  if (r.body && typeof r.body.getReader === "function") {
+    const reader = r.body.getReader();
+    const chunks = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > MAX_BODY) { try { await reader.cancel(); } catch { /* ignore */ } break; }
+      chunks.push(value);
+    }
+    buf = Buffer.concat(chunks.map((c) => Buffer.from(c)));
+    buf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  } else {
+    buf = await r.arrayBuffer();
+    if (buf.byteLength > MAX_BODY) buf = buf.slice(0, MAX_BODY);
+  }
   const ct = r.headers.get("content-type") || "";
   const headerCs = ct.match(/charset=([\w-]+)/i)?.[1];
   const head = new TextDecoder("latin1").decode(buf.slice(0, 2048));
@@ -567,7 +587,7 @@ async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
         const proxy = route.base;
         if (route.kind === "direct" && blockedHosts.has(host) && !directProbeAllowed(host)) continue;
         if (route.kind === "peer") {
-          const html = await peerFetchHtml(url);
+          const html = await peerFetchHtml(url, route.base);
           responded++;
           if (html) {
             if (looksLikeChallenge(html)) {
@@ -594,9 +614,8 @@ async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
             "Sec-Fetch-Site": "same-origin",
             ...extra,
           };
-          if (host.includes("inkitt.com")) {
+          if ((host === "inkitt.com" || host.endsWith(".inkitt.com")) && !proxy && INKITT_COOKIE) {
             headers["Cookie"] = extra.Cookie || INKITT_COOKIE;
-            headers["x-proxy-cookie"] = extra.Cookie || INKITT_COOKIE;
           } else if (!proxy && !headers["Cookie"]) {
             const jar = jarCookieHeader(host);
             if (jar) headers["Cookie"] = jar;
@@ -9562,7 +9581,22 @@ async function firecrawlToc(tocUrl) {
   throw e;
 }
 
+
+// Premium/paywalled hosts are unsupported everywhere, enforced here so
+// no endpoint or parser path can reach them (22 Dec 2026).
+const PREMIUM_HOSTS = ["webnovel.com"];
+export function assertNotPremium(url) {
+  let host = "";
+  try { host = new URL(String(url || "")).hostname.toLowerCase(); } catch { return; }
+  if (PREMIUM_HOSTS.some((h) => host === h || host.endsWith("." + h))) {
+    const e = new Error("Webnovel is a premium site — its chapters are paywalled, so we can't convert books from there. Please use a free site instead.");
+    e.premiumSite = true;
+    throw e;
+  }
+}
+
 export async function fetchChapterLinks(tocUrl, linkSelector = "") {
+  assertNotPremium(tocUrl);
   try {
     return await fetchChapterLinksInner(tocUrl, linkSelector);
   } catch (e) {
@@ -9959,6 +9993,7 @@ async function firecrawlChapter(chapterUrl, key, selector) {
 }
 
 export async function fetchChapterContent(chapterUrl, contentSelector = "") {
+  assertNotPremium(chapterUrl);
   let hostname = "";
   try {
     hostname = new URL(chapterUrl).hostname;
@@ -10316,6 +10351,7 @@ export function cleanBookTitle(raw) {
 
 /** Fetch metadata (title / author / cover) from a TOC page, best-effort. */
 export async function fetchBookMeta(tocUrl) {
+  assertNotPremium(tocUrl);
   // Ridibooks series pages render the book header (title / author / cover)
   // into __NEXT_DATA__; read the meta from there.
   try {

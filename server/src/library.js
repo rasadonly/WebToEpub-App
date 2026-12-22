@@ -52,6 +52,7 @@ async function hfCommit(lines, summary = "commit", { retry = true } = {}) {
   let lastErr = null;
   for (let attempt = 0; attempt <= delays.length; attempt++) {
     const res = await fetch(`https://huggingface.co/api/datasets/${REPO}/commit/main`, {
+      signal: AbortSignal.timeout(120_000),
       method: "POST",
       headers: {
         Authorization: `Bearer ${token()}`,
@@ -84,6 +85,7 @@ async function lfsUploadEpub(buffer, path) {
 
   // Datasets reject inline binary content — EPUBs must go through LFS/Xet.
   const pre = await fetch(`https://huggingface.co/api/datasets/${REPO}/preupload/main`, {
+      signal: AbortSignal.timeout(60_000),
     method: "POST",
     headers: { Authorization: `Bearer ${token()}`, "Content-Type": "application/json" },
     body: JSON.stringify({ files: [{ path, size, sample: buffer.subarray(0, 512).toString("base64") }] }),
@@ -95,6 +97,7 @@ async function lfsUploadEpub(buffer, path) {
 
   // LFS batch: ask where to PUT the object.
   const batchRes = await fetch(`https://huggingface.co/datasets/${REPO}.git/info/lfs/objects/batch`, {
+      signal: AbortSignal.timeout(60_000),
     method: "POST",
     headers: {
       Authorization: `Bearer ${token()}`,
@@ -114,6 +117,7 @@ async function lfsUploadEpub(buffer, path) {
   const upload = obj.actions?.upload;
   if (upload) {
     const put = await fetch(upload.href, {
+        signal: AbortSignal.timeout(300_000),
       method: "PUT",
       headers: { "Content-Type": "application/octet-stream", ...(upload.header || {}) },
       body: buffer,

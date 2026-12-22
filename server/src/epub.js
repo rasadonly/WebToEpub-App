@@ -5,8 +5,9 @@ import { parseHTML } from "linkedom";
 import fs from "node:fs";
 import { pipeline } from "node:stream/promises";
 
+const XML_ILLEGAL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
 function escapeXml(text = "") {
-  return String(text)
+  return String(text).replace(XML_ILLEGAL, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -22,7 +23,8 @@ function uuid() {
 }
 
 export function sanitizeFilename(name = "book") {
-  return name.replace(/[<>:"/\\|?*]/g, "_").replace(/\s+/g, "_").toLowerCase() || "book";
+  const clean = name.replace(/[<>:"/\\|?*]/g, "_").replace(/\s+/g, "_").toLowerCase() || "book";
+  return clean.slice(0, 180) || "book";
 }
 
 const FONT_STACKS = {
@@ -67,6 +69,7 @@ function fixEntities(html) {
 }
 
 function toXhtml(html = "") {
+  html = String(html).replace(XML_ILLEGAL, "");
   try {
     const { document } = parseHTML(`<div id="__wrap__">${html}</div>`);
     const wrap = document.getElementById("__wrap__");
@@ -156,7 +159,7 @@ export async function buildEpub(chapters, metadata, options = {}, outputFile) {
     `<?xml version="1.0" encoding="UTF-8"?>
 <package version="3.0" xmlns="http://www.idpf.org/2007/opf" unique-identifier="BookID">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-    <dc:identifier id="BookID">${id}</dc:identifier>
+    <dc:identifier id="BookID">urn:uuid:${id}</dc:identifier>
     <dc:title>${escapeXml(metadata.title)}</dc:title>
     <dc:creator>${escapeXml(metadata.author || "Unknown")}</dc:creator>
     <dc:language>${escapeXml(metadata.language || "en")}</dc:language>
@@ -167,6 +170,7 @@ export async function buildEpub(chapters, metadata, options = {}, outputFile) {
   </metadata>
   <manifest>
     <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
     <item id="css" href="style.css" media-type="text/css"/>
 ${ids.map((cid) => `    <item id="${cid}" href="${cid}.xhtml" media-type="application/xhtml+xml"/>`).join("\n")}
   </manifest>
@@ -177,12 +181,27 @@ ${ids.map((cid) => `    <itemref idref="${cid}"/>`).join("\n")}
   );
 
   oebps.file(
+    "nav.xhtml",
+    `<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+<head><title>${escapeXml(metadata.title)}</title></head>
+<body>
+<nav epub:type="toc">
+<ol>
+${chapters.map((c, i) => `  <li><a href="${ids[i]}.xhtml">${escapeXml(c.title)}</a></li>`).join("\n")}
+</ol>
+</nav>
+</body>
+</html>`
+  );
+
+  oebps.file(
     "toc.ncx",
     `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd">
 <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
   <head>
-    <meta name="dtb:uid" content="${id}"/>
+    <meta name="dtb:uid" content="urn:uuid:${id}"/>
     <meta name="dtb:depth" content="1"/>
     <meta name="dtb:totalPageCount" content="0"/>
     <meta name="dtb:maxPageNumber" content="0"/>

@@ -134,7 +134,7 @@ export default function WebToEpubPage() {
           </div>
           <div className="text-center pt-2">
             <Link to="/sites" className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1">
-              View complete list of 240 supported sites <ArrowRight className="w-3 h-3" />
+              View complete list of 239 supported sites <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
         </section>

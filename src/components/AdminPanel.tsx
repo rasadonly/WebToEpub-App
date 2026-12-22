@@ -31,6 +31,8 @@ import {
   fetchSiteHealth,
   SiteHealth,
   restartBackend,
+  getAdminSecret,
+  setAdminSecret,
 } from '@/utils/backend';
 
 /** Short display form of a visitor id (random per-browser token). */
@@ -290,6 +292,16 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
         </DialogHeader>
         
         <div className="min-w-0 w-full space-y-6">
+          <div className="space-y-1">
+            <Label htmlFor="adminSecret">Admin secret</Label>
+            <Input
+              id="adminSecret"
+              type="password"
+              placeholder="Required for jobs list, delete and restart"
+              defaultValue={getAdminSecret()}
+              onChange={(e) => setAdminSecret(e.target.value.trim())}
+            />
+          </div>
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
