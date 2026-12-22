@@ -897,13 +897,7 @@ async function tocFreeWebNovel(url) {
     pages.push(`${base}?page=${p}`);
   }
 
-  const htmls = await mapPool(pages, 8, async (pageUrl) => {
-    try {
-      return await getText(pageUrl);
-    } catch {
-      return "";
-    }
-  });
+  const htmls = await fetchPagesComplete(pages, 8, (pageUrl) => getText(pageUrl));
 
   htmls.forEach((h) => {
     if (h) collect(parseHtml(h));
@@ -1306,10 +1300,7 @@ async function tocNovelFire(url) {
   const results = [...firstBatch];
   if (maxPage > 1) {
     const pageNums = Array.from({ length: Math.min(maxPage, 400) - 1 }, (_, i) => i + 2);
-    const htmls = await mapPool(pageNums, 8, async (p) => {
-      try { return await getText(`${chaptersUrl}?page=${p}`); }
-      catch { return ""; }
-    });
+    const htmls = await fetchPagesComplete(pageNums, 8, (p) => getText(`${chaptersUrl}?page=${p}`));
     htmls.forEach((h) => h && results.push(...collect(h)));
   }
   return results;
@@ -1908,13 +1899,7 @@ async function tocReadNovelEu(tocUrl) {
   if (maxPage > 1) {
     const pageUrls = [];
     for (let p = 2; p <= Math.min(maxPage, 400); p++) pageUrls.push(`${base}?page=${p}`);
-    const htmls = await mapPool(pageUrls, 4, async (u) => {
-      try {
-        return await smartGetText(u, 15000, 45000);
-      } catch {
-        return "";
-      }
-    });
+    const htmls = await fetchPagesComplete(pageUrls, 4, (u) => smartGetText(u, 15000, 45000));
     for (const html of htmls) {
       if (!html) continue;
       collect(readnovelEuPageProps(html));
@@ -2111,13 +2096,7 @@ async function tocWuxiadreams(tocUrl) {
   if (maxPage > 1) {
     const pageUrls = [];
     for (let p = 2; p <= Math.min(maxPage, 400); p++) pageUrls.push(`${base}?page=${p}`);
-    const htmls = await mapPool(pageUrls, 4, async (u) => {
-      try {
-        return await smartGetText(u, 15000, 45000);
-      } catch {
-        return "";
-      }
-    });
+    const htmls = await fetchPagesComplete(pageUrls, 4, (u) => smartGetText(u, 15000, 45000));
     for (const html of htmls) {
       if (!html) continue;
       for (const c of collect(parseHtml(html))) {
@@ -2966,13 +2945,7 @@ async function tocNovelRoll(url) {
     const pageUrls = [];
     for (let p = 2; p <= Math.min(maxPage, 400); p++)
       pageUrls.push(`${NOVELROLL_ORIGIN}/book/${slug}?toc&page=${p}`);
-    const htmls = await mapPool(pageUrls, 4, async (u) => {
-      try {
-        return await smartGetText(u, 15000, 45000);
-      } catch {
-        return "";
-      }
-    });
+    const htmls = await fetchPagesComplete(pageUrls, 4, (u) => smartGetText(u, 15000, 45000));
     htmls.forEach((h) => h && collect(h));
   }
   if (!out.length)
@@ -3978,13 +3951,7 @@ async function tocNovelFull(url) {
   const results = collect(html);
   const urls = [];
   for (let i = 2; i <= limit; i++) urls.push(`${url}?page=${i}&per-page=50`);
-  const htmls = await mapPool(urls, 8, async (u) => {
-    try {
-      return await getText(u);
-    } catch {
-      return "";
-    }
-  });
+  const htmls = await fetchPagesComplete(urls, 8, (u) => getText(u));
   htmls.forEach((h) => h && results.push(...collect(h)));
   return results;
 }
@@ -5110,7 +5077,7 @@ async function tocLightNovelWorld(url) {
   if (maxPage > 1) {
     const urls = [];
     for (let p = 2; p <= Math.min(maxPage, 400); p++) urls.push(`${firstUrl}?page=${p}`);
-    const htmls = await mapPool(urls, 4, tryText);
+    const htmls = await fetchPagesComplete(urls, 4, (u) => getText(u));
     htmls.forEach((h) => h && items.push(...pick(h)));
   }
   return dedupeByUrl(items);
@@ -5145,9 +5112,13 @@ async function tocRanobes(url) {
   const pick = (h) => linksFrom(h, tocUrl, "div#dle-content a[title], .cat_line a, ul.chapters-scroll-list a");
   let items = pick(tocHtml);
   for (let p = 2; p <= Math.min(Math.max(pagesCount, 1), 400); p++) {
-    const h = await tryText(`${tocUrl}page/${p}/`);
+    const h = await retryTocPage(() => getText(`${tocUrl}page/${p}/`), items.length);
+    if (!h) break;
     const more = pick(h);
-    if (!more.length) break;
+    if (!more.length) {
+      if (p < pagesCount) throw new Error(`Incomplete chapter list: page ${p} of ${pagesCount} came back empty — please try again`);
+      break;
+    }
     items = items.concat(more);
   }
   return dedupeByUrl(items).reverse();
@@ -5197,9 +5168,12 @@ async function tocMadara(url) {
               signal: AbortSignal.timeout(30000),
             });
             const more = pick(await r2.text());
-            if (!more.length) break;
+            if (!more.length) throw new Error("empty page");
             items = items.concat(more);
-          } catch { break; }
+          } catch (e) {
+            if (p < totalPages) throw new Error(`Incomplete chapter list: page ${p} of ${totalPages} could not be loaded — please try again`);
+            break;
+          }
         }
         if (items.length) break;
       } catch {
@@ -5296,7 +5270,8 @@ async function tocNovelCool(url) {
   let current = anchor[1];
   for (let i = 0; i < 2000; i++) {
     let page;
-    try { page = await getText(current); } catch { break; }
+    page = await retryTocPage(() => getText(current), chain.length - 1);
+    if (!page) break;
     const m = page.match(/pre_page\s*=\s*"(https?:\/\/[^"]*novelcool\.com\/chapter\/[^"]+\/\d+\.html)"/);
     if (!m || seen.has(m[1])) break;
     chain.push(m[1]);
@@ -5774,7 +5749,8 @@ async function tocLibread(startUrl) {
   merge(collect(await smartGetText(startUrl), startUrl));
   for (let n = 2; n <= 80; n++) {
     let html;
-    try { html = await smartGetText(`${u.origin}${bookPath}/${n}`); } catch { break; }
+    html = await retryTocPage(() => smartGetText(`${u.origin}${bookPath}/${n}`), byUrl.size);
+    if (!html) break;
     if (!merge(collect(html, startUrl))) break;
   }
   return [...byUrl.values()].sort((a, b) => chapNum(a.url) - chapNum(b.url));
@@ -5790,7 +5766,8 @@ async function tocNaver(startUrl) {
   const byVol = new Map();
   for (let page = 1; page <= 200; page++) {
     let html;
-    try { html = await getText(`${u.origin}/webnovel/list?novelId=${novelId}&page=${page}`); } catch { break; }
+    html = await retryTocPage(() => getText(`${u.origin}/webnovel/list?novelId=${novelId}&page=${page}`), byVol.size);
+    if (!html) break;
     let found = 0;
     for (const item of regexLinks(html, u.origin, /\/webnovel\/detail/)) {
       if (item.url.includes(`novelId=${novelId}`) && item.url.includes('volumeNo=') && !byVol.has(item.url)) {
@@ -5826,7 +5803,8 @@ async function tocNineHeavens(startUrl) {
   const byUrl = new Map();
   for (let page = 1; page <= 60; page++) {
     let html;
-    try { html = await smartGetText(`${base}?tab=chapters&page=${page}`); } catch { break; }
+    html = await retryTocPage(() => smartGetText(`${base}?tab=chapters&page=${page}`), byUrl.size);
+    if (!html) break;
     let found = 0;
     for (const item of regexLinks(html, u.origin, /\/chapter-\d+-/)) {
       if (!byUrl.has(item.url)) { byUrl.set(item.url, item); found++; }
@@ -5865,7 +5843,8 @@ async function tocLnmtl(startUrl) {
   for (const vid of volIds) {
     for (let page = 1; page <= 60; page++) {
       let data;
-      try { data = JSON.parse(await direct(`${origin}/chapter?volumeId=${vid}&page=${page}`, true)); } catch { break; }
+      data = await retryTocPage(async () => JSON.parse(await direct(`${origin}/chapter?volumeId=${vid}&page=${page}`, true)), out.length);
+      if (!data) break;
       const rows = data?.data || [];
       if (!rows.length) break;
       for (const r of rows) if (r?.slug) out.push({ url: `${origin}/chapter/${r.slug}`, title: String(r.title || r.name || r.slug) });
@@ -5918,7 +5897,8 @@ async function tocTtshu8(startUrl) {
   merge(await smartGetText(startUrl));
   for (let n = 2; n <= 60; n++) {
     let html;
-    try { html = await smartGetText(`${u.origin}${bookPath}_${n}/`); } catch { break; }
+    html = await retryTocPage(() => smartGetText(`${u.origin}${bookPath}_${n}/`), byUrl.size);
+    if (!html) break;
     if (!merge(html)) break;
   }
   return [...byUrl.values()];
@@ -5988,7 +5968,8 @@ async function tocIlwxsMobile(startUrl) {
   for (const mm of first.matchAll(new RegExp(bookPath.replace('/', '\\/') + '_(\\d+)/', 'g'))) lastPage = Math.max(lastPage, parseInt(mm[1], 10));
   for (let n = 2; n <= Math.min(lastPage, 200); n++) {
     let html;
-    try { html = await smartGetText(`${u.origin}${bookPath}_${n}/`); } catch { break; }
+    html = await retryTocPage(() => smartGetText(`${u.origin}${bookPath}_${n}/`), byUrl.size);
+    if (!html) break;
     if (!merge(html) && n > lastPage) break;
   }
   return [...byUrl.values()];
@@ -6450,7 +6431,8 @@ async function tocWuxiaClick(startUrl) {
   for (const m of first.matchAll(/[?&]page=(\d+)/g)) maxPage = Math.max(maxPage, parseInt(m[1], 10));
   for (let p = 2; p <= Math.min(maxPage, 80); p++) {
     let html;
-    try { html = await smartGetText(`${base}?page=${p}`); } catch { break; }
+    html = await retryTocPage(() => smartGetText(`${base}?page=${p}`), byNum.size);
+    if (!html) break;
     collect(html);
   }
   return [...byNum.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
@@ -6796,7 +6778,8 @@ async function tocNovelVerseTranslations(startUrl) {
   for (const m of first.matchAll(/lcp_page0=(\d+)/g)) pages = Math.max(pages, parseInt(m[1], 10));
   for (let p = 2; p <= Math.min(pages, 60); p++) {
     let html;
-    try { html = await smartGetText(`${base}?lcp_page0=${p}`); } catch { break; }
+    html = await retryTocPage(() => smartGetText(`${base}?lcp_page0=${p}`), byUrl.size);
+    if (!html) break;
     if (!merge(html)) break;
   }
   const num = (x) => parseInt(x.url.match(/-chapter-(\d+)\/?$/)?.[1] || '0', 10);
@@ -7027,7 +7010,8 @@ async function tocJonaxxStories(startUrl) {
   for (const m of first.matchAll(new RegExp(`/category/${bookSlug}/page/(\\d+)`, 'g'))) pages = Math.max(pages, parseInt(m[1], 10));
   for (let p = 2; p <= Math.min(pages, 60); p++) {
     let html;
-    try { html = await smartGetText(`${u.origin}/category/${bookSlug}/page/${p}/`); } catch { break; }
+    html = await retryTocPage(() => smartGetText(`${u.origin}/category/${bookSlug}/page/${p}/`), byUrl.size);
+    if (!html) break;
     if (!merge(html)) break;
   }
   const num = (x) => {
@@ -7581,7 +7565,7 @@ async function tocNovelNice(url) {
   const origin = new URL(url).origin;
   const byNum = new Map();
   for (let page = 1; page <= 80; page++) {
-    const html = await tryText(`${origin}/read/${slug}/chapters?page=${page}`);
+    const html = await retryTocPage(() => getText(`${origin}/read/${slug}/chapters?page=${page}`), byNum.size);
     if (!html) break;
     const doc = parseHtml(html);
     let added = 0;
@@ -8658,7 +8642,13 @@ async function tocReadonlymind(url) {
   // Fallback: chapters are sequential /N/ — probe until the first 404.
   for (let n = 1; n <= 100; n++) {
     const chapterUrl = `${base}${n}/`;
-    if (!(await tryText(chapterUrl))) break;
+    try {
+      await getText(chapterUrl);
+    } catch (e) {
+      if (e?.status === 404) break;
+      if (out.length) throw new Error("Incomplete chapter list: a chapter page could not be loaded — please try again");
+      break;
+    }
     out.push({ url: chapterUrl, title: `Chapter ${n}` });
   }
   if (!out.length) throw new Error("ReadonlyMind: no chapters found");
@@ -10672,6 +10662,43 @@ export async function fetchBookMeta(tocUrl) {
 }
 
 /** Bounded-concurrency map that preserves input order. */
+// TOC pagination must not silently truncate: a failed page retried
+// once, then the whole TOC fails honestly instead of shipping a
+// partial book (audit round 4, 22 Dec 2026).
+async function fetchPagesComplete(items, concurrency, fn, label = "chapter list") {
+  const attempt = async (list) => mapPool(list, concurrency, async (it) => {
+    try { return await fn(it); } catch { return ""; }
+  });
+  let htmls = await attempt(items);
+  const failedIdx = htmls.map((h, i) => (h ? -1 : i)).filter((i) => i >= 0);
+  if (failedIdx.length) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const retried = await attempt(failedIdx.map((i) => items[i]));
+    retried.forEach((h, k) => { if (h) htmls[failedIdx[k]] = h; });
+    const still = htmls.filter((h) => !h).length;
+    if (still) {
+      throw new Error(`Incomplete ${label}: ${still} of ${items.length} pages could not be loaded — please try again`);
+    }
+  }
+  return htmls;
+}
+
+async function retryTocPage(fn, collected, label = "chapter list") {
+  try {
+    return await fn();
+  } catch (e) {
+    await new Promise((r) => setTimeout(r, 2000));
+    try {
+      return await fn();
+    } catch {
+      if (collected > 0) {
+        throw new Error(`Incomplete ${label}: a page could not be loaded after retry — please try again`);
+      }
+      return null;
+    }
+  }
+}
+
 export async function mapPool(items, concurrency, fn) {
   const out = new Array(items.length);
   let next = 0;
