@@ -10280,7 +10280,10 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
   };
 
   const textLen = (h) => (h ? h.replace(/<[^>]+>/g, "").trim().length : 0);
-  const enough = (h) => textLen(h) >= 20;
+  // JS-shell loading placeholders (AliceSW 22 Dec: "正在加载章节")
+  // are not chapter text, however long the title makes them.
+  const isLoadingShell = (h) => /正在加载章节|loading chapter/i.test(h || "") && textLen(h) < 300;
+  const enough = (h) => textLen(h) >= 20 && !isLoadingShell(h);
   // Some parsers already retry internally against metered APIs — don't stack
   // up to 5 reader calls per attempt) — restarting those from this outer loop
   // multiplies straight into the site's rate limit, so they get one attempt.
