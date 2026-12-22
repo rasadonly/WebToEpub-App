@@ -25,10 +25,9 @@ const ROTATE_MS = 9 * 60 * 1000;
 const IDLE_CLOSE_MS = 10 * 60 * 1000;
 // fanmtl cluster added 2026-12-21: Cloudflare-walled on Heroku and Altare
 // egress alike; Firecrawl session conversion verified 5/5.
-// webnovel.com + novelcool.com added 22 Dec 2026: both were the top
-// anti-bot job failures; Firecrawl session chapter fetch proven for
-// webnovel (6,800 chars) and novelcool chapters wall after ~25 fetches.
-const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "webnovel.com", "novelcool.com"];
+// novelcool.com added 22 Dec 2026: chapters wall after ~25 fetches.
+// webnovel.com removed same day: premium/paywalled, unsupported.
+const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "novelcool.com"];
 const HOSTS = (process.env.FIRECRAWL_HOSTS || "")
   .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const FIRECRAWL_HOSTS = HOSTS.length ? HOSTS : DEFAULT_HOSTS;

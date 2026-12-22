@@ -168,7 +168,6 @@ export const SUPPORTED_HOSTS: string[] = [
   "wanderinginn.com",
   "watashiwasugoidesu.com",
   "wattpad.com",
-  "webnovel.com",
   "wetriedtls.com",
   "wntl.net",
   "woopread.com",

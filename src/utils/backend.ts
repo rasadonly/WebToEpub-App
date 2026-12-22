@@ -36,7 +36,6 @@ export const BACKEND_SUPPORTED_HOSTS: readonly string[] = [
   'novelfull.com', 'novelfull.net',
   'wattpad.com',
   'scribblehub.com',
-  'webnovel.com',
   'readnovelfull.com', 'allnovelfull.com', 
   'syosetu.com', 'kakuyomu.jp',
   'novelcool.com',
@@ -60,7 +59,6 @@ export const BACKEND_SUPPORTED_HOSTS: readonly string[] = [
  * Remove a host here once it converts reliably again.
  */
 export const HEROKU_ONLY_HOSTS: readonly string[] = [
-  'webnovel.com',
   'fanfiction.net',
   'shanghaifantasy.com',
   'czbooks.net',

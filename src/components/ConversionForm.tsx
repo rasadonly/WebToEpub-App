@@ -140,12 +140,15 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
       const host = new URL(s.trim()).hostname.toLowerCase();
       if (/(^|\.)wtr-lab\.com$/.test(host)) return 'WTR-LAB';
       if (/(^|\.)ranobes\.(top|net)$/.test(host)) return 'Ranobes';
+      if (/(^|\.)webnovel\.com$/.test(host)) return 'Webnovel';
       return null;
     } catch { return null; }
   };
   const removedSiteToast = (name: string) => toast({
     title: `${name} support removed`,
-    description: `Sadly, support for ${name} has been removed due to technical reasons.`,
+    description: name === 'Webnovel'
+      ? 'Webnovel is a premium site — its chapters are paywalled, so we can\'t convert books from there. Please use a free site instead.'
+      : `Sadly, support for ${name} has been removed due to technical reasons.`,
   });
 
   /** Drops tracking params (utm_*, ref, fbclid…) that break some parsers. */

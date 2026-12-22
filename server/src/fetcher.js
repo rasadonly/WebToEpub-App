@@ -9166,7 +9166,6 @@ const MAJOR_DOMAINS = [
   "fanfiction.net",
   "fictionpress.com",
   "pandanovel.co",
-  "webnovel.com",
   "readnovelfull.com",
   "wuxiaworld.site",
   "wuxiaworld.com",
@@ -9530,22 +9529,6 @@ function cleanJonaxxToc(items) {
 // HTML, plus fanfiction.net's chapter-select dropdown.
 async function firecrawlToc(tocUrl) {
   const host = new URL(tocUrl).hostname;
-  // Webnovel's book page lists only chapter 1; the full list lives on
-  // /catalog (verified 22 Dec 2026: 54 chapter links via session route).
-  if (/webnovel\.com$/i.test(host)) {
-    const catalog = tocUrl
-      .replace(/(\/book\/(?:.*?_)?\d+\b).*/, "$1/catalog")
-      .replace(/(\/comic\/(?:.*?_)?\d+\b).*/, "$1/catalog");
-    const html = await firecrawlScrapeHtml(catalog);
-    const doc = parseHtml(html);
-    let items = linksFrom(html, catalog, "ul.content-list a[href], div.volume-item ol a[href]");
-    if (!items.length) items = linksFrom(html, catalog, "a[href*='/book/'][href*='_']");
-    items = dedupeByUrl(items.filter((i) => /\/chapter[-_]/i.test(i.url) || /_\d{10,}$/.test(i.url)));
-    if (items.length) return items;
-    const e = new Error("Firecrawl session returned no chapter list");
-    e.blocked = true;
-    throw e;
-  }
   const html = await firecrawlFetchHtml(tocUrl);
   const doc = parseHtml(html);
   if (/fanfiction\.net$/i.test(host)) {
@@ -9951,13 +9934,7 @@ function extractChapterFromHtml(rawHtml, url, key, selector) {
 }
 
 async function firecrawlChapter(chapterUrl, key, selector) {
-  // Webnovel re-walls inside the session (proven 22 Dec 2026: unlock
-  // passes, chapter fetch walls) while a plain enhanced scrape returns
-  // the chapter — use scrape for this host despite the higher credit
-  // cost (~5/chapter, cap-guarded).
-  const html = /webnovel\.com$/i.test(new URL(chapterUrl).hostname)
-    ? await firecrawlScrapeHtml(chapterUrl)
-    : await firecrawlFetchHtml(chapterUrl);
+  const html = await firecrawlFetchHtml(chapterUrl);
   const out = extractChapterFromHtml(html, chapterUrl, key, selector);
   if (!out || out.replace(/<[^>]+>/g, "").trim().length < 20) {
     const e = new Error("Firecrawl session returned no readable chapter text");
@@ -10129,7 +10106,10 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
   // multiplies straight into the site's rate limit, so they get one attempt.
   // The generic path already sweeps every route inside one attempt, so a
   // single retry is plenty there too.
-  const maxAttempts = key === "generic" ? 2 : 3;
+  // Firecrawl hosts: one direct attempt, then the session/scrape route.
+  // Three ladder sweeps per chapter made webnovel jobs crawl at
+  // ~1 chapter/30 s (22 Dec 2026 verification job).
+  const maxAttempts = firecrawlHost(hostname) ? 1 : key === "generic" ? 2 : 3;
   let last = "";
   let thinTries = 0;
   for (let i = 0; i < maxAttempts; i++) {
@@ -10170,6 +10150,14 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
     } catch {
       /* ignore */
     }
+  }
+  // Thin junk from a wall page must not ship when the Firecrawl route
+  // can get the real chapter (webnovel wall pages extract ~100 chars).
+  if (firecrawlHost(hostname) && textLen(last) < 200) {
+    try {
+      const fc = await firecrawlChapter(chapterUrl, key, contentSelector);
+      if (textLen(fc) > textLen(last)) return fc;
+    } catch { /* fall through to whatever we have */ }
   }
   if (last) return last;
   // Nothing readable through the normal routes: for Firecrawl hosts the

@@ -1564,16 +1564,6 @@
       "div#wtr-content"
     ]
   },
-  "webnovel.com": {
-    "parser": "QidianParser",
-    "toc": [
-      "ul.content-list a",
-      "div.volume-item ol a"
-    ],
-    "content": [
-      "div.chapter_content"
-    ]
-  },
   "wetriedtls.com": {
     "parser": "MadaraParser",
     "toc": [

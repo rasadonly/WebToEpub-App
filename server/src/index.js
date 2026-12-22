@@ -1177,11 +1177,25 @@ app.get("/api/toc/stream", async (req, res) => {
   res.end();
 });
 
+
+// Premium/paywalled sites we deliberately do not support (his word
+// 22 Dec 2026: webnovel is premium, they will never allow scraping —
+// warn the user and leave it). Checked before any fetch work starts.
+const UNSUPPORTED_PREMIUM_HOSTS = ["webnovel.com"];
+function premiumSiteWarning(url) {
+  let host = "";
+  try { host = new URL(String(url || "")).hostname.toLowerCase(); } catch { return null; }
+  if (!UNSUPPORTED_PREMIUM_HOSTS.some((h) => host === h || host.endsWith("." + h))) return null;
+  return "Webnovel is a premium site — its chapters are paywalled, so we can't convert books from there. Please use a free site instead.";
+}
+
 // Legacy buffered endpoint (kept for compat — times out on very large TOCs).
 app.get("/api/toc", async (req, res) => {
   try {
     const url = String(req.query.url || "");
     if (!url) return res.status(400).json({ error: "url required" });
+    const premium = premiumSiteWarning(url);
+    if (premium) return res.status(400).json({ error: premium });
     // Heroku's router kills requests at 30s with an HTML 503, leaving the
     // client hanging; answer with JSON before that so it can fall back fast.
     const timeout = new Promise((_, rej) =>
@@ -1204,6 +1218,8 @@ app.get("/api/chapter", async (req, res) => {
   try {
     const url = String(req.query.url || "");
     if (!url) return res.status(400).json({ error: "url required" });
+    const premium = premiumSiteWarning(url);
+    if (premium) return res.status(400).json({ error: premium });
     const content = await fetchChapterContent(url, String(req.query.selector || ""));
     res.json({ content });
   } catch (e) {
@@ -1225,6 +1241,8 @@ app.post("/api/jobs", async (req, res) => {
   if (!tocUrl && !Array.isArray(providedChapters)) {
     return res.status(400).json({ error: "tocUrl or chapters required" });
   }
+  const premium = premiumSiteWarning(tocUrl || providedChapters?.[0]?.url || "");
+  if (premium) return res.status(400).json({ error: premium });
 
   // TruyenFull serves Vietnamese translations: tag the title with the
   // language (this site only) so the converted EPUB and its library copy
@@ -1537,7 +1555,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   const isNoveli = /noveli\.to/i.test(list[0]?.url || "");
   // Firecrawl session hosts fetch through one paced browser session, so
   // they run solo like ShanghaiFantasy (its session queue also serializes).
-  const solo = /shanghaifantasy\.com|fanfiction\.net|trxs\.cc|fanmtl\.com|fannovel\.com|fannovels\.com|fansmtl\.com|webnovel\.com|novelcool\.com/i.test(list[0]?.url || "");
+  const solo = /shanghaifantasy\.com|fanfiction\.net|trxs\.cc|fanmtl\.com|fannovel\.com|fannovels\.com|fansmtl\.com|novelcool\.com/i.test(list[0]?.url || "");
   // novelnice.com joins the gentle pool (2026-12-20): at full
   // concurrency its Cloudflare wall trips after ~50 chapter fetches
   // and the job dies mid-book; batches of 25 with pauses between jobs
