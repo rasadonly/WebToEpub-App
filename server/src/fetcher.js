@@ -9951,7 +9951,13 @@ function extractChapterFromHtml(rawHtml, url, key, selector) {
 }
 
 async function firecrawlChapter(chapterUrl, key, selector) {
-  const html = await firecrawlFetchHtml(chapterUrl);
+  // Webnovel re-walls inside the session (proven 22 Dec 2026: unlock
+  // passes, chapter fetch walls) while a plain enhanced scrape returns
+  // the chapter — use scrape for this host despite the higher credit
+  // cost (~5/chapter, cap-guarded).
+  const html = /webnovel\.com$/i.test(new URL(chapterUrl).hostname)
+    ? await firecrawlScrapeHtml(chapterUrl)
+    : await firecrawlFetchHtml(chapterUrl);
   const out = extractChapterFromHtml(html, chapterUrl, key, selector);
   if (!out || out.replace(/<[^>]+>/g, "").trim().length < 20) {
     const e = new Error("Firecrawl session returned no readable chapter text");

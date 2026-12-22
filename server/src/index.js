@@ -1537,7 +1537,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   const isNoveli = /noveli\.to/i.test(list[0]?.url || "");
   // Firecrawl session hosts fetch through one paced browser session, so
   // they run solo like ShanghaiFantasy (its session queue also serializes).
-  const solo = /shanghaifantasy\.com|fanfiction\.net|trxs\.cc|fanmtl\.com|fannovel\.com|fannovels\.com|fansmtl\.com/i.test(list[0]?.url || "");
+  const solo = /shanghaifantasy\.com|fanfiction\.net|trxs\.cc|fanmtl\.com|fannovel\.com|fannovels\.com|fansmtl\.com|webnovel\.com|novelcool\.com/i.test(list[0]?.url || "");
   // novelnice.com joins the gentle pool (2026-12-20): at full
   // concurrency its Cloudflare wall trips after ~50 chapter fetches
   // and the job dies mid-book; batches of 25 with pauses between jobs
