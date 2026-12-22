@@ -7597,6 +7597,39 @@ async function tocAlicesw(url) {
   return out.map(({ url, title }) => ({ url, title }));
 }
 
+async function bodyAlicesw(url) {
+  // Chapter text loads via /api/v1/chapters/<id> behind a browser
+  // reader ticket (22 Dec 2026); the HTML page is a loading shell.
+  // Fetch the API inside the Firecrawl browser session, whose cookies
+  // carry the ticket.
+  const id = url.match(/\/read\/(\d+)/)?.[1];
+  if (!id) return bodyGeneric(url, ".read-content, .j_readContent");
+  const apiUrl = `https://www.alicesw.com/api/v1/chapters/${id}`;
+  let raw = "";
+  try {
+    raw = await firecrawlFetchHtml(apiUrl);
+  } catch (e) {
+    if (e?.code === "FIRECRAWL_CAP") throw e;
+    raw = "";
+  }
+  if (raw) {
+    try {
+      const j = JSON.parse(raw);
+      const d = j?.data || j;
+      const content = d?.content || d?.body || d?.text || "";
+      if (content && content.replace(/<[^>]+>/g, "").trim().length > 20) {
+        return /<p[\s>]/i.test(content)
+          ? content
+          : content.split(/\n{2,}|\r\n\r\n/).map((t) => `<p>${t.trim()}</p>`).join("");
+      }
+    } catch { /* not JSON: fall through */ }
+    if (raw.replace(/<[^>]+>/g, "").trim().length > 500 && !/READER_TICKET/.test(raw)) return raw;
+  }
+  const e = new Error("AliceSW chapter text requires a browser reader ticket");
+  e.blocked = true;
+  throw e;
+}
+
 async function tocMatchaNovels(url) {
   const base = url.match(/^(https?:\/\/[^/]+\/novela\/[^/?#]+)/i)?.[1];
   if (!base) throw new Error("MatchaNovels: open the novel page, not a chapter");
@@ -10195,7 +10228,7 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
       case "novelcool":
         return bodyNovelCool(chapterUrl);
       case "alicesw":
-        return bodyGeneric(chapterUrl, ".read-content, .j_readContent");
+        return bodyAlicesw(chapterUrl);
       case "novelphoenix":
         return bodyGeneric(chapterUrl, "#content");
       case "truyenfull":
