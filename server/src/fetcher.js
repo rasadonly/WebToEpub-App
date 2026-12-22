@@ -273,8 +273,34 @@ export async function httpPostText(url, body, contentType = "application/x-www-f
   }
 }
 
+/**
+ * Seed this instance's cookie jar with a warm-up GET (EmpireCMS/Jieqi
+ * search POSTs are only honoured when the session cookie from the search
+ * page rides along — a cold POST returns "No relevant content"). Used by
+ * the peer endpoint so a backup peer can run warmed POST searches, not
+ * just the Altare proxy fallback. Best-effort: never throws.
+ */
+export async function warmJar(url) {
+  try {
+    const host = new URL(url).hostname;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const r = await fetch(url, {
+        headers: { ...DEFAULT_HEADERS, "User-Agent": UA_POOL[0], Accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
+        redirect: "follow",
+        signal: ctrl.signal,
+      });
+      jarStore(host, r);
+      await r.arrayBuffer().catch(() => {});
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch { /* warm-up is best-effort */ }
+}
+
 /** POST through peer backends (their httpPostText ladder). Returns HTML or null. */
-export async function peerPostHtml(url, body, contentType) {
+export async function peerPostHtml(url, body, contentType, warmup) {
   for (const base of PEER_FETCH_URLS) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 25000);
@@ -287,7 +313,7 @@ export async function peerPostHtml(url, body, contentType) {
           "User-Agent": UA,
           Accept: "application/json",
         },
-        body: JSON.stringify({ url, method: "POST", body: String(body ?? ""), contentType }),
+        body: JSON.stringify({ url, method: "POST", body: String(body ?? ""), contentType, ...(warmup ? { warmup: String(warmup) } : {}) }),
         signal: ctrl.signal,
       });
       if (r.ok) {

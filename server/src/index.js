@@ -21,6 +21,7 @@ import {
   peerFetchHtmlLocal,
   httpPostText,
   peerPostHtml,
+  warmJar,
   jarCookieHeader,
   jarStore,
   decodeBodyText,
@@ -826,7 +827,20 @@ app.post("/api/peer/fetch", async (req, res) => {
     return res.status(400).json({ error: "invalid url" });
   }
   try {
-    const html = String(req.body?.method || "GET").toUpperCase() === "POST"
+    const isPost = String(req.body?.method || "GET").toUpperCase() === "POST";
+    // Warm-up GET before a POST (same-host only): seeds this peer's cookie
+    // jar so EmpireCMS/Jieqi searches return results instead of the cold
+    // "No relevant content" page. Lets a backup peer cover POST search if
+    // the Altare proxy fallback is down.
+    if (isPost && req.body?.warmup) {
+      try {
+        const w = new URL(String(req.body.warmup));
+        if (["http:", "https:"].includes(w.protocol) && w.hostname === new URL(target).hostname) {
+          await warmJar(w.href);
+        }
+      } catch { /* warm-up is best-effort */ }
+    }
+    const html = isPost
       ? await httpPostText(target, String(req.body?.body ?? ""), String(req.body?.contentType || "application/x-www-form-urlencoded"))
       : await peerFetchHtmlLocal(target);
     res.json({ html });
@@ -1064,6 +1078,7 @@ app.post("/api/proxy", express.raw({ type: "*/*", limit: "2mb" }), async (req, r
               "Content-Type": req.headers["content-type"] || "application/x-www-form-urlencoded",
               "x-altare-fallback": "1",
               ...(req.headers["x-proxy-origin"] ? { "x-proxy-origin": String(req.headers["x-proxy-origin"]) } : {}),
+              ...(req.headers["x-proxy-warmup"] ? { "x-proxy-warmup": String(req.headers["x-proxy-warmup"]) } : {}),
             },
             body: req.body,
             signal: ctrl2.signal,
@@ -1081,7 +1096,7 @@ app.post("/api/proxy", express.raw({ type: "*/*", limit: "2mb" }), async (req, r
       }
     }
     if (blocked && !req.headers["x-peer-hop"]) {
-      const viaPeer = await peerPostHtml(target, Buffer.isBuffer(req.body) ? req.body.toString("utf8") : String(req.body ?? ""), req.headers["content-type"] || "application/x-www-form-urlencoded").catch(() => null);
+      const viaPeer = await peerPostHtml(target, Buffer.isBuffer(req.body) ? req.body.toString("utf8") : String(req.body ?? ""), req.headers["content-type"] || "application/x-www-form-urlencoded", req.headers["x-proxy-warmup"] ? String(req.headers["x-proxy-warmup"]) : undefined).catch(() => null);
       if (viaPeer && !/<title>Just a moment|cf-chl|challenge-platform/i.test(viaPeer.slice(0, 4000))) {
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.setHeader("Access-Control-Allow-Origin", "*");
