@@ -712,7 +712,17 @@ class HttpClient {
             handler instanceof FetchJsonResponseHandler) {
             return true;
         }
-        return ret.responseXML != null;
+        if (ret.responseXML == null) return false;
+        // An empty search/login form parses fine but is not the page:
+        // require real substance so it cannot win the proxy race.
+        try {
+            const doc = ret.responseXML;
+            const text = (doc.body?.textContent || "").trim();
+            const links = doc.querySelectorAll ? doc.querySelectorAll("a").length : 0;
+            return text.length > 200 || links > 3;
+        } catch (_) {
+            return true;
+        }
     }
 
     // Mid-session proxy health: when the sticky proxy starts failing

@@ -692,11 +692,13 @@ async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
             if (!proxy && Number.isFinite(ra) && ra > 0) blockedHosts.add(host, ra);
           }
           if (!RETRY_STATUS.has(r.status) && r.status !== 403 && r.status !== 401) {
-            // 404 and friends won't change on retry with another proxy
-            if (r.status === 404) throw lastErr;
+            // Direct 404 is authoritative. A proxy 404 may be the
+            // proxy's own failure — try the next route; if every
+            // route 404s, lastErr still surfaces as HTTP 404.
+            if (r.status === 404 && !proxy) throw lastErr;
           }
         } catch (e) {
-          if (e?.status === 404) throw e;
+          if (e?.status === 404 && !proxy) throw e;
           if (!proxy) blockedHosts.add(host);
           lastErr = e;
         } finally {
@@ -828,12 +830,27 @@ function sanitizeHtml(html) {
   );
 }
 
+function splitSelectors(selectors) {
+  const out = [];
+  let depth = 0, cur = "";
+  for (const ch of String(selectors || "")) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth = Math.max(0, depth - 1);
+    if (ch === "," && depth === 0) { out.push(cur); cur = ""; }
+    else cur += ch;
+  }
+  if (cur.trim()) out.push(cur);
+  return out.map((x) => x.trim()).filter(Boolean);
+}
+
 function extractWithSelector(doc, selectors) {
-  for (const sel of String(selectors || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)) {
-    const el = doc.querySelector(sel);
+  for (const sel of splitSelectors(selectors)) {
+    // Largest match wins: first match is often a teaser/sidebar stub.
+    let el = null;
+    try {
+      const all = [...doc.querySelectorAll(sel)];
+      el = all.sort((a, b) => (b.textContent || "").length - (a.textContent || "").length)[0] || null;
+    } catch { el = null; }
     if (el) {
       stripInside(el, "script, style, ins, iframe, .ad, .ads, .advertisement, a[href*='utm_source'], a[href^='mailto:'], [hidden], .noprint, .mw-editsection, sup.reference");
       // Hidden elements carry machine data (template JSON, microformats,
@@ -4340,6 +4357,7 @@ export async function detectChapterSelectors(urlA, urlB) {
 function bodyByDensity(doc) {
   let best = null;
   let bestScore = 0;
+  const scored = [];
   const nodes = doc.querySelectorAll("div, article, section, main, td");
   nodes.forEach((el) => {
     const paras = el.querySelectorAll("p, br").length;
@@ -4352,11 +4370,15 @@ function bodyByDensity(doc) {
     );
     // Penalise link-heavy blocks (nav / chapter lists), reward paragraphs.
     const score = text.length * (1 - Math.min(linkText / text.length, 0.9)) + paras * 40 - links * 20;
-    if (score > bestScore) {
-      bestScore = score;
-      best = el;
-    }
+    scored.push({ el, score, textLen: text.length });
+    if (score > bestScore) bestScore = score;
   });
+  // Deepest/smallest node within 90% of best score: wrappers score high
+  // by containing the chapter plus nav/comments; the chapter block
+  // itself is nearly as dense but far smaller.
+  const near = scored.filter((x) => x.score >= bestScore * 0.9);
+  near.sort((a, b) => a.textLen - b.textLen);
+  best = near[0]?.el || null;
   if (!best) return "";
   stripInside(best, "script, style, iframe, ins, nav, header, footer, form, .ads, .adsbygoogle, a[href*='utm_'], a[href^='mailto:']");
   return sanitizeHtml(best.innerHTML);
@@ -5272,7 +5294,7 @@ async function tocNovelCool(url) {
   const chain = [anchor[1]];
   const seen = new Set(chain);
   let current = anchor[1];
-  for (let i = 0; i < 600; i++) {
+  for (let i = 0; i < 2000; i++) {
     let page;
     try { page = await getText(current); } catch { break; }
     const m = page.match(/pre_page\s*=\s*"(https?:\/\/[^"]*novelcool\.com\/chapter\/[^"]+\/\d+\.html)"/);

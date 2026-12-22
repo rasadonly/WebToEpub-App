@@ -354,6 +354,7 @@ export async function engineFetchToc(url: string): Promise<EngineChapter[]> {
     /* ignore */
   }
 
+  (win as unknown as { parser?: unknown }).parser = undefined;
   setInput(win, 'startingUrlInput', url);
   await win.main.onLoadAndAnalyseButtonClick();
   const parser = await waitForParser(win);
@@ -385,6 +386,7 @@ export async function engineFetchTocLive(
   if (!win.main) throw new Error('Engine not ready');
 
   try { win.main.resetUI(); } catch { /* ignore */ }
+  (win as unknown as { parser?: unknown }).parser = undefined;
   setInput(win, 'startingUrlInput', url);
 
   // Hook error log so failures surface immediately.
@@ -514,6 +516,7 @@ export async function enginePackEpub(
   // we must initialize it now so the engine knows how to pack the EPUB for this site.
   if (!win.parser && metadata.tocUrl) {
     try { win.main.resetUI(); } catch { /* ignore */ }
+    (win as unknown as { parser?: unknown }).parser = undefined;
     setInput(win, 'startingUrlInput', metadata.tocUrl);
     await win.main.onLoadAndAnalyseButtonClick();
     await waitForParser(win);
@@ -824,14 +827,15 @@ export async function engineSearch(
           // slug or the slug itself is chapter-like.
           const isReadChapter = /\/read\/[^/]+\/.+/i.test(u) ||
                                 /\/read\/(chapter|ch)-?\d+/i.test(u);
+          const pathOnly = u.split('?')[0].replace(/\/+$/, '');
           const isChapter = /\/chapter-?\d+/i.test(u) ||
-                            /\/ch-?\d+/i.test(u) ||
+                            /\/ch-?\d+(\/|$)/i.test(pathOnly) ||
                             isReadChapter ||
-                            /\/c\d+/i.test(u) ||
-                            /-chapter-\d+/i.test(u) ||
-                            /-ch-?\d+/i.test(u) ||
-                            /v\d+c\d+/i.test(u) ||
-                            /episode-?\d+/i.test(u) ||
+                            /\/c\d+(\/|$)/i.test(pathOnly) ||
+                            /-chapter-\d+(\/|$)/i.test(pathOnly) ||
+                            /-ch-?\d+(\/|$)/i.test(pathOnly) ||
+                            /\/v\d+c\d+(\/|$)/i.test(pathOnly) ||
+                            /\/episode-?\d+(\/|$)/i.test(pathOnly) ||
                             /\/\d{4}\/\d{2}\/\d{2}\//.test(u);
           return !isChapter;
         });
@@ -899,6 +903,7 @@ export async function engineLoadMetadata(url: string): Promise<EngineBookInfo> {
   const win = await ensureIframe();
   if (!win.main) throw new Error('Engine not ready');
   try { win.main.resetUI(); } catch { /* ignore */ }
+  (win as unknown as { parser?: unknown }).parser = undefined;
   setInput(win, 'startingUrlInput', url);
   await win.main.onLoadAndAnalyseButtonClick();
   await waitForParser(win);

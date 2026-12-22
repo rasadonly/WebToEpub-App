@@ -71,6 +71,7 @@ import { sendEpub } from "./download.js";
 import { getLibraryIndex, startLibraryIndex, refreshLibraryIndex } from "./libraryIndex.js";
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(cors({ origin: true, exposedHeaders: ["Content-Disposition"] }));
 app.use(compression());
 app.use(express.json({ limit: "10mb" }));
@@ -308,7 +309,7 @@ async function findLibraryCopies(title) {
 const shareAttempts = new Map(); // ip -> [timestamps]
 app.post("/api/library/share", express.raw({ type: "*/*", limit: "45mb" }), async (req, res) => {
   try {
-    const ip = String(req.headers["x-forwarded-for"] || req.ip || "").split(",")[0].trim();
+    const ip = String(req.ip || "").trim();
     const now = Date.now();
     const hits = (shareAttempts.get(ip) || []).filter((t) => now - t < 3600_000);
     if (hits.length >= 10) {
