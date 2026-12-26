@@ -13,6 +13,9 @@ import { fetchPagesComplete, getText, incompleteError, isIncomplete, looksLikeCh
 
 const COMMON_SELECTORS = [
   "ul.chapter-list a", ".chapter-list a", "#chapterlist a", "#list a", ".listchapter a", "#chapters a",
+  ".eplister li > a", // the MangaStream theme
+  // The Fictioneer theme, without the chapters it marks as locked or to come.
+  ".story__chapters li.chapter-group__list-item:not(._password):not(._future) > a",
 ];
 const STRONG = 10; // ~5 chapter-like links: good enough to stop digging
 const MAX_PAGES = 1000;

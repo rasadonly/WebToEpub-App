@@ -163,3 +163,22 @@ test("an AI outage leaves the list as found and is not asked again right away", 
   assert.equal((await list()).length, 13);
   assert.equal(requests.filter((r) => r.url === AI).length, 1);
 });
+
+test("release dates inside a link are not part of the chapter's name", () => {
+  const doc = parseHtml(`<ul class="x"><li><a href="/t/chapter-1"><span class="name">Chapter 1</span><span class="c-date">30-08-2026</span></a></li></ul>`);
+  assert.deepEqual(collectTocLinks(doc, `${SITE}/t`, [".x a"]).map((i) => i.title), ["Chapter 1"]);
+});
+
+test("a first-chapter button above a newest-first list, and ids that start with digits, keep the order right", () => {
+  const items = (...paths) => paths.map((p) => ({ url: `${SITE}/t/${p}`, title: "" }));
+  const order = (list) => sortChapterLinks(list).map((i) => i.url.split("/").pop());
+  assert.deepEqual(order(items("chapter-1", "chapter-5", "chapter-4", "chapter-3", "chapter-2")), [1, 2, 3, 4, 5].map((n) => `chapter-${n}`));
+  const ids = [3, 2, 1].map((n) => ({ url: `${SITE}/t/chapter/65f8efdb60${n}`, title: `Chapter ${n}` }));
+  assert.deepEqual(sortChapterLinks(ids).map((i) => i.title), ["Chapter 1", "Chapter 2", "Chapter 3"]);
+});
+
+test("the Fictioneer theme's locked chapters are left out", async (t) => {
+  const li = (n, cls = "") => `<li class="chapter-group__list-item ${cls}">${link(`/chapter/tale-${n}`, `Chapter ${n}`)}</li>`;
+  mockSite(t, { [BOOK]: `<section class="story__chapters"><ol>${range(1, 6).map((n) => li(n)).join("")}${li(7, "_password")}</ol></section>` });
+  assert.equal((await tocFromConfig(BOOK, null, "")).length, 6);
+});

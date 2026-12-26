@@ -33,6 +33,7 @@ import { bodyLightNovelTo, tocLightNovelTo } from "./parsers/lightnovelto.js";
 import { bodyReadAllNovel, tocReadAllNovel } from "./parsers/readallnovel.js";
 import { NOVELROLL_ORIGIN, bodyNovelRoll, tocNovelRoll } from "./parsers/novelroll.js";
 import { NOVELPING_AJAX, NOVELPING_ORIGIN, bodyNovelPing, tocNovelPing } from "./parsers/novelping.js";
+import { tocBlogArchive, tocBlogPage } from "./parsers/blogarchive.js";
 import { tocCrescentMoon } from "./parsers/crescentmoon.js";
 import { bodyNovelArrow, tocNovelArrow } from "./parsers/novelarrow.js";
 import { tocNovelFull } from "./parsers/novelfull.js";
@@ -886,6 +887,17 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
     if (at === 0 || (at > 0 && chapterNumber(list[at]) !== null)) return list;
     return [{ url: tocUrl, title: "" }, ...list.filter((i) => !isOwn(i))];
   };
+  // Blogs: a category, tag or label page, then a page of links to the chapters.
+  if (key === "generic" && !config?.toc?.length && !linkSelector) {
+    try {
+      const posts = await tocBlogArchive(tocUrl);
+      if (posts.length) { recordToc("blog-archive", posts.length); return posts; }
+      const linked = await tocBlogPage(tocUrl);
+      if (linked.length) { recordToc("blog-page", linked.length); return withMainFirst(linked); }
+    } catch (e) {
+      if (e?.blocked || isIncomplete(e)) throw e;
+    }
+  }
   const tocOut = {};
   const items = await tocFromConfig(tocUrl, config, linkSelector, tocOut).catch((e) => {
     if (e?.blocked || isIncomplete(e)) throw e;

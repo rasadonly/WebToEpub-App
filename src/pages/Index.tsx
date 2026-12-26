@@ -157,7 +157,7 @@ const Index = () => {
               },
               {
                 q: 'Which web novel sites are supported?',
-                a: 'LinkToEpub supports 239 sites including NovelFull, NovelFire, Scribble Hub, FreeWebNovel, WebNovel and many more.',
+                a: 'LinkToEpub supports 404 sites including NovelFull, NovelFire, Scribble Hub, FreeWebNovel, WebNovel and many more.',
               },
               {
                 q: 'Is LinkToEpub free?',

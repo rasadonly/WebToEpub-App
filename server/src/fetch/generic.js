@@ -335,7 +335,7 @@ export function supportedDomains() {
 }
 
 // Whole path segments only: /author/x is not a chapter, /author-s-pov/chapter-1 is.
-const NON_CHAPTER = /\/(login|register|signup|search|tag|genre|author|category|user|profile|contact|about|privacy|terms|feed|rss)(?=[/?#.]|$)/i;
+const NON_CHAPTER = /\/(login|register|signup|search|tag|genre|author|category|user|profile|contact|about|privacy|terms|feed|rss|comment-page-\d+)(?=[/?#.]|$)/i;
 
 /** Host without www./m., so a list may link to the other spelling of its site. */
 function siteOf(url) {
@@ -347,6 +347,15 @@ function siteOf(url) {
 }
 
 const READ_BUTTON = /^(?:(?:start|begin|continue)(?: reading)?|read(?: (?:now|online|first|latest|last|from start|from the beginning))?(?: chapter)?)$/i;
+
+/** A link's text without the release date that many themes put inside it. */
+function linkTitle(a) {
+  const full = textOf(a);
+  const dates = [...(a.querySelectorAll?.("time, [class*='date']") || [])].map(textOf)
+    .filter((t) => t.length < 30 && /\d/.test(t) && !/chap|^ch\b|第/i.test(t));
+  const bare = dates.reduce((text, date) => (text.endsWith(date) ? text.slice(0, -date.length).trim() : text), full);
+  return bare || full;
+}
 
 /** Turns anchors matched by a config's TOC selectors into chapter entries. */
 export function collectTocLinks(doc, pageUrl, selectors) {
@@ -369,12 +378,14 @@ export function collectTocLinks(doc, pageUrl, selectors) {
       const abs = absoluteUrl(pageUrl, href);
       if (site && siteOf(abs) !== site) return;
       if (NON_CHAPTER.test(abs)) return;
-      const title = (a.textContent || "").trim() || a.getAttribute?.("title") || "";
+      const title = linkTitle(a) || a.getAttribute?.("title") || "";
       const known = seen.get(abs);
       if (known) {
         // A "Start reading" button above the list is not the chapter's name.
         if (READ_BUTTON.test(known.title) && title) known.title = title;
-        return;
+        // Nor is a picture that links there first: the named link has the place.
+        if (known.title || !title) return;
+        out.splice(out.indexOf(known), 1);
       }
       const item = { url: abs, title };
       seen.set(abs, item);
@@ -564,7 +575,8 @@ const lastNumber = (text, re) => {
   const all = [...String(text || "").matchAll(re)];
   return all.length ? parseFloat(all.at(-1)[1]) : null;
 };
-const CHAPTER_NUMBER = /(?:^|[^a-z])(?:chapter|chap|episode|ch)[-_/ ]?(\d+(?:\.\d+)?)/gi;
+// Not the digits a random id ("chapter/65f8efdb603") starts with.
+const CHAPTER_NUMBER = /(?:^|[^a-z])(?:chapter|chap|episode|ch)[-_/ ]?(\d+(?:\.\d+)?)(?![0-9a-f]{6})/gi;
 const PART_NUMBER = /(?:^|[^a-z])(?:ep|part)[-_/ ]?(\d+(?:\.\d+)?)/gi;
 
 /** The chapter number in a link's address or title, or null. */
@@ -584,8 +596,9 @@ export function sortChapterLinks(items) {
   const numbers = decorated.map((d) => d.n).filter((n) => n !== null);
   if (numbers.length < Math.max(3, items.length * 0.6)) return items;
   // Only reorder a newest-first (descending) list; ascending lists keep
-  // page order.
-  if (numbers[0] <= numbers.at(-1) && new Set(numbers).size === numbers.length) return items;
+  // page order. A "Read first" button can put chapter 1 above such a list.
+  const newestFirst = numbers.filter((n, i) => i && n < numbers[i - 1]).length > numbers.length / 2;
+  if (numbers[0] <= numbers.at(-1) && !newestFirst && new Set(numbers).size === numbers.length) return items;
   // Numbers that start again in each volume cannot be sorted by: turn a
   // newest-first list around as a whole instead.
   if (new Set(numbers).size < numbers.length * 0.9) {
@@ -593,7 +606,7 @@ export function sortChapterLinks(items) {
     const rises = numbers.filter((n, i) => i && n > numbers[i - 1]).length;
     return falls > rises ? items.toReversed() : items;
   }
-  if (numbers[0] <= numbers.at(-1)) return items;
+  if (numbers[0] <= numbers.at(-1) && !newestFirst) return items;
   decorated.sort((x, y) => (x.n ?? Infinity) - (y.n ?? Infinity) || x.idx - y.idx);
   return decorated.map((d) => d.item);
 }
