@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { getBackendUrl } from '@/utils/backend';
+import { getAdminSecret, getBackendUrl } from '@/utils/backend';
+import { normalizeBookSearch } from '@/utils/librarySearch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,88 +14,26 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { ArrowLeft, BookmarkPlus, Check, CheckCircle2, ChevronDown, type LucideIcon, Loader2, Megaphone, Pencil, Plus, Send, Trash2, Trophy, Upload, X } from 'lucide-react';
 import {
-  type LucideIcon,
-  X,
-  ArrowLeft,
-  Loader2,
-  MessageSquare,
-  Send,
-  Pin,
-  Bug,
-  Globe,
-  MessagesSquare,
-  Megaphone,
-  Pencil,
-  Trash2,
-  ShieldCheck,
-  Search,
-  User,
-  Plus,
-  Clock,
-  Info,
-  BookMarked,
-  BookUp,
-  CheckCircle2,
-  Upload,
-  Trophy,
-  Check,
-  BookmarkPlus,
-  ChevronDown,
-  ChevronRight,
-} from 'lucide-react';
+  Avatar, BoardRow, CATEGORIES, CATEGORY_META, Empty, Identity, OfficialBadge, PostText, SearchField, ThreadRow, YouBadge,
+  byActivity, count, timeAgo, type BoardInfo, type Category, type Comment, type ShareInfo, type Thread,
+} from './forum/parts';
+
+type View = 'list' | 'thread' | 'new' | 'rankings' | 'requests' | 'board';
 
 interface ForumModalProps {
   open: boolean;
   onClose: () => void;
   /** Deep-link entry point: open straight into a view (e.g. from /rankings). */
   initialView?: 'list' | 'rankings' | 'requests';
-  /** Deep-link entry point: preselect a category filter (e.g. book_request from /requests). */
-  initialCategory?: Category;
 }
-
-type Category = 'report_error' | 'new_site' | 'general' | 'book_request';
-
-interface Thread {
-  id: string;
-  title: string;
-  body: string;
-  category: Category;
-  author_name: string;
-  avatar_url: string | null;
-  is_pinned: boolean;
-  comment_count: number;
-  created_at: string;
-  updated_at: string;
-  upvotes?: number;
-}
-
-interface Comment {
-  id: string;
-  thread_id: string;
-  body: string;
-  author_name: string;
-  avatar_url: string | null;
-  created_at: string;
-  upvotes?: number;
-}
-
-const CATEGORY_META: Record<Category, { label: string; icon: LucideIcon; bg: string; color: string; border: string }> = {
-  report_error: { label: 'Site Error', icon: Bug, bg: 'bg-red-500/10 dark:bg-red-500/20', color: 'text-red-600 dark:text-red-400', border: 'border-red-500/20' },
-  new_site: { label: 'New Site Request', icon: Globe, bg: 'bg-blue-500/10 dark:bg-blue-500/20', color: 'text-blue-600 dark:text-blue-400', border: 'border-blue-500/20' },
-  general: { label: 'General Chat', icon: MessagesSquare, bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', color: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-500/20' },
-  book_request: { label: 'Book Request', icon: BookMarked, bg: 'bg-violet-500/10 dark:bg-violet-500/20', color: 'text-violet-600 dark:text-violet-400', border: 'border-violet-500/20' },
-};
 
 /* Book-request sharing: when a reader uploads the requested EPUB, the share
    flow posts a marker comment in the request thread. The first marker wins —
    it tells both the list and the thread that the request was fulfilled, and
    who to thank. */
 const SHARE_MARKER = '📚 SHARED';
-interface ShareInfo {
-  by: string;
-  at: string;
-}
 function shareFromComment(c: { body: string; author_name: string; created_at: string }): ShareInfo | null {
   if (!c.body || !c.body.startsWith(SHARE_MARKER)) return null;
   return { by: c.author_name, at: c.created_at };
@@ -172,176 +111,16 @@ function getOrCreateProfile(): { name: string; avatar_url: string } {
 }
 function newToken() { return crypto.randomUUID(); }
 
-function timeAgo(iso: string) {
-  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (diff < 60) return 'just now';
-  if (diff < 3600) return `${Math.round(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.round(diff / 3600)}h ago`;
-  if (diff < 86400 * 30) return `${Math.round(diff / 86400)}d ago`;
-  if (diff < 86400 * 365) return `${Math.round(diff / (86400 * 30))}mo ago`;
-  return `${Math.round(diff / (86400 * 365))}y ago`;
-}
-
-function fullDate(iso: string) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function Avatar({ name, url, className = "w-8 h-8" }: { name: string; url?: string | null; className?: string }) {
-  const letter = (name || '?').trim().charAt(0).toUpperCase() || '?';
-  const hue = (letter.charCodeAt(0) * 37) % 360;
-  if (url) {
-    return (
-      <img
-        src={url}
-        alt={name}
-        className={`${className} rounded-full object-cover bg-muted shrink-0 shadow-2xs border border-border/50`}
-        onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')}
-      />
-    );
-  }
-  return (
-    <div
-      className={`${className} rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 shadow-2xs border border-white/20`}
-      style={{ background: `linear-gradient(135deg, hsl(${hue}, 70%, 50%), hsl(${(hue + 40) % 360}, 70%, 40%))` }}
-    >
-      {letter}
-    </div>
-  );
-}
-
-function ThreadRow({ t, mine, onOpen, share }: { t: Thread; mine: boolean; onOpen: () => void; share?: ShareInfo | null }) {
-  const meta = CATEGORY_META[t.category];
-  const Icon = meta.icon;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/40 transition-colors"
-    >
-      <span className={`hidden sm:grid w-9 h-9 shrink-0 place-items-center rounded-lg border ${meta.bg} ${meta.border}`}>
-        <Icon className={`w-4 h-4 ${meta.color}`} />
-      </span>
-      <span className="flex-1 min-w-0">
-        <span className="flex items-center gap-2 min-w-0">
-          <span className="font-semibold text-sm text-foreground truncate">{t.title}</span>
-          {t.is_pinned && <OfficialBadge />}
-          {mine && (
-            <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20">
-              <ShieldCheck className="w-3 h-3" /> You
-            </span>
-          )}
-          {t.category === 'book_request' &&
-            (share ? (
-              <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
-                <CheckCircle2 className="w-3 h-3" /> Shared by {share.by}
-              </span>
-            ) : (
-              <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
-                <Clock className="w-3 h-3" /> Waiting for a share
-              </span>
-            ))}
-        </span>
-        <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground min-w-0">
-          <Avatar name={t.author_name} url={t.avatar_url} className="w-4 h-4" />
-          <span className="font-medium truncate">{t.author_name}</span>
-          <span aria-hidden="true">·</span>
-          <span className="shrink-0">{meta.label}</span>
-          <span aria-hidden="true">·</span>
-          <span className="shrink-0">{timeAgo(t.created_at)}</span>
-        </span>
-      </span>
-      <span className="hidden md:flex flex-col items-end gap-0.5 shrink-0 w-32 text-[11px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1 font-semibold text-foreground/80">
-          <MessageSquare className="w-3.5 h-3.5 text-primary" />
-          {t.comment_count} {t.comment_count === 1 ? 'reply' : 'replies'}
-        </span>
-        <span>Last activity {timeAgo(t.updated_at)}</span>
-      </span>
-      <span className="md:hidden shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
-        <MessageSquare className="w-3.5 h-3.5 text-primary" />
-        {t.comment_count}
-      </span>
-    </button>
-  );
-}
-
-/* Board index row (screenshot-style forum home): one board per category plus
-   Announcements. The whole row filters to that board; the latest thread's
-   title opens the thread itself. */
-interface BoardInfo {
-  key: string;
-  label: string;
-  icon: LucideIcon;
-  tile: string;
-  iconColor: string;
-  posts: number;
-  latest: Thread | null;
-  filter: 'all' | Category;
-}
-
-function BoardRow({ board, onSelect, onOpenThread }: { board: BoardInfo; onSelect: () => void; onOpenThread: (t: Thread) => void }) {
-  const Icon = board.icon;
-  const latest = board.latest;
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onSelect}
-      onKeyDown={(e) => { if (e.key === 'Enter') onSelect(); }}
-      className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-muted/40 transition-colors cursor-pointer"
-    >
-      <span className={`w-10 h-10 shrink-0 grid place-items-center rounded-md ${board.tile}`}>
-        <Icon className={`w-5 h-5 ${board.iconColor}`} />
-      </span>
-      <span className="font-semibold text-[15px] text-foreground shrink-0">{board.label}</span>
-      <span className="flex-1" />
-      <span className="text-right shrink-0 w-12">
-        <span className="block text-base font-semibold leading-none text-foreground">{board.posts}</span>
-        <span className="block text-[11px] text-muted-foreground mt-1">posts</span>
-      </span>
-      {latest ? (
-        <span className="hidden md:flex items-start gap-2.5 w-72 shrink-0 min-w-0">
-          <Avatar name={latest.author_name} url={latest.avatar_url} className="w-9 h-9" />
-          <span className="min-w-0">
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onOpenThread(latest); }}
-              className="block text-left text-[13px] font-medium leading-snug text-foreground hover:text-primary line-clamp-2"
-            >
-              {latest.title}
-            </button>
-            <span className="mt-0.5 block text-[11px] truncate">
-              <span className="font-medium text-primary">{latest.author_name}</span>
-              <span className="text-muted-foreground">, {fullDate(latest.updated_at)}</span>
-            </span>
-          </span>
-        </span>
-      ) : (
-        <span className="hidden md:block w-72 shrink-0 text-[11px] text-muted-foreground italic">No posts yet</span>
-      )}
-    </div>
-  );
-}
-
-/* Official posts are the ones the team pins (pinning requires the admin
-   password server-side). Badges never come from a display name — anyone can
-   type any name, so a name-based "admin" badge would be trivially fakeable. */
-function OfficialBadge() {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-foreground">
-      <ShieldCheck className="w-3 h-3" /> Official
-    </span>
-  );
-}
-
-export function ForumModal({ open, onClose, initialView, initialCategory }: ForumModalProps) {
+export function ForumModal({ open, onClose, initialView }: ForumModalProps) {
   const { toast } = useToast();
-  const [threadReturnView, setThreadReturnView] = useState<'list' | 'requests' | 'board'>('list');
-  const [view, setView] = useState<'list' | 'thread' | 'new' | 'rankings' | 'requests' | 'board'>(
-    initialView === 'rankings' ? 'rankings' : initialView === 'requests' ? 'requests' : 'list'
-  );
+  const [view, setView] = useState<View>(initialView || 'list');
+  // Where Back leads from a post and from the "New post" form.
+  const [threadReturnView, setThreadReturnView] = useState<View>('list');
+  const [newReturnView, setNewReturnView] = useState<View>('list');
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const replyRef = useRef<HTMLTextAreaElement>(null);
+  const [query, setQuery] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [activeBoard, setActiveBoard] = useState<BoardInfo | null>(null);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [loading, setLoading] = useState(false);
@@ -362,7 +141,6 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
   // Comment compose
   const [commentBody, setCommentBody] = useState('');
   const [postingComment, setPostingComment] = useState(false);
-  const [showComposerProfile, setShowComposerProfile] = useState(false);
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editCommentBody, setEditCommentBody] = useState('');
 
@@ -396,13 +174,14 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
       .order('is_pinned', { ascending: false })
       .order('created_at', { ascending: false })
       .limit(200);
-    if (error) toast({ title: 'Failed to load forum', description: error.message, variant: 'destructive' });
+    setLoadError(error?.message || '');
+    if (error) console.warn('[forum]', error.message);
     else {
       setThreads((data as Thread[]) || []);
       void loadShares((data as Thread[]) || []);
     }
     setLoading(false);
-  }, [toast, loadShares]);
+  }, [loadShares]);
 
   const loadComments = useCallback(
     async (threadId: string) => {
@@ -412,7 +191,7 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
         .select('id,thread_id,body,author_name,avatar_url,created_at')
         .eq('thread_id', threadId)
         .order('created_at', { ascending: true });
-      if (error) toast({ title: 'Failed to load comments', description: error.message, variant: 'destructive' });
+      if (error) toast({ title: 'Could not load the replies', description: error.message, variant: 'destructive' });
       else setComments((data as Comment[]) || []);
       setLoadingComments(false);
     },
@@ -420,13 +199,29 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
   );
 
   useEffect(() => {
+    if (open) void loadThreads();
+  }, [open, loadThreads]);
+
+  const goBack = useCallback(() => {
+    setView(view === 'thread' ? threadReturnView : view === 'new' ? newReturnView : 'list');
+  }, [view, threadReturnView, newReturnView]);
+
+  useEffect(() => {
     if (!open) return;
-    void loadThreads();
-    const onKey = (e: KeyboardEvent) =>
-      e.key === 'Escape' && (view === 'list' ? onClose() : setView(view === 'thread' ? threadReturnView : 'list'));
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      // While typing, Escape only leaves the field: it must not throw a draft away.
+      const field = document.activeElement as HTMLElement | null;
+      if (field?.matches('input, textarea')) field.blur();
+      else if (view === 'list') onClose();
+      else goBack();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, view, onClose, loadThreads, threadReturnView]);
+  }, [open, view, onClose, goBack]);
+
+  // Every page starts at its top.
+  useEffect(() => { bodyRef.current?.scrollTo(0, 0); }, [view, activeThread?.id]);
 
   // Lock the page behind the forum while it is open: without this, a fast
   // (momentum) scroll inside the forum chains past the forum's scroll
@@ -439,8 +234,9 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
     return () => { document.body.style.overflow = prev; };
   }, [open]);
 
-  const openThread = async (t: Thread) => {
-    setThreadReturnView(view === 'requests' ? 'requests' : view === 'board' ? 'board' : 'list');
+  const openThread = async (t: Thread, returnTo: View = view) => {
+    setThreadReturnView(returnTo);
+    setComments([]);
     setActiveThread(t);
     setView('thread');
     setEditingThread(false);
@@ -453,6 +249,10 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
   };
 
   const isMine = (id: string) => !!getTokens()[id];
+  // Readers may change their own posts; the owner, once logged in to the Admin
+  // panel, may change any.
+  const isAdmin = !!getAdminSecret();
+  const canChange = (id: string) => isAdmin || isMine(id);
 
   const requireProfile = () => {
     const name = authorName.trim() || 'Reader';
@@ -460,9 +260,26 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
     return { name, avatar_url: authorAvatar.trim() || null };
   };
 
-  const promptAdmin = () => {
-    const p = window.prompt('Admin password (leave empty to cancel):') || '';
-    return p.trim();
+  /** Run a change with this browser's edit token, or as admin: the saved panel
+   *  password first, then by asking for it. */
+  const runChange = async <R extends { error: { message: string } | null }>(
+    id: string,
+    run: (token: string, admin: string | null) => PromiseLike<R>
+  ): Promise<R | null> => {
+    const token = getTokens()[id];
+    if (token) return run(token, null);
+    const saved = await run('', getAdminSecret());
+    if (!saved.error) return saved;
+    const typed = window.prompt('Admin password (leave empty to cancel):')?.trim();
+    return typed ? run('', typed) : null;
+  };
+
+  const startPost = (category: Category) => {
+    setNewTitle('');
+    setNewBody('');
+    setNewCategory(category);
+    setNewReturnView(view);
+    setView('new');
   };
 
   const createThread = async () => {
@@ -477,7 +294,7 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
       .from('forum_threads')
       .insert({
         title: newTitle.trim().slice(0, 200),
-        body: newBody.trim().slice(0, 5000),
+        body: (newBody.trim() || (newCategory === 'book_request' ? 'Looking for this book. If you have the EPUB, please share it here.' : '')).slice(0, 5000),
         category: newCategory,
         author_name: name,
         avatar_url,
@@ -487,24 +304,17 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
       .single();
     setPosting(false);
     if (error || !data) {
-      toast({ title: 'Failed to post thread', description: error?.message || 'Permission error', variant: 'destructive' });
+      toast({ title: 'Could not post', description: error?.message || 'Permission error', variant: 'destructive' });
       return;
     }
     saveToken(data.id, token);
-    setNewTitle('');
-    setNewBody('');
-    setNewCategory('general');
-    await loadThreads();
-    setView('list');
-    toast({ title: 'Thread posted' });
+    void loadThreads();
+    void openThread(data as Thread, newReturnView);
+    toast({ title: 'Posted' });
   };
 
   // --- Book Requests board --------------------------------------------------
   const [reqQuery, setReqQuery] = useState('');
-  const [showAddRequest, setShowAddRequest] = useState(false);
-  const [reqTitle, setReqTitle] = useState('');
-  const [reqBody, setReqBody] = useState('');
-  const [reqPosting, setReqPosting] = useState(false);
 
   const requestBoardThreads = useMemo(() => {
     const q = reqQuery.trim().toLowerCase();
@@ -526,52 +336,18 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
       });
   }, [threads, reqQuery, shares]);
 
-  const createBoardRequest = async () => {
-    if (!reqTitle.trim()) {
-      toast({ title: 'Book title required', variant: 'destructive' });
-      return;
-    }
-    setReqPosting(true);
-    const { name, avatar_url } = requireProfile();
-    const token = newToken();
-    const { data, error } = await supabase
-      .from('forum_threads')
-      .insert({
-        title: reqTitle.trim().slice(0, 200),
-        body: (reqBody.trim() || 'Looking for this book — if you have the EPUB, please share it in this thread.').slice(0, 5000),
-        category: 'book_request',
-        author_name: name,
-        avatar_url,
-        edit_token: token,
-      })
-      .select('id,title,body,category,author_name,avatar_url,is_pinned,comment_count,created_at,updated_at')
-      .single();
-    setReqPosting(false);
-    if (error || !data) {
-      toast({ title: 'Failed to post request', description: error?.message || 'Error', variant: 'destructive' });
-      return;
-    }
-    saveToken(data.id, token);
-    setReqTitle('');
-    setReqBody('');
-    setShowAddRequest(false);
-    await loadThreads();
-    toast({ title: 'Request posted', description: 'Readers who have this book can now share it here.' });
-  };
-
   const saveThreadEdit = async () => {
     if (!activeThread) return;
-    const token = getTokens()[activeThread.id];
-    const admin = token ? '' : promptAdmin();
-    if (!token && !admin) return;
-    const { data, error } = await supabase.rpc('update_forum_thread', {
+    const result = await runChange(activeThread.id, (token, admin) => supabase.rpc('update_forum_thread', {
       p_id: activeThread.id,
-      p_token: token || '',
+      p_token: token,
       p_title: newTitle.trim().slice(0, 200),
       p_body: newBody.trim().slice(0, 5000),
       p_category: newCategory,
-      p_admin: admin || null,
-    });
+      p_admin: admin ?? undefined,
+    }));
+    if (!result) return;
+    const { data, error } = result;
     if (error) {
       toast({ title: 'Edit failed', description: error.message, variant: 'destructive' });
       return;
@@ -580,19 +356,18 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
     setActiveThread(updated);
     setEditingThread(false);
     await loadThreads();
-    toast({ title: 'Thread updated' });
+    toast({ title: 'Post updated' });
   };
 
   const deleteThread = async (t: Thread) => {
-    if (!confirm(`Delete thread "${t.title}"?`)) return;
-    const token = getTokens()[t.id];
-    const admin = token ? '' : promptAdmin();
-    if (!token && !admin) return;
-    const { error } = await supabase.rpc('delete_forum_thread', {
+    if (!confirm(`Delete “${t.title}” and its replies? This cannot be undone.`)) return;
+    const result = await runChange(t.id, (token, admin) => supabase.rpc('delete_forum_thread', {
       p_id: t.id,
-      p_token: token || '',
-      p_admin: admin || null,
-    });
+      p_token: token,
+      p_admin: admin ?? undefined,
+    }));
+    if (!result) return;
+    const { error } = result;
     if (error) {
       toast({ title: 'Delete failed', description: error.message, variant: 'destructive' });
       return;
@@ -600,7 +375,7 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
     removeToken(t.id);
     if (activeThread?.id === t.id) setView(threadReturnView);
     await loadThreads();
-    toast({ title: 'Thread deleted' });
+    toast({ title: 'Post deleted' });
   };
 
   const bumpCount = (threadId: string, delta: number) => {
@@ -634,7 +409,7 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
       .single();
     setPostingComment(false);
     if (error || !data) {
-      toast({ title: 'Failed to post comment', description: error?.message || 'Error', variant: 'destructive' });
+      toast({ title: 'Could not post the reply', description: error?.message || 'Error', variant: 'destructive' });
       return;
     }
     saveToken(data.id, token);
@@ -907,15 +682,14 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
   };
 
   const saveCommentEdit = async (c: Comment) => {
-    const token = getTokens()[c.id];
-    const admin = token ? '' : promptAdmin();
-    if (!token && !admin) return;
-    const { data, error } = await supabase.rpc('update_forum_comment', {
+    const result = await runChange(c.id, (token, admin) => supabase.rpc('update_forum_comment', {
       p_id: c.id,
-      p_token: token || '',
+      p_token: token,
       p_body: editCommentBody.trim().slice(0, 3000),
-      p_admin: admin || null,
-    });
+      p_admin: admin ?? undefined,
+    }));
+    if (!result) return;
+    const { data, error } = result;
     if (error) {
       toast({ title: 'Edit failed', description: error.message, variant: 'destructive' });
       return;
@@ -925,15 +699,14 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
   };
 
   const deleteComment = async (c: Comment) => {
-    if (!confirm('Delete this comment?')) return;
-    const token = getTokens()[c.id];
-    const admin = token ? '' : promptAdmin();
-    if (!token && !admin) return;
-    const { error } = await supabase.rpc('delete_forum_comment', {
+    if (!confirm('Delete this reply?')) return;
+    const result = await runChange(c.id, (token, admin) => supabase.rpc('delete_forum_comment', {
       p_id: c.id,
-      p_token: token || '',
-      p_admin: admin || null,
-    });
+      p_token: token,
+      p_admin: admin ?? undefined,
+    }));
+    if (!result) return;
+    const { error } = result;
     if (error) {
       toast({ title: 'Delete failed', description: error.message, variant: 'destructive' });
       return;
@@ -943,314 +716,195 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
     if (activeThread) bumpCount(activeThread.id, -1);
   };
 
-  // Board index (screenshot-style forum home): one board per category plus
-  // Announcements (pinned threads). Counts are the number of threads
-  // (posts) in the board — replies are NOT posts, so comment_count is
-  // never added here (2026-12-10: the old count added replies and
-  // showed 6 for Site Error when it only has 3 threads).
+  // One board per category, plus Announcements (pinned posts) when there are any.
+  // Counts are posts; replies are not posts.
   const boards: BoardInfo[] = useMemo(() => {
-    const listFor = (cat: Category) => threads.filter((t) => t.category === cat);
-    const postCount = (list: Thread[]) => list.length;
-    const latestOf = (list: Thread[]) =>
-      [...list].sort((a, b) => +new Date(b.updated_at) - +new Date(a.updated_at))[0] ?? null;
-    const pinned = threads.filter((t) => t.is_pinned);
-    const cats: BoardInfo[] = (['report_error', 'new_site', 'general', 'book_request'] as Category[]).map((cat) => {
-      const list = listFor(cat);
-      const meta = CATEGORY_META[cat];
-      return {
-        key: cat,
-        label: meta.label,
-        icon: meta.icon,
-        tile: `${meta.bg} border ${meta.border}`,
-        iconColor: meta.color,
-        posts: postCount(list),
-        latest: latestOf(list),
-        filter: cat,
-      };
+    const board = (key: string, label: string, icon: LucideIcon, look: string, filter: BoardInfo['filter'], list: Thread[]) => ({
+      key, label, icon, look, filter, posts: list.length, latest: byActivity(list)[0] ?? null,
     });
+    const pinned = threads.filter((t) => t.is_pinned);
     return [
-      {
-        key: 'announcements',
-        label: 'Announcements',
-        icon: Megaphone,
-        tile: 'bg-white border border-border',
-        iconColor: 'text-slate-900',
-        posts: postCount(pinned),
-        latest: latestOf(pinned),
-        filter: 'all' as const,
-      },
-      ...cats,
+      ...(pinned.length ? [board('announcements', 'Announcements', Megaphone, 'bg-muted text-foreground', 'pinned', pinned)] : []),
+      ...CATEGORIES.map((c) => {
+        const meta = CATEGORY_META[c];
+        return board(c, meta.label, meta.icon, `${meta.bg} ${meta.color}`, c, threads.filter((t) => t.category === c));
+      }),
     ];
   }, [threads]);
 
-  const recentActivity = useMemo(
-    () => [...threads].sort((a, b) => +new Date(b.updated_at) - +new Date(a.updated_at)).slice(0, 5),
-    [threads]
-  );
+  const recentActivity = useMemo(() => byActivity(threads).slice(0, 6), [threads]);
+
+  const found = useMemo(() => {
+    const q = normalizeBookSearch(query);
+    return q ? byActivity(threads.filter((t) => normalizeBookSearch(`${t.title} ${t.body} ${t.author_name}`).includes(q))) : [];
+  }, [threads, query]);
 
   // Board page: the threads belonging to the open board, newest activity first.
   const boardThreads = useMemo(() => {
     if (!activeBoard) return [];
     const list =
-      activeBoard.filter === 'all'
+      activeBoard.filter === 'pinned'
         ? threads.filter((t) => t.is_pinned)
         : threads.filter((t) => t.category === activeBoard.filter);
-    return [...list].sort((a, b) => +new Date(b.updated_at) - +new Date(a.updated_at));
+    return byActivity(list);
   }, [threads, activeBoard]);
 
   const openBoard = (b: BoardInfo) => {
+    // Book requests have a page of their own, with search and sharing.
+    if (b.filter === 'book_request') return setView('requests');
     setActiveBoard(b);
     setView('board');
   };
 
   if (!open) return null;
 
+  const identity = (
+    <Identity
+      name={authorName}
+      avatar={authorAvatar}
+      onName={setAuthorName}
+      onAvatar={setAuthorAvatar}
+      onDone={() => {
+        const { name } = requireProfile();
+        setAuthorName(name);
+      }}
+    />
+  );
+  const rows = (list: Thread[], showBoard = false) => (
+    <div className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-card">
+      {list.map((t) => (
+        <ThreadRow key={t.id} t={t} mine={isMine(t.id)} share={shares[t.id]} showBoard={showBoard} onOpen={() => openThread(t)} />
+      ))}
+    </div>
+  );
+  const categoryButtons = CATEGORIES.map((c) => {
+    const { icon: Icon, label, color } = CATEGORY_META[c];
+    return (
+      <button
+        key={c} type="button" aria-pressed={newCategory === c} onClick={() => setNewCategory(c)}
+        className={`flex flex-col items-start gap-1.5 rounded-lg border p-3 text-left text-sm font-medium transition-colors ${newCategory === c ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border bg-card hover:bg-muted/50'}`}
+      >
+        <Icon className={`h-4 w-4 ${color}`} />
+        {label}
+      </button>
+    );
+  });
+  const changeButtons = (what: string, onEdit: () => void, onDelete: () => void) => (
+    <div className="flex justify-end gap-1">
+      <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={onEdit} aria-label={`Edit ${what}`}><Pencil className="h-3.5 w-3.5" /> Edit</Button>
+      <Button size="sm" variant="ghost" className="h-8 text-xs text-destructive hover:text-accent-foreground" onClick={onDelete} aria-label={`Delete ${what}`}><Trash2 className="h-3.5 w-3.5" /> Delete</Button>
+    </div>
+  );
+  const spinner = (label: string) => (
+    <div role="status" className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
+      <Loader2 className="h-4 w-4 animate-spin" /> {label}
+    </div>
+  );
+  // Shown instead of any list of posts while there is nothing to list yet.
+  const notLoaded = threads.length ? null : loading ? spinner('Loading posts…') : loadError ? (
+    <Empty title="The forum could not be loaded.">
+      <Button variant="outline" size="sm" onClick={() => void loadThreads()}>Try again</Button>
+    </Empty>
+  ) : null;
+
+  const heading: Record<View, [title: string, note: string]> = {
+    list: ['Community Forum', 'Report problems, request sites and books, or just chat'],
+    board: [activeBoard?.label || 'Board', count(boardThreads.length, 'post', 'posts')],
+    requests: [CATEGORY_META.book_request.label, 'Ask for a book, or share one someone needs'],
+    rankings: ['Top Novels', 'Ranked by what readers have read'],
+    new: ['New post', 'Everyone can read and answer it'],
+    thread: [activeThread ? CATEGORY_META[activeThread.category].label : 'Post', activeThread ? `Posted ${timeAgo(activeThread.created_at)}` : ''],
+  };
+  const postCategory: Category | null =
+    view === 'list' ? 'general'
+      : view === 'requests' ? 'book_request'
+        : view === 'board' && activeBoard && activeBoard.filter !== 'pinned' ? activeBoard.filter : null;
+
   return (
-    <div className="fixed inset-0 z-[100] bg-background/95 backdrop-blur-xl flex flex-col animate-in fade-in duration-200">
-      {/* Modern Forum Top Header Bar */}
-      <div className="sticky top-0 z-20 border-b border-border/80 bg-card/90 backdrop-blur-md shadow-xs">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3 min-w-0">
-            {view !== 'list' && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setView(view === 'thread' ? threadReturnView : 'list')}
-                className="gap-1.5 rounded-full hover:bg-muted font-medium text-xs -ml-1"
-              >
-                <ArrowLeft className="w-4 h-4" /> <span>Back</span>
-              </Button>
-            )}
-            <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground grid place-items-center shrink-0 shadow-md font-bold">
-              <MessagesSquare className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="font-display font-extrabold text-base sm:text-lg truncate leading-none flex items-center gap-2">
-                <span>{view === 'list' ? 'Community Forum' : view === 'thread' ? activeThread?.title : view === 'board' ? activeBoard?.label ?? 'Board' : 'Create New Thread'}</span>
-              </div>
-              <div className="text-xs text-muted-foreground truncate mt-0.5">
-                {view === 'list'
-                  ? 'Official support forum for LinkToEpub — report site errors, request new sites, get help'
-                  : view === 'thread'
-                  ? `Started by ${activeThread?.author_name} · ${fullDate(activeThread?.created_at || '')}`
-                  : view === 'board'
-                  ? `${boardThreads.length} ${boardThreads.length === 1 ? 'thread' : 'threads'} in ${activeBoard?.label ?? 'this board'}`
-                  : 'Start a discussion or request a new web novel site'}
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full shrink-0 hover:bg-muted">
-              <X className="w-5 h-5" />
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={heading[view][0]}
+      className="fixed inset-0 z-[100] flex flex-col bg-background animate-in fade-in duration-200"
+    >
+      <header className="border-b border-border bg-card">
+        <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-2.5 sm:px-6">
+          {view !== 'list' && (
+            <Button variant="ghost" size="icon" onClick={goBack} aria-label="Back" className="-ml-1 shrink-0">
+              <ArrowLeft className="h-5 w-5" />
             </Button>
+          )}
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-lg font-bold leading-tight text-foreground">{heading[view][0]}</h2>
+            <p className="truncate text-xs text-muted-foreground">{heading[view][1]}</p>
           </div>
+          {postCategory && (
+            <Button size="sm" onClick={() => startPost(postCategory)} className="shrink-0">
+              <Plus className="h-4 w-4" /> {postCategory === 'book_request' ? 'Request' : 'New post'}
+            </Button>
+          )}
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close forum" className="-mr-1 shrink-0">
+            <X className="h-5 w-5" />
+          </Button>
         </div>
-      </div>
+      </header>
 
-      {/* Main Forum Body */}
-      <div className="flex-1 overflow-y-auto overscroll-contain">
-        {/* LIST VIEW */}
+      <div ref={bodyRef} className="flex-1 overflow-y-auto overscroll-contain">
+        {/* FRONT PAGE */}
         {view === 'list' && (
-          <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
-            <h2 className="text-2xl font-bold tracking-tight text-foreground">Forums</h2>
-            {/* Quick actions */}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                onClick={() => {
-                  setNewTitle('');
-                  setNewBody('');
-                  setNewCategory('general');
-                  setView('new');
-                }}
-                className="gap-2 rounded-xl h-9 px-4 font-bold text-xs bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shrink-0"
-              >
-                <Plus className="w-4 h-4" /> New Discussion
-              </Button>
-
-            </div>
-
-            {/* Trust & safety note */}
-            <div className="flex items-start gap-2.5 rounded-xl border border-border/70 bg-muted/30 px-3.5 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
-              <Info className="w-3.5 h-3.5 mt-px shrink-0 text-primary" />
-              <p>
-                Posts from the LinkToEpub team are <span className="font-semibold text-foreground">pinned</span> and carry the{' '}
-                <span className="font-semibold text-foreground">Official</span> badge. Display names are not verified — anyone can
-                choose any name, and the team will never ask for your password here.
-              </p>
-            </div>
-
-            {/* Boards + Recent Activity */}
-            {loading ? (
-              <div className="flex flex-col items-center justify-center py-20 text-center space-y-3">
-                <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                <p className="text-sm font-medium text-muted-foreground">Fetching community threads…</p>
-              </div>
+          <div className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
+            <SearchField value={query} onChange={setQuery} label="Search all posts" />
+            {notLoaded || (query.trim() ? (
+              found.length ? rows(found, true) : <Empty title={`No post matches “${query.trim()}”.`} />
             ) : (
-              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] items-stretch">
-                <div className="space-y-6 min-w-0">
-                  {/* Board index — screenshot-style forum home */}
-                  <section className="space-y-2">
-                    <div className="rounded-xl border border-border/80 bg-muted/30 divide-y divide-border/60 overflow-hidden">
-                      <div className="px-4 py-3 text-[15px] font-semibold text-foreground">Platform</div>
-                      {boards.map((b) => (
-                        <BoardRow key={b.key} board={b} onSelect={() => openBoard(b)} onOpenThread={openThread} />
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => setView('rankings')}
-                        className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-muted/40 transition-colors cursor-pointer"
-                      >
-                        <span className="w-10 h-10 shrink-0 grid place-items-center rounded-md bg-amber-500/10 border border-amber-500/20">
-                          <Trophy className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-                        </span>
-                        <span className="font-semibold text-[15px] text-foreground shrink-0">Top Novels</span>
-                        <span className="flex-1" />
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-                          View list <ChevronRight className="w-4 h-4" />
-                        </span>
-                      </button>
-                    </div>
-                  </section>
-                </div>
-                <aside className="hidden lg:block relative min-h-0">
-                  <div className="absolute inset-0 rounded-xl border border-border/80 bg-muted/30 overflow-hidden flex flex-col">
-                    <div className="px-4 py-3 text-[15px] font-semibold text-foreground border-b border-border/60">Recent Activity</div>
-                    {recentActivity.length === 0 ? (
-                      <p className="px-4 py-6 text-xs text-muted-foreground">No recent activity yet.</p>
-                    ) : (
-                      <div className="divide-y divide-border/60 min-h-0 flex-1 overflow-y-auto">
-                        {recentActivity.map((t) => {
-                          const meta = CATEGORY_META[t.category];
-                          return (
-                            <div
-                              key={t.id}
-                              role="button"
-                              tabIndex={0}
-                              onClick={() => openThread(t)}
-                              onKeyDown={(e) => { if (e.key === 'Enter') openThread(t); }}
-                              className="px-4 py-3.5 hover:bg-muted/40 transition-colors cursor-pointer"
-                            >
-                              <div className="flex items-start gap-2.5">
-                                <Avatar name={t.author_name} url={t.avatar_url} className="w-9 h-9" />
-                                <div className="min-w-0">
-                                  <p className="text-sm font-semibold leading-snug line-clamp-2 text-foreground">{t.title}</p>
-                                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                    <span className="font-medium text-foreground/80">{t.author_name}</span> posted a topic in{' '}
-                                    <span className="font-semibold text-foreground">{meta.label}</span>
-                                  </p>
-                                </div>
-                              </div>
-                              <p className="mt-2 text-xs leading-relaxed text-muted-foreground line-clamp-3">{t.body}</p>
-                              <div className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
-                                <span className="inline-flex items-center gap-1">
-                                  <Clock className="w-3 h-3" />
-                                  {timeAgo(t.updated_at)}
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                  <MessageSquare className="w-3 h-3" />
-                                  {t.comment_count} {t.comment_count === 1 ? 'reply' : 'replies'}
-                                </span>
-                                <span className={`ml-auto rounded-md px-2 py-0.5 text-[10px] font-semibold ${meta.bg} ${meta.color}`}>
-                                  {meta.label}
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
+              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+                <section className="space-y-2">
+                  <h3 className="text-sm font-semibold text-muted-foreground">Boards</h3>
+                  <div className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-card">
+                    {boards.map((b) => (
+                      <BoardRow
+                        key={b.key} icon={b.icon} look={b.look} label={b.label}
+                        note={b.latest ? `${b.latest.title} · ${timeAgo(b.latest.updated_at)}` : 'No posts yet'}
+                        right={b.posts ? count(b.posts, 'post', 'posts') : undefined}
+                        onOpen={() => openBoard(b)}
+                      />
+                    ))}
+                    <BoardRow icon={Trophy} look="bg-amber-500/10 text-amber-600" label="Top Novels" note="Vote for the novels you have read" onOpen={() => setView('rankings')} />
                   </div>
-                </aside>
+                </section>
+                {recentActivity.length > 0 && (
+                  <section className="space-y-2">
+                    <h3 className="text-sm font-semibold text-muted-foreground">Latest activity</h3>
+                    {rows(recentActivity, true)}
+                  </section>
+                )}
               </div>
-            )}
+            ))}
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Only posts marked <span className="font-semibold text-foreground">Official</span> come from the LinkToEpub team. Anyone
+              can choose any name, and the team never asks for a password here.
+            </p>
           </div>
         )}
 
-        {/* BOARD VIEW — one board's threads on their own page */}
+        {/* ONE BOARD */}
         {view === 'board' && activeBoard && (
-          <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="space-y-0.5">
-                <h2 className="text-2xl font-bold tracking-tight text-foreground">{activeBoard.label}</h2>
-                <p className="text-xs text-muted-foreground">
-                  {boardThreads.length} {boardThreads.length === 1 ? 'thread' : 'threads'} · {activeBoard.posts} posts
-                </p>
-              </div>
-              <Button
-                onClick={() => {
-                  setNewTitle('');
-                  setNewBody('');
-                  setNewCategory(activeBoard.filter === 'all' ? 'general' : activeBoard.filter);
-                  setView('new');
-                }}
-                className="gap-2 rounded-xl h-9 px-4 font-bold text-xs bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shrink-0"
-              >
-                <Plus className="w-4 h-4" /> New Discussion
-              </Button>
-            </div>
-            {boardThreads.length === 0 ? (
-              <div className="text-center py-16 px-4 border-2 border-dashed border-border/80 rounded-2xl bg-card/50 space-y-3">
-                <div className="w-12 h-12 rounded-full bg-primary/10 text-primary grid place-items-center mx-auto">
-                  <MessagesSquare className="w-6 h-6" />
-                </div>
-                <h3 className="text-base font-bold text-foreground">No threads in this board yet</h3>
-                <p className="text-xs text-muted-foreground max-w-sm mx-auto">Be the first to start a discussion here.</p>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-border/80 bg-card divide-y divide-border/60 overflow-hidden shadow-xs">
-                {boardThreads.map((t) => (
-                  <ThreadRow key={t.id} t={t} mine={isMine(t.id)} onOpen={() => openThread(t)} share={shares[t.id] || null} />
-                ))}
-              </div>
-            )}
+          <div className="mx-auto max-w-3xl p-4 sm:p-6">
+            {notLoaded || (boardThreads.length ? rows(boardThreads) : <Empty title="No posts here yet.">Be the first to start one.</Empty>)}
           </div>
         )}
 
-        {/* TOP RANKINGS VIEW */}
+        {/* TOP NOVELS */}
         {view === 'rankings' && (
-          <div className="max-w-3xl mx-auto p-4 sm:p-6 space-y-5 w-full">
-            <div className="space-y-1">
-              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-amber-500" /> Top Novel Rankings
-              </h2>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Ranked by the community: a novel climbs when readers mark it{' '}
-                <span className="font-semibold text-foreground">Already Read</span>. Mark your own reads and your{' '}
-                <span className="font-semibold text-foreground">Will Read</span> list to shape the board — each genre
-                (Xianxia, Wuxia, Fantasy…) has its own ranking.
-              </p>
-            </div>
-
-            <ProfileFields
-              name={authorName}
-              avatar={authorAvatar}
-              onName={setAuthorName}
-              onAvatar={setAuthorAvatar}
-              compact
-            />
-
+          <div className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
+            <p className="text-sm text-muted-foreground">
+              A novel climbs when readers mark it <span className="font-semibold text-foreground">Read</span>. Mark yours, or save one
+              as <span className="font-semibold text-foreground">Will Read</span>.
+            </p>
             {/* Search (spans all genres while a query is typed) */}
-            <div className="relative">
-              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <Input
-                value={rankQuery}
-                onChange={(e) => setRankQuery(e.target.value)}
-                placeholder="Search novels by title or author…"
-                className="pl-9 h-10 text-sm rounded-xl bg-card border-border/80"
-              />
-              {rankQuery && (
-                <button
-                  type="button"
-                  onClick={() => setRankQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  aria-label="Clear search"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
+            <SearchField value={rankQuery} onChange={setRankQuery} label="Search novels by title or author" />
             {rankQuery.trim() && (
-              <p className="-mt-3 text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Searching all genres for “{rankQuery.trim()}” — {rankedList.length}{' '}
                 {rankedList.length === 1 ? 'match' : 'matches'}.
               </p>
@@ -1275,7 +929,7 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
                   >
                     <span>{cat === 'All' ? 'All Genres' : cat}</span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${isSelected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'}`}
+                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${isSelected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'}`}
                     >
                       {count}
                     </span>
@@ -1293,7 +947,7 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
                 className="w-full flex items-center justify-between text-left"
               >
                 <span className="text-sm font-bold text-foreground flex items-center gap-2">
-                  <Plus className="w-4 h-4 text-primary" /> Add your favourite novel
+                  <Plus className="w-4 h-4 text-primary" /> Add a novel
                 </span>
                 <ChevronDown
                   className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${showAddNovel ? 'rotate-180' : ''}`}
@@ -1307,6 +961,7 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
                   onChange={(e) => setNewNovelTitle(e.target.value)}
                   maxLength={200}
                   placeholder="Novel title (exact)"
+                  aria-label="Novel title"
                   className="h-10 text-sm rounded-xl bg-background border-border/80"
                 />
                 <Input
@@ -1314,6 +969,7 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
                   onChange={(e) => setNewNovelAuthor(e.target.value)}
                   maxLength={120}
                   placeholder="Author (optional)"
+                  aria-label="Author"
                   className="h-10 text-sm rounded-xl bg-background border-border/80"
                 />
               </div>
@@ -1406,10 +1062,10 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
                           {idx + 1}
                         </span>
                         <span className="flex-1 min-w-0">
-                          <span className="block font-semibold text-sm text-foreground break-words sm:truncate">
+                          <span className="block font-semibold text-sm text-foreground break-words">
                             {novel.title}
                           </span>
-                          <span className="block text-[11px] text-muted-foreground break-words sm:truncate">
+                          <span className="block text-xs text-muted-foreground break-words sm:truncate">
                             {novel.author || 'Unknown author'} · {novel.category} · added by {novel.added_by}
                           </span>
                         </span>
@@ -1420,8 +1076,9 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
                           size="sm"
                           variant={mine === 'read' ? 'default' : 'outline'}
                           disabled={busy}
+                          aria-pressed={mine === 'read'}
                           onClick={() => void setMark(novel, mine === 'read' ? null : 'read')}
-                          className="h-8 rounded-lg text-[11px] font-bold gap-1 flex-1 sm:flex-none"
+                          className="h-8 rounded-lg text-xs font-bold gap-1 flex-1 sm:flex-none"
                         >
                           <Check className="w-3.5 h-3.5" /> Read · {read}
                         </Button>
@@ -1430,8 +1087,9 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
                           size="sm"
                           variant={mine === 'will_read' ? 'default' : 'outline'}
                           disabled={busy}
+                          aria-pressed={mine === 'will_read'}
                           onClick={() => void setMark(novel, mine === 'will_read' ? null : 'will_read')}
-                          className="h-8 rounded-lg text-[11px] font-bold gap-1 flex-1 sm:flex-none"
+                          className="h-8 rounded-lg text-xs font-bold gap-1 flex-1 sm:flex-none"
                         >
                           <BookmarkPlus className="w-3.5 h-3.5" /> Will Read · {will}
                         </Button>
@@ -1441,519 +1099,188 @@ export function ForumModal({ open, onClose, initialView, initialCategory }: Foru
                 })}
               </div>
             )}
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Your marks are saved under your forum display name on this browser. Tap your active mark again to
-              remove it, or tap the other button to switch.
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Your marks are saved under your forum name on this browser. Tap a mark again to remove it.
             </p>
+            {identity}
           </div>
         )}
 
-        {/* BOOK REQUESTS BOARD VIEW */}
+        {/* BOOK REQUESTS */}
         {view === 'requests' && (
-          <div className="max-w-3xl mx-auto p-4 sm:p-6 space-y-5 w-full">
-            <div className="space-y-1">
-              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <BookMarked className="w-5 h-5 text-violet-500" /> Book Requests &amp; Sharing
-              </h2>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Ask for a book you cannot find. If you have a book someone asked for, open the request and upload
-                your EPUB — it goes straight into the Community Library and you are thanked by name in the thread.
-              </p>
-            </div>
+          <div className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
+            <p className="text-sm text-muted-foreground">
+              Have a book someone is looking for? Open the request and upload your EPUB. It goes into the Community Library and you are
+              thanked by name.
+            </p>
+            <SearchField value={reqQuery} onChange={setReqQuery} label="Search requests" />
+            {notLoaded || (requestBoardThreads.length ? rows(requestBoardThreads) : reqQuery.trim() ? (
+              <Empty title={`No request matches “${reqQuery.trim()}”.`}>Be the first to ask for it.</Empty>
+            ) : (
+              <Empty title="No book requests yet." />
+            ))}
+          </div>
+        )}
 
-            <ProfileFields
-              name={authorName}
-              avatar={authorAvatar}
-              onName={setAuthorName}
-              onAvatar={setAuthorAvatar}
-              compact
-            />
-
-            {/* Search requests */}
-            <div className="relative">
-              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        {/* NEW POST */}
+        {view === 'new' && (
+          <form
+            onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); void createThread(); }}
+            className="mx-auto max-w-2xl space-y-5 p-4 sm:p-6"
+          >
+            <fieldset className="space-y-2">
+              <legend className="mb-2 text-sm font-medium">What is it about?</legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{categoryButtons}</div>
+              <p className="text-sm text-muted-foreground">{CATEGORY_META[newCategory].hint}</p>
+            </fieldset>
+            <div className="space-y-1.5">
+              <Label htmlFor="forum-title">{newCategory === 'book_request' ? 'Book title' : 'Title'}</Label>
               <Input
-                value={reqQuery}
-                onChange={(e) => setReqQuery(e.target.value)}
-                placeholder="Search requests by book title…"
-                className="pl-9 h-10 text-sm rounded-xl bg-card border-border/80"
+                id="forum-title" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={200} required
+                placeholder={CATEGORY_META[newCategory].titleExample} className="h-10 bg-card text-sm"
               />
-              {reqQuery && (
-                <button
-                  type="button"
-                  onClick={() => setReqQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  aria-label="Clear search"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
             </div>
-            {reqQuery.trim() && (
-              <p className="-mt-3 text-[11px] text-muted-foreground">
-                {requestBoardThreads.length} {requestBoardThreads.length === 1 ? 'request matches' : 'requests match'} “
-                {reqQuery.trim()}”.
-              </p>
-            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="forum-body">Details{newCategory === 'book_request' && ' (optional)'}</Label>
+              <Textarea
+                id="forum-body" value={newBody} onChange={(e) => setNewBody(e.target.value)} maxLength={5000} rows={7}
+                placeholder={newCategory === 'book_request' ? 'Author, language, edition or chapters you need' : undefined}
+                className="resize-y bg-card text-sm"
+              />
+            </div>
+            {identity}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={goBack} disabled={posting}>Cancel</Button>
+              <Button type="submit" disabled={posting || !newTitle.trim()}>
+                {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Post
+              </Button>
+            </div>
+          </form>
+        )}
 
-            {/* Add new request (collapsed until clicked) */}
-            <div className="bg-card border border-border/80 rounded-2xl p-4 shadow-sm space-y-3">
-              <button
-                type="button"
-                onClick={() => setShowAddRequest((v) => !v)}
-                aria-expanded={showAddRequest}
-                className="w-full flex items-center justify-between text-left"
-              >
-                <span className="text-sm font-bold text-foreground flex items-center gap-2">
-                  <Plus className="w-4 h-4 text-violet-500" /> Add new request
-                </span>
-                <ChevronDown
-                  className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${showAddRequest ? 'rotate-180' : ''}`}
-                />
-              </button>
-              {showAddRequest && (
-                <>
-                  <Input
-                    value={reqTitle}
-                    onChange={(e) => setReqTitle(e.target.value)}
-                    maxLength={200}
-                    placeholder="Book title you are looking for (exact)"
-                    className="h-10 text-sm rounded-xl bg-background border-border/80"
-                  />
-                  <Textarea
-                    value={reqBody}
-                    onChange={(e) => setReqBody(e.target.value)}
-                    rows={3}
-                    maxLength={5000}
-                    placeholder="Details that help a sharer match it: author, language, edition, chapter range… (optional)"
-                    className="text-sm rounded-xl bg-background border-border/80"
-                  />
-                  <div className="flex justify-end">
-                    <Button
-                      type="button"
-                      onClick={createBoardRequest}
-                      disabled={reqPosting || !reqTitle.trim()}
-                      className="gap-2 rounded-xl text-xs font-bold h-10"
-                    >
-                      {reqPosting ? <Loader2 className="w-4 h-4 animate-spin" /> : <BookMarked className="w-4 h-4" />}{' '}
-                      Post Request
-                    </Button>
+        {/* ONE POST AND ITS REPLIES */}
+        {view === 'thread' && activeThread && (
+          <div className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
+            <article className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6">
+              {editingThread ? (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Board">{categoryButtons}</div>
+                  <Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={200} aria-label="Title" className="font-semibold" />
+                  <Textarea value={newBody} onChange={(e) => setNewBody(e.target.value)} rows={6} maxLength={5000} aria-label="Details" />
+                  <div className="flex justify-end gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setEditingThread(false)}>Cancel</Button>
+                    <Button size="sm" onClick={saveThreadEdit} disabled={!newTitle.trim()}>Save</Button>
                   </div>
+                </div>
+              ) : (
+                <>
+                  <h1 className="text-xl font-bold leading-snug text-foreground [overflow-wrap:anywhere] sm:text-2xl">{activeThread.title}</h1>
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <Avatar name={activeThread.author_name} url={activeThread.avatar_url} className="h-7 w-7" />
+                    <span className="font-semibold text-foreground [overflow-wrap:anywhere]">{activeThread.author_name}</span>
+                    {activeThread.is_pinned && <OfficialBadge />}
+                    {isMine(activeThread.id) && <YouBadge />}
+                  </div>
+                  {activeThread.body && <PostText>{activeThread.body}</PostText>}
+                  {canChange(activeThread.id) && changeButtons('post', () => { setNewTitle(activeThread.title); setNewBody(activeThread.body); setNewCategory(activeThread.category); setEditingThread(true); }, () => deleteThread(activeThread))}
                 </>
               )}
-            </div>
+            </article>
 
-            {/* All requests */}
-            {loading ? (
-              <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground py-10">
-                <Loader2 className="w-4 h-4 animate-spin text-primary" /> Loading requests…
-              </div>
-            ) : requestBoardThreads.length === 0 ? (
-              <div className="p-8 text-center border border-dashed border-border/80 rounded-2xl bg-card/40 space-y-1">
-                {reqQuery.trim() ? (
-                  <>
-                    <p className="text-sm font-semibold text-muted-foreground">
-                      No requests match “{reqQuery.trim()}”.
-                    </p>
-                    <p className="text-xs text-muted-foreground/70">
-                      Nobody has asked for it yet — be the first with Add new request above.
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-sm font-semibold text-muted-foreground">No book requests yet.</p>
-                    <p className="text-xs text-muted-foreground/70">
-                      Ask for the first one with Add new request above.
-                    </p>
-                  </>
-                )}
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-violet-500/30 bg-card divide-y divide-border/60 overflow-hidden shadow-xs">
-                {requestBoardThreads.map((t) => (
-                  <ThreadRow key={t.id} t={t} mine={isMine(t.id)} onOpen={() => openThread(t)} share={shares[t.id] || null} />
-                ))}
-              </div>
-            )}
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Requests still waiting for a share are shown first. Open any request to reply — or to upload the EPUB
-              if you have it.
-            </p>
-          </div>
-        )}
-
-        {/* CREATE NEW THREAD VIEW */}
-        {view === 'new' && (
-          <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-5">
-            <div className="bg-card border border-border/80 rounded-2xl p-5 shadow-sm space-y-4">
-              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <Plus className="w-5 h-5 text-primary" /> Post a new discussion
-              </h2>
-
-              <div className="rounded-xl border border-border/70 bg-muted/30 px-3.5 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
-                <span className="font-semibold text-foreground">Posting guidelines:</span> for a site error, include the
-                site name, the page URL you tried, and the exact error message. For a new site, include the site's
-                homepage URL. One topic per thread helps the team answer faster.
-              </div>
-
-              {newCategory === 'book_request' && (
-                <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 px-3.5 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
-                  <span className="font-semibold text-foreground">Asking for a book:</span> use the book's exact title
-                  as the topic. If another reader has the EPUB, they can upload it right from your request — it lands
-                  in the Community Library for everyone, and the sharer is thanked here by name.
-                </div>
-              )}
-
-              <ProfileFields
-                name={authorName}
-                avatar={authorAvatar}
-                onName={setAuthorName}
-                onAvatar={setAuthorAvatar}
-              />
-
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Select Category</Label>
-                <Select value={newCategory} onValueChange={(v) => setNewCategory(v as Category)}>
-                  <SelectTrigger className="h-10 rounded-xl bg-background border-border/80">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="z-[120]">
-                    <SelectItem value="general">General Discussion & Novel Recommendations</SelectItem>
-                    <SelectItem value="report_error">Report Site Error or Broken Chapters</SelectItem>
-                    <SelectItem value="new_site">Request Support for a New Site</SelectItem>
-                    <SelectItem value="book_request">Request a Book (ask the community for an EPUB)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Topic Title</Label>
-                <Input
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  maxLength={200}
-                  placeholder={newCategory === 'book_request' ? 'e.g. Mother of Learning — complete EPUB' : 'e.g. Please add support for a new site or report a NovelFull error...'}
-                  className="h-10 text-sm rounded-xl bg-background border-border/80"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Description & Details</Label>
-                <Textarea
-                  value={newBody}
-                  onChange={(e) => setNewBody(e.target.value)}
-                  maxLength={5000}
-                  rows={7}
-                  placeholder={newCategory === 'book_request' ? 'Which book exactly? Author, language, edition or chapter range if it matters…' : 'Include novel URLs, error messages, or details to help us fix/add it quickly...'}
-                  className="text-sm rounded-xl bg-background border-border/80 resize-y"
-                />
-              </div>
-
-              <div className="flex gap-2 justify-end pt-2">
-                <Button variant="outline" onClick={() => setView('list')} disabled={posting} className="rounded-xl text-xs font-bold">
-                  Cancel
-                </Button>
-                <Button onClick={createThread} disabled={posting || !newTitle.trim()} className="gap-2 rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground">
-                  {posting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Publish Thread
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* THREAD DETAIL & COMMENTS VIEW */}
-        {view === 'thread' && activeThread && (
-          <div className="max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
-            {/* Main OP Thread Post */}
-            <div className="border border-border/80 rounded-2xl p-5 sm:p-6 bg-card shadow-sm space-y-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <Avatar name={activeThread.author_name} url={activeThread.avatar_url} className="w-10 h-10" />
-                  <div>
-                    <div className="font-bold text-sm sm:text-base text-foreground flex items-center gap-2">
-                      <span>{activeThread.author_name}</span>
-                      {activeThread.is_pinned && <OfficialBadge />}
-                    </div>
-                    <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
-                      <span>{timeAgo(activeThread.created_at)}</span>
-                      {(() => {
-                        const meta = CATEGORY_META[activeThread.category];
-                        const Icon = meta.icon;
-                        return (
-                          <span className={`inline-flex items-center gap-1 font-bold text-[10px] ${meta.color}`}>
-                            <Icon className="w-3 h-3" /> {meta.label}
-                          </span>
-                        );
-                      })()}
-                    </div>
-                  </div>
-                </div>
-
-                {activeThread.is_pinned && (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-500 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
-                    <Pin className="w-3.5 h-3.5 fill-amber-500" /> Pinned
-                  </span>
-                )}
-              </div>
-
-              {editingThread ? (
-                <div className="space-y-3 pt-2">
-                  <Select value={newCategory} onValueChange={(v) => setNewCategory(v as Category)}>
-                    <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
-                    <SelectContent className="z-[120]">
-                      <SelectItem value="general">General Discussion</SelectItem>
-                      <SelectItem value="report_error">Report Site Error</SelectItem>
-                      <SelectItem value="new_site">Request New Site</SelectItem>
-                      <SelectItem value="book_request">Book Request</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={200} className="rounded-xl font-bold" />
-                  <Textarea value={newBody} onChange={(e) => setNewBody(e.target.value)} rows={6} maxLength={5000} className="rounded-xl" />
-                  <div className="flex gap-2 justify-end">
-                    <Button variant="outline" size="sm" onClick={() => setEditingThread(false)} className="rounded-xl">Cancel</Button>
-                    <Button size="sm" onClick={saveThreadEdit} className="rounded-xl">Save Changes</Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <h1 className="font-display text-xl sm:text-2xl font-extrabold text-foreground leading-tight break-words">
-                    {activeThread.title}
-                  </h1>
-                  {activeThread.body && (
-                    <p className="text-sm sm:text-base leading-relaxed text-foreground/90 whitespace-pre-wrap break-words font-normal">
-                      {activeThread.body}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {!editingThread && (
-                <div className="pt-3 flex items-center justify-end border-t border-border/50">
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="ghost" onClick={() => setEditingThread(true)} className="gap-1 text-xs rounded-lg">
-                      <Pencil className="w-3.5 h-3.5" /> Edit
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => deleteThread(activeThread)} className="gap-1 text-xs text-red-500 hover:text-red-600 rounded-lg">
-                      <Trash2 className="w-3.5 h-3.5" /> Delete
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Comments Section */}
-            {activeThread.category === 'book_request' &&
-              (activeShare ? (
-                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 sm:p-5 flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
-                  <div className="text-sm">
-                    <p className="font-bold text-foreground">Shared by {activeShare.by} — thank you! 🙏</p>
-                    <p className="text-muted-foreground mt-1">
-                      This book is now in the <span className="font-semibold text-foreground">Community Library</span>.
-                      Open the Library and search &ldquo;{activeThread.title}&rdquo; to download it.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-2xl border border-violet-500/30 bg-violet-500/5 p-4 sm:p-5 space-y-3">
-                  <div className="flex items-start gap-3">
-                    <BookUp className="w-5 h-5 text-violet-500 shrink-0 mt-0.5" />
-                    <div className="text-sm">
-                      <p className="font-bold text-foreground">Have this book as an EPUB?</p>
-                      <p className="text-muted-foreground mt-1">
-                        Share it here — the file goes straight into the Community Library for everyone who is asking,
-                        and you will be credited as the sharer in this request.
-                      </p>
-                    </div>
-                  </div>
-                  <input
-                    ref={shareFileRef}
-                    type="file"
-                    accept=".epub,application/epub+zip"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = '';
-                      if (f) void handleShareFile(f);
-                    }}
-                  />
-                  <Button
-                    type="button"
-                    onClick={() => shareFileRef.current?.click()}
-                    disabled={shareUploading}
-                    className="gap-2 rounded-xl text-xs font-bold"
-                  >
-                    {shareUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                    {shareUploading ? 'Uploading to the library…' : 'Upload EPUB for this request'}
-                  </Button>
-                  <p className="text-[11px] text-muted-foreground">
-                    EPUB only, 100 KB – 40 MB. It will be shared under your forum name:{' '}
-                    <span className="font-semibold text-foreground">{authorName.trim() || 'Reader'}</span> (change it in
-                    the reply box below).
+            {activeThread.category === 'book_request' && (activeShare ? (
+              <div className="flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                <div>
+                  <p className="font-semibold text-foreground">Shared by {activeShare.by}. Thank you!</p>
+                  <p className="mt-1 text-muted-foreground">
+                    Open the Community Library and search “{activeThread.title}” to download it.
                   </p>
                 </div>
-              ))}
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between font-bold text-sm text-foreground">
-                <span className="flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-primary" />
-                  {activeThread.comment_count} {activeThread.comment_count === 1 ? 'Reply' : 'Replies'}
-                </span>
               </div>
-
-              {loadingComments ? (
-                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground py-8">
-                  <Loader2 className="w-4 h-4 animate-spin text-primary" /> Loading comments…
+            ) : (
+              <div className="space-y-3 rounded-xl border border-violet-500/30 bg-violet-500/5 p-4 text-sm">
+                <div>
+                  <p className="font-semibold text-foreground">Do you have this book as an EPUB?</p>
+                  <p className="mt-1 text-muted-foreground">
+                    Upload it and it goes into the Community Library for everyone, with thanks to {authorName.trim() || 'Reader'}. EPUB files
+                    from 100 KB to 40 MB.
+                  </p>
                 </div>
-              ) : comments.length === 0 ? (
-                <div className="p-8 text-center border border-dashed border-border/80 rounded-2xl bg-card/40 space-y-1">
-                  <p className="text-sm font-semibold text-muted-foreground">No replies yet.</p>
-                  <p className="text-xs text-muted-foreground/70">Share your thoughts or answer the question below.</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {comments.map((c) => (
-                    <div key={c.id} className="border border-border/80 rounded-2xl p-4 bg-card shadow-xs space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <Avatar name={c.author_name} url={c.avatar_url} className="w-7 h-7" />
-                          <span className="font-bold text-xs text-foreground">{c.author_name}</span>
-                          <span className="text-[11px] text-muted-foreground font-mono">· {timeAgo(c.created_at)}</span>
-                          {isMine(c.id) && (
-                            <span className="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.2 rounded border border-primary/20">
-                              You
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {editingCommentId === c.id ? (
-                        <div className="space-y-2 pt-1">
-                          <Textarea
-                            value={editCommentBody}
-                            onChange={(e) => setEditCommentBody(e.target.value)}
-                            rows={3}
-                            maxLength={3000}
-                            className="text-xs rounded-xl"
-                          />
-                          <div className="flex gap-2 justify-end">
-                            <Button size="sm" variant="outline" onClick={() => setEditingCommentId(null)} className="h-7 text-xs rounded-lg">
-                              Cancel
-                            </Button>
-                            <Button size="sm" onClick={() => saveCommentEdit(c)} className="h-7 text-xs rounded-lg">Save</Button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div>
-                          <p className="text-xs sm:text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap break-words">{c.body}</p>
-                          <div className="flex gap-2 mt-2 pt-2 border-t border-border/40 justify-end">
-                            <Button size="sm" variant="ghost" className="h-6 text-[11px] gap-1 px-2" onClick={() => { setEditingCommentId(c.id); setEditCommentBody(c.body); }}>
-                              <Pencil className="w-3 h-3" /> Edit
-                            </Button>
-                            <Button size="sm" variant="ghost" className="h-6 text-[11px] gap-1 px-2 text-red-500 hover:text-red-600" onClick={() => deleteComment(c)}>
-                              <Trash2 className="w-3 h-3" /> Delete
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Comment Composer: identity fields stay hidden until the user asks to change them */}
-            <div className="border border-border/80 rounded-2xl p-3 bg-card shadow-md space-y-2 sticky bottom-3 backdrop-blur-lg">
-              <div className="flex items-center gap-2">
-                <Avatar name={authorName} url={authorAvatar} className="w-6 h-6" />
-                <span className="text-xs text-muted-foreground">
-                  Posting as <span className="font-semibold text-foreground">{authorName}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (showComposerProfile) saveProfile(authorName.trim(), authorAvatar.trim());
-                    setShowComposerProfile((v) => !v);
+                <input
+                  ref={shareFileRef}
+                  type="file"
+                  accept=".epub,application/epub+zip"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (f) void handleShareFile(f);
                   }}
-                  className="ml-auto text-[11px] font-semibold text-primary hover:underline shrink-0"
-                >
-                  {showComposerProfile ? 'Done' : 'Change'}
-                </button>
-              </div>
-              {showComposerProfile && (
-                <ProfileFields
-                  name={authorName}
-                  avatar={authorAvatar}
-                  onName={setAuthorName}
-                  onAvatar={setAuthorAvatar}
-                  compact
                 />
-              )}
-              <Textarea
-                value={commentBody}
-                onChange={(e) => setCommentBody(e.target.value)}
-                rows={3}
-                maxLength={3000}
-                placeholder="Write a constructive reply…"
-                className="rounded-xl text-xs sm:text-sm bg-background border-border/80 resize-none focus-visible:ring-primary/20"
-              />
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground font-mono">{commentBody.length}/3000</span>
-                <Button
-                  size="sm"
-                  onClick={postComment}
-                  disabled={postingComment || !commentBody.trim()}
-                  className="gap-1.5 rounded-xl font-bold text-xs bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
-                >
-                  {postingComment ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Post Reply
+                <Button type="button" size="sm" onClick={() => shareFileRef.current?.click()} disabled={shareUploading}>
+                  {shareUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                  {shareUploading ? 'Uploading…' : 'Upload EPUB'}
                 </Button>
               </div>
-            </div>
+            ))}
+
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-foreground">
+                  {count(loadingComments ? activeThread.comment_count : comments.length, 'reply', 'replies')}
+                </h3>
+                {comments.length > 2 && (
+                  <Button size="sm" variant="outline" onClick={() => replyRef.current?.focus()}>Reply</Button>
+                )}
+              </div>
+              {loadingComments ? spinner('Loading replies…') : comments.map((c) => (
+                <article key={c.id} className="space-y-2 rounded-xl border border-border bg-card p-4">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <Avatar name={c.author_name} url={c.avatar_url} className="h-6 w-6" />
+                    <span className="font-semibold text-foreground [overflow-wrap:anywhere]">{c.author_name}</span>
+                    {isMine(c.id) && <YouBadge />}
+                    <span className="text-xs text-muted-foreground">{timeAgo(c.created_at)}</span>
+                  </div>
+                  {editingCommentId === c.id ? (
+                    <div className="space-y-2">
+                      <Textarea value={editCommentBody} onChange={(e) => setEditCommentBody(e.target.value)} rows={4} maxLength={3000} aria-label="Reply" />
+                      <div className="flex justify-end gap-2">
+                        <Button size="sm" variant="outline" onClick={() => setEditingCommentId(null)}>Cancel</Button>
+                        <Button size="sm" onClick={() => saveCommentEdit(c)} disabled={!editCommentBody.trim()}>Save</Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <PostText>{c.body}</PostText>
+                      {canChange(c.id) && changeButtons(
+                        'reply',
+                        () => { setEditingCommentId(c.id); setEditCommentBody(c.body); },
+                        () => deleteComment(c)
+                      )}
+                    </>
+                  )}
+                </article>
+              ))}
+            </section>
+
+            <form
+              onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); void postComment(); }}
+              className="space-y-3 rounded-xl border border-border bg-card p-4"
+            >
+              {identity}
+              <Textarea
+                ref={replyRef} value={commentBody} onChange={(e) => setCommentBody(e.target.value)} rows={3} maxLength={3000}
+                placeholder="Write a reply" aria-label="Write a reply" className="resize-y text-sm"
+              />
+              <div className="flex items-center justify-end gap-3">
+                {commentBody.length > 2500 && <span className="text-xs text-muted-foreground">{3000 - commentBody.length} letters left</span>}
+                <Button type="submit" size="sm" disabled={postingComment || !commentBody.trim()}>
+                  {postingComment ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Reply
+                </Button>
+              </div>
+            </form>
           </div>
         )}
-      </div>
-    </div>
-  );
-}
-
-function ProfileFields({
-  name,
-  avatar,
-  onName,
-  onAvatar,
-  compact = false,
-}: {
-  name: string;
-  avatar: string;
-  onName: (v: string) => void;
-  onAvatar: (v: string) => void;
-  compact?: boolean;
-}) {
-  return (
-    <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 ${compact ? '' : 'pt-1'}`}>
-      <div className="relative">
-        {!compact && <Label className="text-xs font-bold text-foreground">Your Name</Label>}
-        <div className="relative">
-          <User className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <Input
-            value={name}
-            onChange={(e) => onName(e.target.value)}
-            maxLength={40}
-            placeholder="Display Name (e.g. Reader123)"
-            className="pl-8 h-9 text-xs rounded-xl bg-background border-border/80"
-          />
-        </div>
-      </div>
-      <div>
-        {!compact && <Label className="text-xs font-bold text-foreground">Avatar URL (Optional)</Label>}
-        <Input
-          value={avatar}
-          onChange={(e) => onAvatar(e.target.value)}
-          maxLength={500}
-          placeholder="Avatar Image URL (https://...)"
-          className="h-9 text-xs rounded-xl bg-background border-border/80"
-        />
       </div>
     </div>
   );
