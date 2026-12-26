@@ -64,11 +64,10 @@ const popupHtml = read("public/webtoepub/plugin/popup.html");
 const liveReaderHtml = read("public/webtoepub/plugin/live-reader.html");
 
 // supportedDomains(): hardcoded head list + MAJOR_DOMAINS + siteConfigs keys
-const supportedHead = domainList(fetcher, "export function supportedDomains()");
+const supportedHead = domainList(fetcher, "const SUPPORTED_HEAD = [");
 const majorDomains = domainList(fetcher, "const MAJOR_DOMAINS = [");
-const supportedDomains = sorted(
-  new Set([...supportedHead, ...majorDomains, ...Object.keys(siteConfigs)])
-);
+// S1: supported set separated from siteConfigs keys; generated file is truth.
+const supportedDomains = sorted(readJson("server/src/sites/supportedDomains.json").domains);
 const supportedHosts = domainList(supportedHostsTs, "export const SUPPORTED_HOSTS");
 const backendSupported = domainList(backendTs, "export const BACKEND_SUPPORTED_HOSTS");
 const herokuOnly = domainList(backendTs, "export const HEROKU_ONLY_HOSTS");

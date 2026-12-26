@@ -54,6 +54,16 @@ export const SUPPORTED_HOST_SET = new Set(
 write("src/utils/supportedHosts.ts", hostsTs);
 console.log(`supportedHosts.ts: wrote ${count} hosts`);
 
+// ---- 1b. server/src/sites/supportedDomains.json (S1 separation) ----
+// Backend supported set, generated from registry supported flags so that
+// adding siteConfigs fallback entries never promotes a domain.
+write("server/src/sites/supportedDomains.json", JSON.stringify({
+  _generated: "from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit",
+  count,
+  domains: supported,
+}, null, 1) + "\n");
+console.log(`supportedDomains.json: wrote ${count} domains`);
+
 // ---- 2. public/sites.html list + count text ----
 const items = supported
   .map((d) => {

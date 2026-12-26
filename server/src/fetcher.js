@@ -4535,9 +4535,18 @@ export function lookupSiteConfig(hostname) {
   return null;
 }
 
-/** Every domain the backend knows how to handle. */
-export function supportedDomains() {
-  return [
+// S1 (26 Dec 2026): supported set is separated from siteConfigs keys.
+// Adding a config fallback entry must NOT promote a domain to supported
+// (19 superset domains are unsupported, incl. premium webnovel.com).
+// server/src/sites/supportedDomains.json is GENERATED from registry.json
+// supported flags by scripts/sync-registry.mjs — do not edit by hand.
+const SUPPORTED_DOMAINS = JSON.parse(
+  fs.readFileSync(new URL("./sites/supportedDomains.json", import.meta.url), "utf8")
+).domains;
+
+/** Head list formerly inlined in supportedDomains(); kept as custom-host
+ *  inventory for registry extraction (flags.head), not the supported set. */
+const SUPPORTED_HEAD = [
     "freewebnovel.com",
     "novelfire.net",
     "novgo.me",
@@ -4562,11 +4571,11 @@ export function supportedDomains() {
     "mtl-novel.com",
     "wntl.net",
     "novelnow.com",
-    ...MAJOR_DOMAINS,
-    ...Object.keys(SITE_CONFIGS),
-  ]
-    .filter((d, i, a) => a.indexOf(d) === i)
-    .sort();
+];
+
+/** Every domain the backend claims as supported (registry flag, 239). */
+export function supportedDomains() {
+  return [...SUPPORTED_DOMAINS].sort();
 }
 
 const NON_CHAPTER = /\/(login|register|signup|search|tag|genre|author|category|user|profile|contact|about|privacy|terms|feed|rss)\b/i;
