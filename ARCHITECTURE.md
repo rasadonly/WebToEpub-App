@@ -35,8 +35,12 @@ linktoepub.com
 │
 ├── BACKEND (Node, Heroku primary)                      server/src/
 │   ├── index.js          API routes, jobs, admin, search routes (35)
-│   ├── fetcher.js        ~9.3k lines: custom parsers (184 owner domains),
-│   │                     35 searchX(), dispatch/router. Split Steps 8-9 pending
+│   ├── fetcher.js        ~3.0k lines: dispatch/router (siteKey, switches,
+│   │                     tables), tocFromConfig, 35 searchX() (Step 9 pending)
+│   ├── parsers/*.js      139 per-site/family custom parser modules
+│   │                     (184 owner domains) + _shared.js (regexLinks,
+│   │                     markdownToHtml, late-binding dispatch for noveli).
+│   │                     Import fetch/ only, never fetcher.js (no cycles)
 │   ├── fetch/http.js     fetch/proxy/peer/stealth ladder, politeness/anti-bot
 │   │                     wall state, mapPool/pagination-complete helpers
 │   ├── fetch/generic.js  config table, heuristic TOC, density/differential
@@ -131,8 +135,9 @@ family/base/pattern files, Firecrawl-3 customs.
 
 ## Refactor state (2026-12-26)
 
-Done: Steps 1-7 (baseline, registry, validator, frontend lists, plugin lists,
-dead-file deletion), duplicate Batches 1/2a/2b/partial/exact, S1 config
+Done: Steps 1-8 (baseline, registry, validator, frontend lists, plugin lists,
+dead-file deletion, fetcher plumbing split, custom parsers per site in
+parsers/*.js), duplicate Batches 1/2a/2b/partial/exact, S1 config
 regeneration, fallback telemetry (collects after deploy).
-Pending: Steps 8-9 custom/search split, Step 10 deploy+docs,
+Pending: Step 9 search split, Step 10 deploy+docs,
 S2-S4 superset batches. Plan: workspace/proactivity/parser-registry-26dec/

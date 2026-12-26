@@ -29,3 +29,19 @@ export function regexLinks(html, base, hrefRe) {
   }
   return out;
 }
+
+// Moved from fetcher.js (Step 8i): shared by wntl + novelnow body parsers.
+export function markdownToHtml(md) {
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const blocks = String(md || "")
+    .replace(/\r\n/g, "\n")
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+  return blocks
+    .map((b) => {
+      if (/^#{1,3}\s/.test(b)) return `<h3>${esc(b.replace(/^#{1,3}\s*/, ""))}</h3>`;
+      return `<p>${esc(b).replace(/\n/g, "<br/>")}</p>`;
+    })
+    .join("\n");
+}

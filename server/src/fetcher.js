@@ -26,7 +26,7 @@ import { READNOVELEU_ORIGIN, bodyReadNovelEu, readnovelEuMeta, readnovelEuPagePr
 import { bodyGoogleSites, googleSitesMeta, tocGoogleSites } from "./parsers/googlesites.js";
 import { bodyWuxiadreams, tocWuxiadreams, wuxiadreamsMeta } from "./parsers/wuxiadreams.js";
 import { bodyMubooks, mubooksMeta, tocMubooks } from "./parsers/mubooks.js";
-import { setFetchChapterContent, regexLinks } from "./parsers/_shared.js";
+import { setFetchChapterContent, regexLinks, markdownToHtml } from "./parsers/_shared.js";
 export { lncrawlAuthHeader } from "./parsers/lncrawl.js";
 import { bodyReadNovel, readnovelMeta, tocReadNovel } from "./parsers/readnovel.js";
 import { bodyLightNovelTo, tocLightNovelTo } from "./parsers/lightnovelto.js";
@@ -146,6 +146,11 @@ import { bodyTrekfanfiction, tocTrekfanfiction } from "./parsers/trekfanfiction.
 import { bodyUtopiastories, tocUtopiastories } from "./parsers/utopiastories.js";
 import { tocAsexstories } from "./parsers/asexstories.js";
 import { tocHoneyfeed } from "./parsers/honeyfeed.js";
+import { tocMtlnovel } from "./parsers/mtlnovel.js";
+import { bodyWntl, tocWntl } from "./parsers/wntl.js";
+import { bodyNovelnow, tocNovelnow } from "./parsers/novelnow.js";
+import { tocMtlNovel } from "./parsers/mtl-novel.js";
+import { bodyNovelight, tocNovelight } from "./parsers/novelight.js";
 // bodyNoveli recurses into dispatch via parsers/_shared.js (no import cycle).
 setFetchChapterContent(fetchChapterContent);
 
@@ -1554,173 +1559,6 @@ async function tocFromConfig(url, config, linkSelector, out = null) {
   }
   if (out) out.layer = best.length ? bestLayer : null;
   return sortChapterLinks(best);
-}
-
-async function tocMtlnovel(url) {
-  const parts = new URL(url).pathname.split("/").filter(Boolean);
-  const slug = parts[1];
-  if (!slug) throw new Error("No MTLNovel.me slug in URL");
-  const doc = parseHtml(await getText(`https://mtlnovel.me/ajax/chapters/?slug=${encodeURIComponent(slug)}`));
-  const out = [];
-  const seen = new Set();
-  doc.querySelectorAll("a[href]").forEach((a) => {
-    const href = a.getAttribute("href") || "";
-    if (!href.startsWith("/read/")) return;
-    const abs = absoluteUrl(url, href);
-    if (seen.has(abs)) return;
-    seen.add(abs);
-    const title = (a.textContent || "").replace(/\s+/g, " ").trim();
-    out.push({ url: abs, title });
-  });
-  return out;
-}
-
-async function tocWntl(url) {
-  const parts = new URL(url).pathname.split("/").filter(Boolean);
-  const id = parts[1];
-  if (!id) throw new Error("No WNTL novel id in URL");
-  const data = await getJson(`https://wntl.net/api/chapters/${encodeURIComponent(id)}`);
-  return (data?.chapters || []).map((c) => ({
-    url: `https://wntl.net/read/${id}/${c.id}`,
-    title: c.title || `Chapter ${c.number}`,
-  }));
-}
-
-async function tocNovelnow(url) {
-  const parts = new URL(url).pathname.split("/").filter(Boolean);
-  const story = parts[1] || "";
-  const id = story.split("_").pop();
-  if (!id) throw new Error("No NovelNow book id in URL");
-  const data = await getJson(
-    `https://api.lyramob.com/v1/chapters/${encodeURIComponent(id)}?risk=5&country=us&product=novelfun`
-  );
-  const chapters = data?.data?.chapters || data?.chapters || [];
-  const slugOf = (name) =>
-    String(name || "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
-  return chapters.map((c) => ({
-    url: `https://www.novelnow.com/story/${story}/${slugOf(c.name)}_${c.id}`,
-    title: c.name || `Chapter`,
-  }));
-}
-
-function markdownToHtml(md) {
-  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const blocks = String(md || "")
-    .replace(/\r\n/g, "\n")
-    .split(/\n\s*\n/)
-    .map((b) => b.trim())
-    .filter(Boolean);
-  return blocks
-    .map((b) => {
-      if (/^#{1,3}\s/.test(b)) return `<h3>${esc(b.replace(/^#{1,3}\s*/, ""))}</h3>`;
-      return `<p>${esc(b).replace(/\n/g, "<br/>")}</p>`;
-    })
-    .join("\n");
-}
-
-async function bodyWntl(chapterUrl) {
-  const parts = new URL(chapterUrl).pathname.split("/").filter(Boolean);
-  const novel = parts[1];
-  const chapterId = parts[2];
-  let text = await getText(`https://wntl.net/api/chapter-content/${novel}/${chapterId}.md`);
-  if (text.trim().startsWith("{")) {
-    // Fall back to the chapter object's file field when the id.md guess misses.
-    const obj = await getJson(`https://wntl.net/api/chapters/${novel}/${chapterId}`);
-    const file = obj?.chapter?.file;
-    if (file) text = await getText(`https://wntl.net/api/chapter-content/${novel}/${file}`);
-  }
-  return markdownToHtml(text);
-}
-
-const NOVELNOW_CONTENT_KEY = "$+(hT5-?#k8D^*N3";
-
-async function bodyNovelnow(chapterUrl) {
-  const parts = new URL(chapterUrl).pathname.split("/").filter(Boolean);
-  const story = parts[1] || "";
-  const chapterName = parts[2] || "";
-  const bookId = story.split("_").pop();
-  const chapterId = chapterName.split("_").pop();
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 30000);
-  try {
-    const r = await fetch(
-      `https://s.lyramob.com/content/${bookId}/${chapterId}?risk=5&country=us&product=novelfun`,
-      { headers: { "User-Agent": "Mozilla/5.0" }, signal: ctrl.signal }
-    );
-    const buf = Buffer.from(await r.arrayBuffer());
-    const out = Buffer.alloc(buf.length);
-    for (let i = 0; i < buf.length; i++) out[i] = buf[i] ^ NOVELNOW_CONTENT_KEY.charCodeAt(i % NOVELNOW_CONTENT_KEY.length);
-    const text = out.toString("utf8");
-    const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    return text
-      .split(/\n/)
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => `<p>${esc(line)}</p>`)
-      .join("\n");
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function tocMtlNovel(url) {
-  // Dedicated (not a siteConfigs entry) on purpose: the generic staged path
-  // runs its AI chapter filter over this site's list and drops real chapters
-  // (verified: 168 on the page, 165 out of the generic path, chapter 1 gone).
-  const doc = parseHtml(await getText(url));
-  const out = [];
-  const seen = new Set();
-  doc.querySelectorAll(".ch-list a.ch-link").forEach((a) => {
-    const abs = absoluteUrl(url, a.getAttribute("href"));
-    if (seen.has(abs)) return;
-    seen.add(abs);
-    const title = (a.textContent || "").replace(/\s+/g, " ").trim();
-    out.push({ url: abs, title });
-  });
-  return out;
-}
-
-async function tocNovelight(url) {
-  const html = await getText(url);
-  const origin = new URL(url).origin;
-
-  const matches = [...html.matchAll(/href=["']([^"']+)["']/gi)].map(m => unwrapProxyUrl(m[1]));
-  const chapterUrls = Array.from(new Set(matches.filter(u => u && u.includes("/book/chapter/"))));
-
-  const pageItems = chapterUrls.map(u => {
-    const chapterId = u.match(/chapter\/(\d+)/)?.[1] || "";
-    return {
-      url: absoluteUrl(origin, u),
-      title: chapterId ? `Chapter ${chapterId}` : "Chapter"
-    };
-  });
-
-  pageItems.reverse();
-  return dedupeByUrl(pageItems);
-}
-
-async function bodyNovelight(url) {
-  const html = await getText(url);
-  const doc = parseHtml(html);
-  const content = extractWithSelector(doc, '.chapter-text, .chapter-text__limit, .chapter-text__place, #chapter-content, article');
-  if (content && content.replace(/<[^>]+>/g, '').trim().length > 30) {
-    return content;
-  }
-  const chapterId = url.match(/chapter\/(\d+)/)?.[1];
-  if (chapterId) {
-    try {
-      const origin = new URL(url).origin;
-      const apiUrl = `${origin}/book/ajax/read-chapter/${chapterId}`;
-      const res = await httpGet(apiUrl, { "X-Requested-With": "XMLHttpRequest" });
-      const json = await res.json();
-      const c = json?.content || "";
-      if (c && c.replace(/<[^>]+>/g, "").trim().length > 30) return c;
-    } catch {}
-  }
-  return content;
 }
 
 /** Hosts covered by the dedicated parsers above (used by supportedDomains). */
