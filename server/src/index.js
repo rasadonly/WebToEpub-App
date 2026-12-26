@@ -65,6 +65,7 @@ import {
   searchMasseffect2,
   lncrawlAuthHeader,
 } from "./fetcher.js";
+import { newJobTelemetry, withJobTelemetry, finishJobTelemetry, telemetryTotals, recordToc } from "./telemetry.js";
 import { buildEpub, sanitizeFilename, writeChapterFile, countEpubChapters, epubTitle } from "./epub.js";
 import { createWorkPool, DEFAULT_MAX_ACTIVE_JOBS } from "./workPool.js";
 import { uploadToLibrary, uploadToLibraryWithJobState, libraryEnabled, deleteFromLibrary, downloadFromLibrary, saveJobState, deleteJobState, listJobStates } from "./library.js";
@@ -1532,9 +1533,17 @@ async function runJob(job, spec) {
   const heartbeat = setInterval(() => {
     job.updatedAt = Date.now();
   }, 30_000);
+  let host = "";
+  try { host = new URL(spec?.tocUrl || "").hostname; } catch { /* ignore */ }
+  const telemetryCtx = newJobTelemetry(host);
+  let threw = false;
   try {
-    await convertJob(job, spec, chapterDir);
+    await withJobTelemetry(telemetryCtx, () => convertJob(job, spec, chapterDir));
+  } catch (e) {
+    threw = true;
+    throw e;
   } finally {
+    finishJobTelemetry(job, telemetryCtx, job.status === "done" || job.status === "cancelled" ? job.status : threw ? "error" : job.status);
     clearInterval(heartbeat);
     await fs.promises.rm(chapterDir, { recursive: true, force: true });
   }
@@ -1559,6 +1568,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   const tocHeartbeat = setInterval(() => { job.lastProgressAt = Date.now(); }, 60_000);
   let list;
   try {
+    if (Array.isArray(providedChapters) && providedChapters.length) recordToc("provided", providedChapters.length);
     list = Array.isArray(providedChapters) && providedChapters.length
       ? providedChapters.map((c, i) =>
           typeof c === "string" ? { url: c, title: `Chapter ${i + 1}` } : c
@@ -2176,7 +2186,7 @@ app.get("/api/jobs", async (req, res) => {
   const all = [...jobs.values()]
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
     .slice(0, 200);
-  res.json({ count: all.length, jobs: all.map(publicJob) });
+  res.json({ count: all.length, jobs: all.map(publicJob), telemetryTotals });
 });
 
 app.get("/api/jobs/:id", (req, res) => {

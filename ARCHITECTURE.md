@@ -81,6 +81,19 @@ URL
  └─ anti-bot: ~10 zero-content chapters fails job; auto-close >20 at >80% fail
 ```
 
+## Fallback telemetry (server/src/telemetry.js, 26 Dec 2026)
+
+Per-job record of which layer won: `job.telemetry` {host, tocLayer,
+tocChapters, tocAiFilter, content{layer:count}, fetch{route:count}} plus one
+structured `[telemetry]` JSON log line per job (and per standalone TOC).
+Admin `GET /api/jobs` also returns process-lifetime `telemetryTotals`.
+Taxonomy — toc: custom|config|generic|heuristic|ai|madara|single-page|
+provided|firecrawl|none; content: custom-body|config|generic|ai|density|
+weak|firecrawl|failed; fetch: direct|proxy|peer|stealth|firecrawl.
+Host + layer + counts only, never URLs/titles/text. All recorders guarded
+(telemetry can never throw into a job). Browser fallback (localWorker/plugin)
+not yet reported. Collects only after Step 10 deploy.
+
 ## Search / Live reader
 
 ```

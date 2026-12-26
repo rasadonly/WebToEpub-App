@@ -7,6 +7,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import { aiContentSelectors, aiEnabled, aiFilterChapterLinks, aiTocSelectors } from "./aiParser.js";
 import { firecrawlEnabled, firecrawlHost, firecrawlFetchHtml, firecrawlScrapeHtml } from "./firecrawlSession.js";
+import { recordToc, recordTocAiFilter, recordContent, recordFetch } from "./telemetry.js";
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36";
@@ -578,7 +579,7 @@ async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
     // Cloudflare-protected or currently-blocked hosts: stealth chain first.
     if (stealthAvailable() && (isCfProtected(host) || blockedHosts.has(host))) {
       const st = await stealthGet(url, effTimeout);
-      if (st) return htmlResponse(st);
+      if (st) { recordFetch("stealth"); return htmlResponse(st); }
     }
     let wallSweeps = 0;
     // 2026-12-09: any route serving a challenge page at all, even one
@@ -614,6 +615,7 @@ async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
               lastErr = new Error("Cloudflare challenge");
               continue;
             }
+            recordFetch("peer");
             return htmlResponse(html);
           }
           lastErr = new Error("Peer fetch failed");
@@ -666,12 +668,14 @@ async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
                 continue; // this route is blocked — try the next one
               }
               if (!proxy) blockedHosts.delete(host);
+              recordFetch(route.kind);
               return new Response(text, {
                 status: 200,
                 headers: { "content-type": "text/html; charset=utf-8" },
               });
             }
             if (!proxy) blockedHosts.delete(host);
+            recordFetch(route.kind);
             return r;
           }
           if (!proxy && (r.status === 403 || r.status === 401 || r.status === 429)) {
@@ -734,7 +738,7 @@ async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
     // Last resort: curl_cffi / cloudscraper / Tor.
     if (stealthAvailable()) {
       const st = await stealthGet(url, effTimeout, "1");
-      if (st) return htmlResponse(st);
+      if (st) { recordFetch("stealth"); return htmlResponse(st); }
     }
     // 2026-12-09: the fail-fast above needs 2+ challenged routes per
     // sweep, but a wall can show on a single route — e.g. only the CF
@@ -4445,7 +4449,8 @@ function bodyByDensity(doc) {
  * then the selectors extracted from that site's WebToEpub parser, common
  * container names, then AI-detected selectors, then a text-density heuristic.
  */
-async function bodyGeneric(url, selector) {
+async function bodyGeneric(url, selector, out = null) {
+  const win = (layer, html) => { if (out) out.layer = layer; return html; };
   let config = null;
   try {
     config = lookupSiteConfig(new URL(url).hostname);
@@ -4471,9 +4476,11 @@ async function bodyGeneric(url, selector) {
   ];
   const good = (html) => html && html.replace(/<[^>]+>/g, "").trim().length >= 200;
   let weak = "";
-  for (const sel of candidates) {
+  const configCount = (selector ? 1 : 0) + (config?.content?.length || 0);
+  for (let i = 0; i < candidates.length; i++) {
+    const sel = candidates[i];
     const html = extractWithSelector(doc, sel);
-    if (good(html)) return html;
+    if (good(html)) return win(i < configCount ? "config" : "generic", html);
     if (!weak && html && html.replace(/<[^>]+>/g, "").trim().length >= 20) weak = html;
   }
 
@@ -4493,12 +4500,12 @@ async function bodyGeneric(url, selector) {
             const frag = parseHtml(`<div id="__ai">${html}</div>`);
             const root = frag.querySelector("#__ai");
             stripInside(root, ai.remove);
-            return root.innerHTML;
+            return win("ai", root.innerHTML);
           } catch {
-            return html;
+            return win("ai", html);
           }
         }
-        if (good(html)) return html;
+        if (good(html)) return win("ai", html);
         weak = weak || html;
       }
     }
@@ -4507,8 +4514,8 @@ async function bodyGeneric(url, selector) {
   }
 
   const dense = bodyByDensity(doc);
-  if (good(dense)) return dense;
-  return weak || dense || "";
+  if (good(dense)) return win("density", dense);
+  return win(weak ? "weak" : dense ? "density" : "failed", weak || dense || "");
 }
 
 // ---------------- Generic site table ----------------
@@ -4856,7 +4863,7 @@ function heuristicTocLinks(doc, pageUrl) {
 }
 
 /** TOC extraction driven purely by the generated config table. */
-async function tocFromConfig(url, config, linkSelector) {
+async function tocFromConfig(url, config, linkSelector, out = null) {
   const selectors = [
     ...(linkSelector ? [linkSelector] : []),
     ...(config?.toc || []),
@@ -4891,12 +4898,14 @@ async function tocFromConfig(url, config, linkSelector) {
   // users read anything past ~45s as "never works").
   const deadline = Date.now() + 45_000;
   const timeLeft = () => deadline - Date.now();
-  const consider = (items, doc, pageUrl, sels) => {
+  let bestLayer = null;
+  const consider = (items, doc, pageUrl, sels, layer) => {
     if (items?.length && tocSetScore(items) > tocSetScore(best)) {
       best = items;
       bestDoc = doc;
       bestUrl = pageUrl;
       if (sels) winSelectors = sels;
+      if (layer) bestLayer = layer;
     }
   };
   const STRONG = 10; // ~5 chapter-like links: good enough to stop digging
@@ -4915,11 +4924,11 @@ async function tocFromConfig(url, config, linkSelector) {
     }
 
     // 1. Configured / built-in selectors.
-    consider(collectTocLinks(doc, candidate, selectors), doc, candidate);
+    consider(collectTocLinks(doc, candidate, selectors), doc, candidate, null, (linkSelector || config?.toc?.length) ? "config" : "generic");
     if (tocSetScore(best) >= STRONG) break;
 
     // 2. Deterministic heuristic (no AI needed).
-    consider(heuristicTocLinks(doc, candidate), doc, candidate);
+    consider(heuristicTocLinks(doc, candidate), doc, candidate, null, "heuristic");
     if (tocSetScore(best) >= STRONG) break;
 
     // 3. AI-detected selectors for this host (cached per host in aiParser).
@@ -4930,7 +4939,7 @@ async function tocFromConfig(url, config, linkSelector) {
         new Promise((r) => setTimeout(() => r(null), 20_000)),
       ]);
       if (ai?.toc?.length) {
-        consider(collectTocLinks(doc, candidate, ai.toc), doc, candidate, [...ai.toc, ...selectors]);
+        consider(collectTocLinks(doc, candidate, ai.toc), doc, candidate, [...ai.toc, ...selectors], "ai");
       }
     } catch (e) {
       console.warn("[fetcher] AI TOC fallback failed", e?.message || e);
@@ -4945,7 +4954,7 @@ async function tocFromConfig(url, config, linkSelector) {
           tocMadara(candidate),
           new Promise((r) => setTimeout(() => r([]), 25_000)),
         ]);
-        consider(madara, doc, candidate);
+        consider(madara, doc, candidate, null, "madara");
       } catch {
         /* not actually Madara */
       }
@@ -5044,8 +5053,10 @@ async function tocFromConfig(url, config, linkSelector) {
                 (CHAPTERISH_RE.test(l.url) || CHAPTERISH_RE.test(l.title || "")) &&
                 (!slug || l.url.includes(slug)))
           );
+          recordTocAiFilter();
           console.warn(`[fetcher] AI chapter filter: ${toFilter.length} unique -> ${filtered.length} kept (+${best.length - filtered.length} prev/next restored) for ${bestUrl}`);
         } else {
+          recordTocAiFilter();
           if (filtered.length !== best.length) {
             console.warn(`[fetcher] AI chapter filter: ${best.length} -> ${filtered.length} links for ${bestUrl}`);
           }
@@ -5056,6 +5067,7 @@ async function tocFromConfig(url, config, linkSelector) {
       console.warn("[fetcher] AI chapter filter failed", e?.message || e);
     }
   }
+  if (out) out.layer = best.length ? bestLayer : null;
   return sortChapterLinks(best);
 }
 
@@ -9773,7 +9785,13 @@ export async function fetchChapterLinks(tocUrl, linkSelector = "") {
   try {
     return await fetchChapterLinksInner(tocUrl, linkSelector);
   } catch (e) {
-    if (e?.blocked && firecrawlHost(new URL(tocUrl).hostname)) return firecrawlToc(tocUrl);
+    if (e?.blocked && firecrawlHost(new URL(tocUrl).hostname)) {
+      const items = await firecrawlToc(tocUrl);
+      recordFetch("firecrawl");
+      recordToc("firecrawl", items?.length || 0);
+      return items;
+    }
+    recordToc("none", 0);
     throw e;
   }
 }
@@ -10060,7 +10078,7 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
   if (key !== "generic") {
     try {
       const items = await dedicated();
-      if (items?.length) return isJonaxx ? cleanJonaxxToc(items) : items;
+      if (items?.length) { recordToc("custom", items.length); return isJonaxx ? cleanJonaxxToc(items) : items; }
     } catch (e) {
       // A proven bot wall applies to every fallback too — don't re-churn.
       if (e?.blocked) throw e;
@@ -10083,11 +10101,12 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
     if (list.some((i) => normMainUrl(i.url) === normMainUrl(tocUrl))) return list;
     return [{ url: tocUrl, title: "" }, ...list];
   };
-  const items = await tocFromConfig(tocUrl, config, linkSelector).catch((e) => {
+  const tocOut = {};
+  const items = await tocFromConfig(tocUrl, config, linkSelector, tocOut).catch((e) => {
     if (e?.blocked) throw e;
     return [];
   });
-  if (items.length) return withMainFirst(isJonaxx ? cleanJonaxxToc(items) : items);
+  if (items.length) { recordToc(tocOut.layer || "generic", items.length); return withMainFirst(isJonaxx ? cleanJonaxxToc(items) : items); }
   // Last resort: the deterministic heuristic on a fresh fetch. If even that
   // finds no chapter-like cluster, return an honest empty result instead of
   // the old raw sweep, which returned the page's navigation as a "TOC".
@@ -10095,7 +10114,7 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
   // should see the real error (404, blocked), not a silent empty list.
   const doc = parseHtml(await getText(tocUrl));
   const swept = heuristicTocLinks(doc, tocUrl);
-  if (swept.length) return withMainFirst(isJonaxx ? cleanJonaxxToc(swept) : swept);
+  if (swept.length) { recordToc("heuristic", swept.length); return withMainFirst(isJonaxx ? cleanJonaxxToc(swept) : swept); }
   // Single-page fallback (generic hosts only): a page with no chapter list
   // but substantial readable text - an article, a one-shot story - converts
   // as a one-chapter book instead of failing or inventing a list from the
@@ -10107,9 +10126,11 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
         textOf(doc.querySelector("h1")) ||
         (doc.title || "").split(/[|\u2013\u2014]/)[0].trim() ||
         "Untitled";
+      recordToc("single-page", 1);
       return withMainFirst([{ url: tocUrl, title }]);
     }
   }
+  recordToc("none", 0);
   return swept;
 }
 
@@ -10174,7 +10195,11 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
     /* ignore */
   }
   const key = siteKey(hostname);
+  let attemptOut = {};
+  let usedGeneric = false;
   const attempt = () => {
+    attemptOut = {};
+    usedGeneric = false;
     switch (key) {
       case "freewebnovel":
         return bodyFreeWebNovel(chapterUrl);
@@ -10314,10 +10339,11 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyNovelnow(chapterUrl);
 
       default:
+        usedGeneric = true;
         if (MAJOR_BODY_SELECTORS[key]) {
-          return bodyGeneric(chapterUrl, contentSelector || MAJOR_BODY_SELECTORS[key]);
+          return bodyGeneric(chapterUrl, contentSelector || MAJOR_BODY_SELECTORS[key], attemptOut);
         }
-        return bodyGeneric(chapterUrl, contentSelector);
+        return bodyGeneric(chapterUrl, contentSelector, attemptOut);
     }
   };
 
@@ -10336,29 +10362,32 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
   // ~1 chapter/30 s (22 Dec 2026 verification job).
   const maxAttempts = firecrawlHost(hostname) ? 1 : key === "generic" ? 2 : 3;
   let last = "";
+  let lastLayer = null;
+  const attemptLayer = () => (usedGeneric ? attemptOut.layer || "generic" : "custom-body");
   let thinTries = 0;
   for (let i = 0; i < maxAttempts; i++) {
     try {
       const html = await attempt();
-      if (enough(html)) return cleanChapterContent(html);
+      if (enough(html)) { recordContent(attemptLayer()); return cleanChapterContent(html); }
       if (textLen(html) > 0) {
         // The parser DID return content — the chapter is genuinely short (an
         // author's note, a prologue card). Re-downloading cannot change that:
         // allow one second chance in case the first hit was a partial page,
         // then accept the longest version instead of burning more requests.
-        if (textLen(html) > textLen(last)) last = html;
+        if (textLen(html) > textLen(last)) { last = html; lastLayer = attemptLayer(); }
         if (++thinTries >= 2) break;
       }
     } catch (e) {
       if (e?.blocked) {
         // Bot wall on every datacenter route: the Firecrawl session route
         // (mobile-carrier egress) is the proven way through for its hosts.
-        if (firecrawlHost(hostname)) return firecrawlChapter(chapterUrl, key, contentSelector);
+        if (firecrawlHost(hostname)) { recordFetch("firecrawl"); recordContent("firecrawl"); return firecrawlChapter(chapterUrl, key, contentSelector); }
+        recordContent("failed");
         throw e;
       }
-      if (e?.lockedChapter) throw e; // paywalled chapter — retrying cannot
+      if (e?.lockedChapter) { recordContent("failed"); throw e; } // paywalled chapter — retrying cannot
       // help, and the generic fallback below would ship the lock teaser.
-      if (e?.status === 404) throw e; // chapter/book gone (2026-12-20:
+      if (e?.status === 404) { recordContent("failed"); throw e; } // chapter/book gone (2026-12-20:
       // NovelNice deleted a book mid-job; swallowing the 404 here turned
       // it into "empty content", which the job runner read as a bot wall)
       /* retry */
@@ -10369,8 +10398,10 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
   // retry through the generic path, which includes the AI selector fallback.
   if (!last && key !== "generic") {
     try {
-      const html = await bodyGeneric(chapterUrl, contentSelector);
-      if (enough(html)) return cleanChapterContent(html);
+      const genericOut = {};
+      const html = await bodyGeneric(chapterUrl, contentSelector, genericOut);
+      if (enough(html)) { recordContent(genericOut.layer || "generic"); return cleanChapterContent(html); }
+      if (!last && html) lastLayer = genericOut.layer || "generic";
       last = last || html;
     } catch {
       /* ignore */
@@ -10381,13 +10412,14 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
   if (firecrawlHost(hostname) && textLen(last) < 200) {
     try {
       const fc = await firecrawlChapter(chapterUrl, key, contentSelector);
-      if (textLen(fc) > textLen(last)) return fc;
+      if (textLen(fc) > textLen(last)) { recordFetch("firecrawl"); recordContent("firecrawl"); return fc; }
     } catch { /* fall through to whatever we have */ }
   }
-  if (last) return cleanChapterContent(last);
+  if (last) { recordContent(lastLayer || "weak"); return cleanChapterContent(last); }
   // Nothing readable through the normal routes: for Firecrawl hosts the
   // empty page is usually the wall itself, so try the session route once.
-  if (firecrawlHost(hostname)) return firecrawlChapter(chapterUrl, key, contentSelector);
+  if (firecrawlHost(hostname)) { recordFetch("firecrawl"); recordContent("firecrawl"); return firecrawlChapter(chapterUrl, key, contentSelector); }
+  recordContent("failed");
   throw new Error("Chapter content appears to be empty");
 
 }
