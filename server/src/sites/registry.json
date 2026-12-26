@@ -17827,6 +17827,8 @@
       ".chapter-link"
      ],
      "content": [
+      "div#chapter",
+      "#chapter-content",
       "div.chapter-content",
       ".text-left"
      ]
@@ -17856,6 +17858,14 @@
      ],
      "content": [
       {
+       "sel": "div#chapter",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "#chapter-content",
+       "matchedIn": "subclass"
+      },
+      {
        "sel": "div.chapter-content",
        "matchedIn": "none"
       },
@@ -17864,8 +17874,8 @@
        "matchedIn": "none"
       }
      ],
-     "contentOverall": "none",
-     "overall": "none"
+     "contentOverall": "partial",
+     "overall": "partial"
     },
     "duplicateClass": "custom-superset"
    },
@@ -23796,7 +23806,9 @@
       "div.entry-content",
       "div.post-content",
       "ul.wp-block-post-template",
-      ".wp-block-cover__inner-container"
+      ".wp-block-cover__inner-container",
+      "article .entry-content",
+      ".entry-content"
      ]
     },
     "pluginParserFiles": [
@@ -23834,6 +23846,14 @@
       },
       {
        "sel": ".wp-block-cover__inner-container",
+       "matchedIn": "base"
+      },
+      {
+       "sel": "article .entry-content",
+       "matchedIn": "server-fallback"
+      },
+      {
+       "sel": ".entry-content",
        "matchedIn": "base"
       }
      ],
@@ -35613,7 +35633,9 @@
      ],
      "content": [
       "div.entry-content",
-      "#chaptercontent"
+      "#chaptercontent",
+      "article",
+      "main"
      ]
     },
     "pluginParserFiles": [
@@ -35647,10 +35669,18 @@
       {
        "sel": "#chaptercontent",
        "matchedIn": "none"
+      },
+      {
+       "sel": "article",
+       "matchedIn": "none"
+      },
+      {
+       "sel": "main",
+       "matchedIn": "base"
       }
      ],
-     "contentOverall": "none",
-     "overall": "none"
+     "contentOverall": "partial",
+     "overall": "partial"
     },
     "duplicateClass": "custom-superset"
    },
@@ -39122,6 +39152,7 @@
       "#__NEXT_DATA__ a"
      ],
      "content": [
+      ".chapter-content",
       "article",
       "main"
      ]
@@ -39146,6 +39177,10 @@
       }
      ],
      "content": [
+      {
+       "sel": ".chapter-content",
+       "matchedIn": "server-fallback"
+      },
       {
        "sel": "article",
        "matchedIn": "server-fallback"

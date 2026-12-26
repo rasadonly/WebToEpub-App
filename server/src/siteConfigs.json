@@ -708,6 +708,8 @@
       ".chapter-link"
     ],
     "content": [
+      "div#chapter",
+      "#chapter-content",
       "div.chapter-content",
       ".text-left"
     ]
@@ -964,7 +966,9 @@
       "div.entry-content",
       "div.post-content",
       "ul.wp-block-post-template",
-      ".wp-block-cover__inner-container"
+      ".wp-block-cover__inner-container",
+      "article .entry-content",
+      ".entry-content"
     ]
   },
   "novgo.net": {
@@ -1567,7 +1571,9 @@
     ],
     "content": [
       "div.entry-content",
-      "#chaptercontent"
+      "#chaptercontent",
+      "article",
+      "main"
     ]
   },
   "woopread.com": {
@@ -1730,6 +1736,7 @@
       "#__NEXT_DATA__ a"
     ],
     "content": [
+      ".chapter-content",
       "article",
       "main"
     ]
