@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { absoluteUrl, extractWithSelector, parseHtml, unwrapProxyUrl } from "../fetch/html.js";
+import { absoluteUrl, extractWithSelector, parseHtml, plainText, unwrapProxyUrl } from "../fetch/html.js";
 import { getText, smartGetText } from "../fetch/http.js";
 
 // --- NovelPing ---
@@ -58,7 +58,7 @@ export async function tocNovelPing(url) {
     out.push({
       url: abs,
       title:
-        (titleAttr ? titleAttr[1].trim() : "") || `Chapter ${cm[1]}`,
+        (titleAttr ? plainText(titleAttr[1]) : "") || `Chapter ${cm[1]}`,
       _num: parseInt(cm[1], 10),
     });
   }

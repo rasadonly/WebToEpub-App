@@ -13,11 +13,15 @@ export async function tocIlwxsMobile(startUrl) {
   const merge = (html) => {
     let added = 0;
     for (const item of regexLinks(html, u.origin, /\.html$/)) {
-      if (item.url.includes(bookPath + '/') && !byUrl.has(item.url)) { byUrl.set(item.url, item); added++; }
+      if (!item.url.includes(bookPath + '/')) continue;
+      // Every page opens with a link to the newest chapter; its later place in
+      // the list itself is the right one.
+      if (!byUrl.delete(item.url)) added++;
+      byUrl.set(item.url, item);
     }
     return added;
   };
-  const first = await smartGetText(startUrl);
+  const first = await smartGetText(`${u.origin}${bookPath}/`); // the address may be a later list page
   merge(first);
   let lastPage = 1;
   for (const mm of first.matchAll(new RegExp(bookPath.replace('/', '\\/') + '_(\\d+)/', 'g'))) lastPage = Math.max(lastPage, parseInt(mm[1], 10));

@@ -57,7 +57,9 @@ export async function bodyHako(url) {
         } else {
           text = parts.map((b) => b.toString('utf8')).join('');
         }
-        if (text && text.replace(/<[^>]+>/g, '').trim().length > 200) return `<div>${text}</div>`;
+        const length = (text || '').replace(/<[^>]+>/g, '').trim().length;
+        // A short result is a short chapter, unless it did not decode cleanly.
+        if (length > 200 || (length && !text.includes('\uFFFD'))) return `<div>${text}</div>`;
       } catch { /* fall through to selector extraction */ }
     }
   }

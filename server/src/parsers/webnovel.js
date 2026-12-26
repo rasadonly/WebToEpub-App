@@ -9,6 +9,12 @@ export async function tocWebnovel(url) {
     .replace(/(\/comic\/(?:.*?_)?\d+\b).*/, "$1/catalog");
   const html = await getText(catalog);
   let items = linksFrom(html, catalog, "ul.content-list a[href], div.volume-item ol a[href]");
-  if (!items.length) items = linksFrom(html, catalog, "a[href*='/book/'][href*='_']");
+  if (!items.length) {
+    items = linksFrom(html, catalog, "a[href*='/book/'][href*='_']");
+    // Page-wide links include other books: keep this book's chapters if any match.
+    const id = catalog.match(/(\d+)\/catalog$/)?.[1];
+    const own = items.filter((i) => new RegExp(`/book/(?:[^/]*_)?${id}/[^/]*\\d`).test(i.url));
+    if (own.length) items = own;
+  }
   return dedupeByUrl(items);
 }

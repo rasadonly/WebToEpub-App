@@ -6,9 +6,11 @@ import { getText } from "../fetch/http.js";
 export async function tocFicwad(url) {
   const html = await getText(url);
   const origin = 'https://ficwad.com';
-  // Story page: /story/XXXX — chapters listed in .chapter_list
-  const chaps = linksFrom(html, origin, '.chapter_list a[href], .chapters a[href], a[href*="/story/"]');
-  if (chaps.length > 1) return dedupeByUrl(chaps);
-  // Author page: /a/XXXX — list all their stories
-  return linksFrom(html, origin, 'a[href*="/story/"]').filter(i => !/author/.test(i.url));
+  // Every entry also links to its /story/XXXX/reviews page.
+  const stories = (selector) => dedupeByUrl(linksFrom(html, origin, selector).filter((i) => /\/story\/\d+\/?$/.test(i.url)));
+  // Story page: /story/XXXX — chapters listed in #chapters
+  const chaps = stories('#chapters a[href], .chapter_list a[href], .chapters a[href]');
+  if (chaps.length) return chaps;
+  // Single-chapter story, or author page (/a/XXXX) — list all their stories
+  return stories('a[href*="/story/"]');
 }

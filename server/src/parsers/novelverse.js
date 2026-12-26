@@ -20,9 +20,7 @@ export async function tocNovelVerseTranslations(startUrl) {
   let pages = 1;
   for (const m of first.matchAll(/lcp_page0=(\d+)/g)) pages = Math.max(pages, parseInt(m[1], 10));
   for (let p = 2; p <= Math.min(pages, 60); p++) {
-    let html;
-    html = await retryTocPage(() => smartGetText(`${base}?lcp_page0=${p}`), byUrl.size);
-    if (!html) break;
+    const html = await retryTocPage(() => smartGetText(`${base}?lcp_page0=${p}`), 1);
     if (!merge(html)) break;
   }
   const num = (x) => parseInt(x.url.match(/-chapter-(\d+)\/?$/)?.[1] || '0', 10);

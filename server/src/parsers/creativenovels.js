@@ -14,5 +14,8 @@ export async function tocCreativeNovels(url) {
   }
   const origin = new URL(url).origin;
   const ajaxHtml = await tryText(`${origin}/wp-admin/admin-ajax.php?action=lcp_category&catid=${postId}&order=ASC`);
-  return linksFrom(ajaxHtml || html, url, 'a[href]').filter(i => /chapter|chap|ch[-_]?\d/i.test(i.url));
+  const chapters = (source) => linksFrom(source, url, 'a[href]').filter(i => /chapter|chap|ch[-_]?\d/i.test(i.url));
+  // WordPress answers "0" when it has no such list; use the page's links then.
+  const listed = chapters(ajaxHtml);
+  return listed.length ? listed : chapters(html);
 }

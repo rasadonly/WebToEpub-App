@@ -36,6 +36,7 @@ export async function bodyNovelnow(chapterUrl) {
       `https://s.lyramob.com/content/${bookId}/${chapterId}?risk=5&country=us&product=novelfun`,
       { headers: { "User-Agent": "Mozilla/5.0" }, signal: ctrl.signal }
     );
+    if (!r.ok) throw Object.assign(new Error(`NovelNow: HTTP ${r.status}`), { status: r.status });
     const buf = Buffer.from(await r.arrayBuffer());
     const out = Buffer.alloc(buf.length);
     for (let i = 0; i < buf.length; i++) out[i] = buf[i] ^ NOVELNOW_CONTENT_KEY.charCodeAt(i % NOVELNOW_CONTENT_KEY.length);

@@ -17,7 +17,20 @@ import JSZip from "jszip";
  */
 
 export function wattpadStoryId(url) {
-  return url.match(/(?:\/story\/|story\/)([0-9]+)/)?.[1] || url.match(/wattpad\.com\/([0-9]+)/)?.[1] || null;
+  return url.match(/story\/([0-9]+)/)?.[1] || null;
+}
+
+/** The story a chapter (part) address such as wattpad.com/123-title belongs to. */
+async function wattpadStoryIdOfPart(url) {
+  const partId = url.match(/wattpad\.com\/([0-9]+)/)?.[1];
+  if (!partId) return null;
+  try {
+    const part = await getJson(`https://www.wattpad.com/api/v3/story_parts/${partId}?fields=id,groupId`);
+    if (part?.groupId) return part.groupId;
+  } catch (e) {
+    if (e?.blocked) throw e;
+  }
+  throw new Error("Wattpad: could not find the story for this chapter address — use the story page address instead");
 }
 
 // Whole-book ZIP shortcut (verified live 2026-12-06, re-verified
@@ -50,7 +63,7 @@ export async function primeWattpadZip(storyId) {
 }
 
 export async function tocWattpad(url) {
-  const storyId = wattpadStoryId(url);
+  const storyId = wattpadStoryId(url) || (await wattpadStoryIdOfPart(url));
   if (!storyId) throw new Error("Wattpad: could not extract story ID");
   const json = await getJson(
     `https://www.wattpad.com/api/v3/stories/${storyId}?fields=id,title,parts(id,title,url)`
@@ -137,11 +150,4 @@ export async function bodyWattpad(url) {
   });
 
   return sanitizeHtml(root.innerHTML);
-}
-
-// --- WattpadStory (mobile): use existing wattpad parser but handle /story/ URL ---
-export async function tocWattpadStory(url) {
-  // Normalize /story/ URL to standard format then delegate
-  const normalized = url.replace('/story/', '/w/');
-  return tocWattpad(normalized);
 }

@@ -778,9 +778,17 @@ export async function getJson(url, timeoutMs) {
 // TOC pagination must not silently truncate: a failed page retried
 // once, then the whole TOC fails honestly instead of shipping a
 // partial book (audit round 4, 22 Dec 2026).
+/** The error for a list or chapter that could only be read in part. Callers
+ *  must pass it on: any fallback would hand the reader the short version. */
+export function incompleteError(message, cause) {
+  return Object.assign(new Error(`Incomplete ${message} — please try again`), cause?.blocked ? { blocked: true } : {});
+}
+export const isIncomplete = (e) => /^Incomplete /.test(e?.message || "");
+
 export async function fetchPagesComplete(items, concurrency, fn, label = "chapter list") {
+  let cause;
   const attempt = async (list) => mapPool(list, concurrency, async (it) => {
-    try { return await fn(it); } catch { return ""; }
+    try { return await fn(it); } catch (e) { cause = e; return ""; }
   });
   let htmls = await attempt(items);
   const failedIdx = htmls.map((h, i) => (h ? -1 : i)).filter((i) => i >= 0);
@@ -790,7 +798,7 @@ export async function fetchPagesComplete(items, concurrency, fn, label = "chapte
     retried.forEach((h, k) => { if (h) htmls[failedIdx[k]] = h; });
     const still = htmls.filter((h) => !h).length;
     if (still) {
-      throw new Error(`Incomplete ${label}: ${still} of ${items.length} pages could not be loaded — please try again`);
+      throw incompleteError(`${label}: ${still} of ${items.length} pages could not be loaded`, cause);
     }
   }
   return htmls;
@@ -803,9 +811,9 @@ export async function retryTocPage(fn, collected, label = "chapter list") {
     await new Promise((r) => setTimeout(r, 2000));
     try {
       return await fn();
-    } catch {
+    } catch (cause) {
       if (collected > 0) {
-        throw new Error(`Incomplete ${label}: a page could not be loaded after retry — please try again`);
+        throw incompleteError(`${label}: a page could not be loaded after retry`, cause);
       }
       return null;
     }

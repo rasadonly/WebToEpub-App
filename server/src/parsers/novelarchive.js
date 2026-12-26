@@ -41,10 +41,11 @@ export async function tocNovelArchive(tocUrl) {
     /id=["']novel-total-chapters["'][^>]*>\s*(\d+)\s*</i
   );
   if (m) total = parseInt(m[1], 10);
-  // Cross-check against the largest chapter number linked on the page.
+  // Cross-check against this novel's largest linked chapter number (the page
+  // may also link chapters of other novels).
   let maxLink = 0;
-  for (const mm of html.matchAll(/chapter=(\d+)/g)) {
-    maxLink = Math.max(maxLink, parseInt(mm[1], 10));
+  for (const mm of html.matchAll(/novel=([^&"'\s]+)&(?:amp;)?chapter=(\d+)/g)) {
+    if (mm[1] === encodeURIComponent(id)) maxLink = Math.max(maxLink, parseInt(mm[2], 10));
   }
   total = Math.max(total, maxLink);
   if (!total)

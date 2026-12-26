@@ -9,7 +9,7 @@ import { firecrawlEnabled, firecrawlHost, firecrawlFetchHtml, firecrawlScrapeHtm
 import { recordToc, recordTocAiFilter, recordContent, recordFetch } from "./telemetry.js";
 import { parseHtml, unwrapProxyUrl, absoluteUrl, stripInside, sanitizeHtml, splitSelectors, extractWithSelector, cleanChapterContent } from "./fetch/html.js";
 export { parseHtml, unwrapProxyUrl };
-import { UA, DEFAULT_HEADERS, PROXIES, buildUrl, sleep, throttle, blockedHosts, looksLikeChallenge, httpGet, getText, smartGetText, getJson, jarCookieHeader, jarStore, peerFetchHtmlLocal, httpPostText, warmJar, peerPostHtml, stealthGet, stealthAvailable, decodeBodyText, fetchPagesComplete, retryTocPage, mapPool } from "./fetch/http.js";
+import { isIncomplete, UA, DEFAULT_HEADERS, PROXIES, buildUrl, sleep, throttle, blockedHosts, looksLikeChallenge, httpGet, getText, smartGetText, getJson, jarCookieHeader, jarStore, peerFetchHtmlLocal, httpPostText, warmJar, peerPostHtml, stealthGet, stealthAvailable, decodeBodyText, fetchPagesComplete, retryTocPage, mapPool } from "./fetch/http.js";
 export { mapPool, smartGetText, jarCookieHeader, jarStore, peerFetchHtmlLocal, httpPostText, warmJar, peerPostHtml, stealthGet, stealthAvailable, decodeBodyText };
 import { extractChapterFromHtml, detectChapterSelectors, bodyByDensity, bodyGeneric, lookupSiteConfig, supportedDomains, collectTocLinks, tocPageUrls, tocSetScore, sortChapterLinks, heuristicTocLinks, CHAPTERISH_RE, textOf, tryText, linksFrom, dedupeByUrl } from "./fetch/generic.js";
 export { detectChapterSelectors, lookupSiteConfig, supportedDomains };
@@ -56,7 +56,7 @@ import { bodyXenForo, tocXenForo } from "./parsers/xenforo.js";
 import { tocCreativeNovels } from "./parsers/creativenovels.js";
 import { bodyNovelHi, tocNovelHi } from "./parsers/novelhi.js";
 import { tocJjwxc } from "./parsers/jjwxc.js";
-import { tocPixivNovel } from "./parsers/pixiv.js";
+import { bodyPixivNovel, tocPixivNovel } from "./parsers/pixiv.js";
 import { tocStoriesOnline } from "./parsers/storiesonline.js";
 import { tocFicwad } from "./parsers/ficwad.js";
 import { tocWuxiaWorldEu } from "./parsers/wuxiaworldeu.js";
@@ -252,7 +252,8 @@ async function tocFromConfig(url, config, linkSelector, out = null) {
           new Promise((r) => setTimeout(() => r([]), 25_000)),
         ]);
         consider(madara, doc, candidate, null, "madara");
-      } catch {
+      } catch (e) {
+        if (isIncomplete(e)) throw e;
         /* not actually Madara */
       }
       if (tocSetScore(best) >= STRONG) break;
@@ -1072,7 +1073,8 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
       if (items?.length) { recordToc("custom", items.length); return isJonaxx ? cleanJonaxxToc(items) : items; }
     } catch (e) {
       // A proven bot wall applies to every fallback too — don't re-churn.
-      if (e?.blocked) throw e;
+      // Nor may a list known to be partial be swapped for a guessed one.
+      if (e?.blocked || isIncomplete(e)) throw e;
       console.warn("[fetcher] dedicated TOC parser failed", key, e?.message || e);
     }
   }
@@ -1094,7 +1096,7 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
   };
   const tocOut = {};
   const items = await tocFromConfig(tocUrl, config, linkSelector, tocOut).catch((e) => {
-    if (e?.blocked) throw e;
+    if (e?.blocked || isIncomplete(e)) throw e;
     return [];
   });
   if (items.length) { recordToc(tocOut.layer || "generic", items.length); return withMainFirst(isJonaxx ? cleanJonaxxToc(items) : items); }
@@ -1165,6 +1167,8 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
     switch (key) {
       case "freewebnovel":
         return bodyFreeWebNovel(chapterUrl);
+      case "pixivnovel":
+        return bodyPixivNovel(chapterUrl);
       case "novelfire":
         return bodyNovelFire(chapterUrl);
       case "jadescrolls":
@@ -1327,6 +1331,7 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
   let lastLayer = null;
   const attemptLayer = () => (usedGeneric ? attemptOut.layer || "generic" : "custom-body");
   let thinTries = 0;
+  let partial = null; // a page of a multi-page chapter could not be read
   for (let i = 0; i < maxAttempts; i++) {
     try {
       const html = await attempt();
@@ -1352,10 +1357,12 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
       if (e?.status === 404) { recordContent("failed"); throw e; } // chapter/book gone (2026-12-20:
       // NovelNice deleted a book mid-job; swallowing the 404 here turned
       // it into "empty content", which the job runner read as a bot wall)
+      if (isIncomplete(e)) partial = e;
       /* retry */
     }
     if (i < maxAttempts - 1) await new Promise((r) => setTimeout(r, 400 * (i + 1)));
   }
+  if (!last && partial) { recordContent("failed"); throw partial; }
   // Only when the parser produced nothing at all (site changed its markup) —
   // retry through the generic path, which includes the AI selector fallback.
   if (!last && key !== "generic") {

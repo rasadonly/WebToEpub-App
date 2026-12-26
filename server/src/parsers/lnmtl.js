@@ -33,7 +33,7 @@ export async function tocLnmtl(startUrl) {
     for (let page = 1; page <= 60; page++) {
       let data;
       data = await retryTocPage(async () => JSON.parse(await direct(`${origin}/chapter?volumeId=${vid}&page=${page}`, true)), out.length);
-      if (!data) break;
+      if (!data) throw new Error("Incomplete chapter list: a page could not be loaded after retry — please try again");
       const rows = data?.data || [];
       if (!rows.length) break;
       for (const r of rows) if (r?.slug) out.push({ url: `${origin}/chapter/${r.slug}`, title: String(r.title || r.name || r.slug) });

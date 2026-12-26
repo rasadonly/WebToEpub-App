@@ -13,10 +13,11 @@ export async function tocNovelFull(url) {
     const lastPageEl = doc.querySelector("li.last a");
     if (lastPageEl) {
       const rawHref = unwrapProxyUrl(lastPageEl.getAttribute("href") || "");
-      const page =
-        lastPageEl.getAttribute("data-page") ||
-        new URL(rawHref, url).searchParams.get("page");
-      if (page) limit = parseInt(page) + 1;
+      // data-page counts from 0, the page= in the address from 1.
+      const index = lastPageEl.getAttribute("data-page");
+      const page = new URL(rawHref, url).searchParams.get("page");
+      if (index) limit = parseInt(index) + 1;
+      else if (page) limit = parseInt(page);
     }
   }
   const origin = new URL(url).origin;

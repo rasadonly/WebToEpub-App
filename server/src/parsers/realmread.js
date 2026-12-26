@@ -32,13 +32,14 @@ export async function tocRealmRead(tocUrl) {
   const html = await smartGetText(base, 15000, 45000);
   // Total chapter count: the page JSON carries "chapter_count":N for the
   // main novel first (later matches are "similar novels"). Cross-check
-  // against the largest chapter number linked on the page (the novel
-  // page lists chapters 1–25 plus the last chapter).
+  // against the largest chapter number linked on the page for this novel
+  // (it lists chapters 1–25 plus the last chapter, and similar novels).
   let total = 0;
   const cm = html.match(/chapter_count\\?":(\d+)/);
   if (cm) total = parseInt(cm[1], 10);
   let maxLink = 0;
   for (const m of html.matchAll(/\/novel\/[^/"?#]+\/chapter\/(\d+)/g)) {
+    if (realmreadNovelSlug(m[0])?.toLowerCase() !== slug.toLowerCase()) continue;
     maxLink = Math.max(maxLink, parseInt(m[1], 10));
   }
   total = Math.max(total, maxLink);

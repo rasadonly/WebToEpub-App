@@ -15,21 +15,31 @@ export async function tocMoboreader(url) {
   if (!m) throw new Error("Moboreader: no book id in URL");
   const bookId = m[1];
   const doc = parseHtml(await getText(url));
-  const byNum = new Map();
+  const links = [];
   doc.querySelectorAll("a[href]").forEach((a) => {
     const href = absoluteUrl(url, a.getAttribute("href") || "");
     const cm = href.match(/\/readBook\/(\d+)\/(\d+)\//);
     if (!cm || cm[1] !== bookId) return;
     const title = textOf(a);
     const nm = title.match(/Chapter\s+(\d+)/i);
-    const num = nm ? Number(nm[1]) : byNum.size + 1;
-    if (!byNum.has(num)) {
-      byNum.set(num, { url: href, title: title || `Chapter ${num}`, _num: num });
-    }
+    links.push({ url: href, title, num: nm ? Number(nm[1]) : null });
   });
-  const out = [...byNum.values()]
-    .sort((x, y) => x._num - y._num)
-    .map(({ url, title }) => ({ url, title }));
+  // "Read Now" and "Continue Reading" buttons repeat chapters from the list.
+  const listed = links.filter((l) => !/^(read now|(start|continue) reading)$/i.test(l.title));
+  const rows = listed.length ? listed : links;
+  const numbered = new Set(rows.filter((l) => l.num !== null).map((l) => l.url));
+  const byKey = new Map();
+  // Walked backwards so an unnumbered chapter (a prologue) sorts just before
+  // the numbered one after it, and the first of two duplicates wins.
+  let next = Infinity;
+  for (const l of rows.reverse()) {
+    if (l.num !== null) byKey.set((next = l.num), { ...l, at: l.num });
+    else if (!numbered.has(l.url)) byKey.set(l.url, { ...l, at: next - 0.5 });
+  }
+  const out = [...byKey.values()]
+    .reverse()
+    .sort((x, y) => x.at - y.at || 0)
+    .map(({ url, title }, i) => ({ url, title: title || `Chapter ${i + 1}` }));
   if (!out.length) throw new Error("Moboreader: no chapters found");
   return out;
 }

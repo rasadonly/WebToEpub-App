@@ -10,7 +10,7 @@ export async function tocWtNovels(startUrl) {
   const slug = u.pathname.match(/\/novels\/([a-z0-9-]+)/i)?.[1];
   if (!slug) return [];
   const html = await smartGetText(`${u.origin}/novels/${slug}/chapters/`);
-  const items = regexLinks(html, u.origin, new RegExp(`/novels/${slug}/[^/]+-chapter-\\d+-`));
-  const num = (x) => parseInt(x.url.match(/-chapter-(\d+)-/)?.[1] || '0', 10);
+  const items = regexLinks(html, u.origin, new RegExp(`/novels/${slug}/[^/]+-chapter-\\d+(?:[-/?#]|$)`));
+  const num = (x) => parseInt(x.url.match(/-chapter-(\d+)(?:[-/?#]|$)/)?.[1] || '0', 10);
   return dedupeByUrl(items).sort((a, b) => num(a) - num(b));
 }

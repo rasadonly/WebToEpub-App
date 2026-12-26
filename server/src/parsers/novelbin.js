@@ -13,7 +13,11 @@ export async function tocNovelBinMirror(startUrl) {
   if (!slug) return [];
   const titled = new Map();
   let maxSeen = 0;
-  for (const item of regexLinks(html, u.origin, /\/chapter-\d+$/)) {
+  // Links to other novels must not add to this one. If no link carries this
+  // book's address, the site uses another scheme: keep them all.
+  const links = regexLinks(html, u.origin, /\/chapter-\d+$/);
+  const own = links.filter((i) => i.url.includes(`/${slug}/chapter-`));
+  for (const item of own.length ? own : links) {
     const n = parseInt(item.url.match(/chapter-(\d+)$/)?.[1] || '0', 10);
     if (n) { titled.set(n, item); if (n > maxSeen) maxSeen = n; }
   }

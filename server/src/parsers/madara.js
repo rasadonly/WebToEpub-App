@@ -1,7 +1,7 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { guardedFetch } from "../fetch/guard.js";
 import { dedupeByUrl, linksFrom } from "../fetch/generic.js";
-import { DEFAULT_HEADERS, PROXIES, buildUrl, getText, httpGet } from "../fetch/http.js";
+import { DEFAULT_HEADERS, PROXIES, buildUrl, getText, httpGet, looksLikeChallenge, retryTocPage } from "../fetch/http.js";
 
 // --- Madara (WordPress manga/novel theme) family: admin-ajax chapter list ---
 export async function tocMadara(url) {
@@ -23,6 +23,7 @@ export async function tocMadara(url) {
     /* fall through */
   }
   if (!items.length) {
+    let incomplete = false;
     for (const proxy of PROXIES) {
       try {
         const res = await guardedFetch(buildUrl(proxy, ajaxUrl), {
@@ -32,33 +33,38 @@ export async function tocMadara(url) {
         });
         if (!res.ok) continue;
         const frag = await res.text();
-        items = pick(frag);
-        if (!items.length) continue;
+        const found = pick(frag);
+        if (!found.length) continue;
         // Paginated variant (e.g. novelnice): the fragment announces
         // "Page 1 of N" and serves the remaining newest-first blocks via
         // POST ?t={page}. Merge them all before the caller's reverse.
         let totalPages = parseInt(frag.match(/Page\s*1\s*of\s*(\d+)/i)?.[1] || '1', 10);
         for (const m of frag.matchAll(/data-page="(\d+)"/g)) totalPages = Math.max(totalPages, parseInt(m[1], 10));
-        for (let p = 2; p <= Math.min(totalPages, 60); p++) {
-          try {
+        incomplete = true; // until every page of this route has loaded
+        for (let p = 2; p <= Math.min(totalPages, 400); p++) {
+          const more = await retryTocPage(async () => {
             const r2 = await guardedFetch(buildUrl(proxy, `${ajaxUrl}?t=${p}`), {
               method: "POST",
               headers: { ...DEFAULT_HEADERS, "X-Requested-With": "XMLHttpRequest" },
               signal: AbortSignal.timeout(30000),
             });
-            const more = pick(await r2.text());
-            if (!more.length) throw new Error("empty page");
-            items = items.concat(more);
-          } catch (e) {
-            if (p < totalPages) throw new Error(`Incomplete chapter list: page ${p} of ${totalPages} could not be loaded — please try again`);
-            break;
-          }
+            if (!r2.ok) throw new Error(`HTTP ${r2.status}`);
+            const html = await r2.text();
+            const links = pick(html);
+            // Only a genuinely empty last page may end the list early.
+            if (!links.length && (p < totalPages || looksLikeChallenge(html))) throw new Error("empty page");
+            return links;
+          }, found.length);
+          found.push(...more);
         }
-        if (items.length) break;
+        incomplete = false;
+        items = found;
+        break;
       } catch {
         /* try next route */
       }
     }
+    if (incomplete) throw new Error("Incomplete chapter list: a page could not be loaded on any route — please try again");
   }
   // 2. Older theme: admin-ajax with the numeric post id.
   if (!items.length) {

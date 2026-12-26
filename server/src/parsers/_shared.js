@@ -5,7 +5,7 @@
 // import fetcher.js (cycle), so fetcher.js registers its dispatch here at
 // load and noveli.js calls this same-named wrapper. Behavior identical to
 // the pre-split direct call.
-import { parseHtml, absoluteUrl, unwrapProxyUrl } from "../fetch/html.js";
+import { absoluteUrl, plainText, unwrapProxyUrl } from "../fetch/html.js";
 let dispatchFetchChapterContent = null;
 export function setFetchChapterContent(fn) {
   dispatchFetchChapterContent = fn;
@@ -24,8 +24,7 @@ export function regexLinks(html, base, hrefRe) {
     const rawHref = m[1].replace(/&amp;/g, '&').replace(/&#038;/g, '&').replace(/&quot;/g, '"');
     const url = absoluteUrl(base, unwrapProxyUrl(rawHref));
     if (!hrefRe.test(url)) continue;
-    const title = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    out.push({ url, title });
+    out.push({ url, title: plainText(m[2]) });
   }
   return out;
 }

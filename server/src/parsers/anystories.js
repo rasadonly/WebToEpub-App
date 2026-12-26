@@ -18,8 +18,8 @@ export async function tocAnystories(url) {
     const m = href.match(/^(.*\/chapters\/)\d+\/?$/);
     if (m) prefix = m[1];
   });
-  const totalMatch = ((doc.body && doc.body.textContent) || html).match(/(\d+)\s*Chapters/);
-  const total = totalMatch ? Number(totalMatch[1]) : 0;
+  const totalMatch = ((doc.body && doc.body.textContent) || html).match(/(\d{1,3}(?:,\d{3})+|\d+)\s*Chapters/);
+  const total = totalMatch ? Number(totalMatch[1].replace(/,/g, "")) : 0;
   if (prefix && total > 0) {
     const out = [];
     for (let n = 1; n <= total; n++) {

@@ -49,9 +49,9 @@ export async function tocSkynovels(url) {
   for (const c of [...chapters].sort((a, b) => (a.chp_number || 0) - (b.chp_number || 0))) {
     if (c.chp_status && c.chp_status !== "Active") continue;
     if (c.isVip && c.isVip !== "0" && c.isVip !== 0) continue;
-    const num = Number(c.chp_number);
+    const num = parseFloat(c.chp_number); // 0 is a prologue
     const id = c.id;
-    if (!num || !id) continue;
+    if (Number.isNaN(num) || !id) continue;
     out.push({
       url: `https://api.skynovels.net/api/chapters/${id}`,
       title: `Capítulo ${num}`,
