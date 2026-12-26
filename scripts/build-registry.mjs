@@ -53,7 +53,7 @@ const siteConfigs = readJson("server/src/siteConfigs.json");
 const proxyServer = readJson("server/src/proxyMap.json");
 const proxyFrontend = readJson("src/utils/proxyMap.json");
 // Step 7: plumbing moved to fetch/http.js; extraction reads both so facts are identical.
-const fetcher = read("server/src/fetcher.js") + "\n" + read("server/src/fetch/http.js");
+const fetcher = read("server/src/fetcher.js") + "\n" + read("server/src/fetch/http.js") + "\n" + read("server/src/fetch/generic.js");
 const indexJs = read("server/src/index.js");
 const backendTs = read("src/utils/backend.ts");
 const supportedHostsTs = read("src/utils/supportedHosts.ts");
@@ -123,10 +123,15 @@ const searchRoutes = sorted(
 const searchWrappers = [...backendTs.matchAll(/export async function (search\w+)\(/g)].map((m) => m[1]);
 // map a search fn to domains whose literal hostname appears in its body
 function fnBody(src, name) {
+  // Step 7: brace-matched body (file split broke next-export slicing).
   const i = src.indexOf(`function ${name}(`);
   if (i < 0) return "";
-  const next = src.indexOf("\nexport ", i + 1);
-  return src.slice(i, next < 0 ? undefined : next);
+  let depth = 0, started = false;
+  for (let j = i; j < src.length; j++) {
+    if (src[j] === "{") { depth++; started = true; }
+    else if (src[j] === "}" && started && --depth === 0) return src.slice(i, j + 1);
+  }
+  return src.slice(i);
 }
 const searchFnBodies = new Map(searchFns.map((f) => [f, fnBody(fetcher, f)]));
 

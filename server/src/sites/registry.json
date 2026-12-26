@@ -1256,7 +1256,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchReadonlymind",
      "searchAdultfanfiction"
     ]
    },
@@ -2222,7 +2221,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchNovelPing",
      "searchAlphapolis"
     ]
    },
@@ -2367,7 +2365,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchMediaminer",
      "searchAlthistory"
     ]
    },
@@ -3116,7 +3113,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchAlphapolis",
      "searchAsianovel"
     ]
    },
@@ -4997,9 +4993,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchMasseffect2"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": false,
@@ -5236,7 +5230,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchTruyenfull",
      "searchChireads"
     ]
    },
@@ -6387,7 +6380,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchAsianovel",
      "searchDasuitl"
     ]
    },
@@ -7346,7 +7338,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchTouchfluffytail",
      "searchTrekfanfiction"
     ]
    },
@@ -8147,7 +8138,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchTrekfanfiction",
      "searchFictionalley"
     ]
    },
@@ -9796,7 +9786,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchWhofic",
      "searchGluttonyfiction"
     ]
    },
@@ -10429,9 +10418,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchMasseffect2"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": false,
@@ -12723,9 +12710,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchMasseffect2"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": false,
@@ -13731,9 +13716,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchReadNovelEu"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -14407,9 +14390,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchAsianovel"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -14503,9 +14484,7 @@
    },
    "search": {
     "engine": true,
-    "serverFns": [
-     "searchMasseffect2"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -14907,9 +14886,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchGluttonyfiction"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -16799,7 +16776,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchAdultfanfiction",
      "searchMasseffect2"
     ]
    },
@@ -17052,7 +17028,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchGluttonyfiction",
      "searchMediaminer"
     ]
    },
@@ -17237,7 +17212,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchSiye",
      "searchMidnightwhispers"
     ]
    },
@@ -18147,7 +18121,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchMidnightwhispers",
      "searchMtt"
     ]
    },
@@ -18196,9 +18169,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchNoveli"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -18390,9 +18361,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchNoBadNovel"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -18816,7 +18785,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchMtt",
      "searchNarutofic"
     ]
    },
@@ -19341,7 +19309,6 @@
    "search": {
     "engine": true,
     "serverFns": [
-     "searchNoveli",
      "searchNoBadNovel"
     ]
    },
@@ -20433,9 +20400,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchDasuitl"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -20581,7 +20546,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchDasuitl",
      "searchNovelbuddy"
     ]
    },
@@ -21375,7 +21339,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchChireads",
      "searchNovelFrance"
     ]
    },
@@ -22273,7 +22236,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchLncrawl",
      "searchNoveli"
     ]
    },
@@ -23238,7 +23200,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchNovelbuddy",
      "searchNovelphoenix"
     ]
    },
@@ -23330,9 +23291,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchNovelRoll"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -23510,9 +23469,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchReadNovelEu"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -26369,7 +26326,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchAlthistory",
      "searchPmdfanfiction"
     ]
    },
@@ -26617,7 +26573,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchXperimentalhamid",
      "searchPsychfic"
     ]
    },
@@ -27869,9 +27824,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchMvlempyr"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -27956,9 +27909,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchReadNovelEu"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -28567,10 +28518,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchNoveli",
-     "searchReadNovel"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -29024,7 +28972,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchStoriesofarda",
      "searchReadonlymind"
     ]
    },
@@ -29127,9 +29074,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchMasseffect2"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": false,
@@ -31278,9 +31223,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchNoveli"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -31335,7 +31278,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchPsychfic",
      "searchSiye"
     ]
    },
@@ -31508,10 +31450,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchTruyenfull",
-     "searchMasseffect2"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -32452,7 +32391,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchFictionalley",
      "searchStoriesofarda"
     ]
    },
@@ -33459,9 +33397,7 @@
    },
    "search": {
     "engine": true,
-    "serverFns": [
-     "searchMasseffect2"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -34146,7 +34082,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchPmdfanfiction",
      "searchTouchfluffytail"
     ]
    },
@@ -34420,7 +34355,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchTouchfluffytail",
      "searchTrekfanfiction"
     ]
    },
@@ -34470,7 +34404,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchNovelphoenix",
      "searchTruyenfull"
     ]
    },
@@ -35717,7 +35650,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchNarutofic",
      "searchWalkingtheplank"
     ]
    },
@@ -36097,9 +36029,7 @@
    },
    "search": {
     "engine": true,
-    "serverFns": [
-     "searchMasseffect2"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -36749,7 +36679,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchWalkingtheplank",
      "searchWhofic"
     ]
    },
@@ -37623,9 +37552,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchNoveli"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -38368,9 +38295,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchReadNovel"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -39298,9 +39223,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchDasuitl"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -39441,7 +39364,6 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchNovelFrance",
      "searchXperimentalhamid"
     ]
    },
