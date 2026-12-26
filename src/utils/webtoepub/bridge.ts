@@ -2,6 +2,7 @@ import { CORS_PROXY_LIST } from '../localWorker';
 import { getBackendUrl } from '@/utils/backend';
 import { getRecentDownloads } from '@/utils/recentDownloads';
 import { SUPPORTED_HOST_SET } from '../supportedHosts';
+import { isChapterResult, resultKey } from '../novelSearch';
 
 // Objects of the plugin engine in the hidden iframe: plain, untyped JavaScript.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -117,6 +118,7 @@ export interface EngineSearchResult {
   url: string;
   snippet: string;
   source: string;
+  author?: string;
 }
 
 export interface EnginePackProgress {
@@ -739,12 +741,15 @@ export interface SearchProgress {
   status: string;
 }
 
-// Limit concurrency so browser connection pool (max ~6-8 per host) isn't saturated.
-// 5 workers × 2 proxies = 10 open connections max at a time — well within limits.
-const SEARCH_CONCURRENCY = 5;
-// Give each site 7 s. Lovable/Heroku usually respond in <3 s; 7 s leaves headroom
-// while failing dead sites fast enough not to stall the queue.
-const PER_SITE_TIMEOUT_MS = 7000;
+// Eight sites at a time through three proxies: enough to finish quickly, few
+// enough that the browser's per-host connection limit does not starve them.
+const SEARCH_CONCURRENCY = 8;
+// Most sites answer within 3 s; searches that must open a session first
+// (FanMTL and the Chinese form searches) take up to 9 s.
+const PER_SITE_TIMEOUT_MS = 12000;
+
+const EAST_ASIAN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const EAST_ASIAN_SITES = /88xiaoshuo|ilwxs|ttshu8|xpaoshuba|piaotia|tianyabooks|xbanxia|syosetu/;
 
 function promiseTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -788,9 +793,12 @@ export async function engineSearch(
     }
   } catch { /* ignore */ }
 
-  const sites = downHosts.size
-    ? allSites.filter((s: EngineObject) => !downHosts.has(String(s.hostname || '').toLowerCase()))
-    : allSites;
+  // Sites in the query's own script first: they are the ones likely to know it.
+  const asianQuery = EAST_ASIAN.test(query);
+  const asianSite = (s: EngineObject) => EAST_ASIAN_SITES.test(String(s.hostname || ''));
+  const sites = allSites
+    .filter((s: EngineObject) => !downHosts.has(String(s.hostname || '').toLowerCase()))
+    .sort((a, b) => Number(asianSite(b) === asianQuery) - Number(asianSite(a) === asianQuery));
 
   const seen = new Set<string>();
   const results: EngineSearchResult[] = [];
@@ -811,37 +819,9 @@ export async function engineSearch(
       const site = sites[index];
       let siteResults: EngineSearchResult[] = [];
       try {
-        siteResults = await promiseTimeout(SSE.fetchSiteResults(site, query), PER_SITE_TIMEOUT_MS);
-        // FILTER: Only keep results that look like TOC/Main pages.
-        // If a result is a chapter (contains 'chapter', 'read', 'v1/c1', etc. in URL), skip it.
-        siteResults = siteResults.filter((r: EngineSearchResult) => {
-          if (!r.url) return false;
-          const u = r.url.toLowerCase();
-          // Exclude URLs that are clearly chapters. The extra patterns cover
-          // chapter links the old set missed on WordPress search pages:
-          // prefixed slugs (atcf-ch-148, bto-ch11), volume-chapter codes
-          // (fxdl-v4c6), episode numbers, and dated post permalinks
-          // (WP chapter posts; novel pages are not dated).
-          // /read/ alone is not a chapter: NovelNice serves the NOVEL
-          // page at /read/{slug} (chapters add /chapter-N after it), and
-          // the blanket /read/ exclusion silently dropped every
-          // NovelNice search result (found live 2026-12-20). A /read/
-          // URL is a chapter only when a further segment follows the
-          // slug or the slug itself is chapter-like.
-          const isReadChapter = /\/read\/[^/]+\/.+/i.test(u) ||
-                                /\/read\/(chapter|ch)-?\d+/i.test(u);
-          const pathOnly = u.split('?')[0].replace(/\/+$/, '');
-          const isChapter = /\/chapter-?\d+/i.test(u) ||
-                            /\/ch-?\d+(\/|$)/i.test(pathOnly) ||
-                            isReadChapter ||
-                            /\/c\d+(\/|$)/i.test(pathOnly) ||
-                            /-chapter-\d+(\/|$)/i.test(pathOnly) ||
-                            /-ch-?\d+(\/|$)/i.test(pathOnly) ||
-                            /\/v\d+c\d+(\/|$)/i.test(pathOnly) ||
-                            /\/episode-?\d+(\/|$)/i.test(pathOnly) ||
-                            /\/\d{4}\/\d{2}\/\d{2}\//.test(u);
-          return !isChapter;
-        });
+        siteResults = await promiseTimeout(SSE.fetchSiteResults(site, query, { throwErrors: true }), PER_SITE_TIMEOUT_MS);
+        // Blog searches return chapter posts; only book pages are useful.
+        siteResults = siteResults.filter((r: EngineSearchResult) => r.url && r.title && !isChapterResult(r));
       } catch (e) {
         done++;
         report(site.name, (e as Error)?.message === 'timeout' ? 'timed out' : 'failed');
@@ -850,8 +830,7 @@ export async function engineSearch(
       if (!isLive()) return;
       const fresh: EngineSearchResult[] = [];
       for (const r of siteResults) {
-        if (!r?.url || !r?.title) continue;
-        const key = SSE.normalizeUrl(r.url);
+        const key = resultKey(r.url);
         if (!seen.has(key)) {
           seen.add(key);
           results.push(r);

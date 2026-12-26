@@ -10,7 +10,7 @@ import { parseHtml, unwrapProxyUrl, absoluteUrl, stripInside, sanitizeHtml, spli
 export { parseHtml, unwrapProxyUrl };
 import { isIncomplete, UA, DEFAULT_HEADERS, PROXIES, buildUrl, sleep, throttle, blockedHosts, looksLikeChallenge, httpGet, getText, smartGetText, getJson, jarCookieHeader, jarStore, peerFetchHtmlLocal, httpPostText, warmJar, peerPostHtml, stealthGet, stealthAvailable, decodeBodyText, fetchPagesComplete, retryTocPage, mapPool } from "./fetch/http.js";
 export { mapPool, smartGetText, jarCookieHeader, jarStore, peerFetchHtmlLocal, httpPostText, warmJar, peerPostHtml, stealthGet, stealthAvailable, decodeBodyText };
-import { extractChapterFromHtml, detectChapterSelectors, bodyByDensity, bodyGeneric, lookupSiteConfig, supportedDomains, heuristicTocLinks, textOf, tryText, linksFrom, dedupeByUrl } from "./fetch/generic.js";
+import { chapterNumber, extractChapterFromHtml, detectChapterSelectors, bodyByDensity, bodyGeneric, lookupSiteConfig, supportedDomains, heuristicTocLinks, textOf, tryText, linksFrom, dedupeByUrl } from "./fetch/generic.js";
 export { detectChapterSelectors, lookupSiteConfig, supportedDomains };
 import { tocFromConfig } from "./fetch/genericToc.js";
 import { bodyFreeWebNovel, tocFreeWebNovel } from "./parsers/freewebnovel.js";
@@ -875,14 +875,16 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
   // Sites with NO defined parser (no dedicated parser, no site config):
   // the main URL itself is chapter 1, and the default parser's chapters
   // follow it. The empty title becomes "Chapter 1" downstream (job and
-  // frontend both fall back to Chapter N on empty titles). The guard
-  // keeps the single-page fallback (which already IS the main URL) and
-  // any list that already contains the main URL from duplicating it.
+  // frontend both fall back to Chapter N on empty titles). A page that
+  // links to itself further down is moved to the front, not listed twice;
+  // only a pasted link that is itself a numbered chapter keeps its place.
   const normMainUrl = (u) => String(u || "").split("#")[0].replace(/\/$/, "");
   const withMainFirst = (list) => {
     if (key !== "generic" || config || !list?.length) return list;
-    if (list.some((i) => normMainUrl(i.url) === normMainUrl(tocUrl))) return list;
-    return [{ url: tocUrl, title: "" }, ...list];
+    const isOwn = (i) => normMainUrl(i.url) === normMainUrl(tocUrl);
+    const at = list.findIndex(isOwn);
+    if (at === 0 || (at > 0 && chapterNumber(list[at]) !== null)) return list;
+    return [{ url: tocUrl, title: "" }, ...list.filter((i) => !isOwn(i))];
   };
   const tocOut = {};
   const items = await tocFromConfig(tocUrl, config, linkSelector, tocOut).catch((e) => {

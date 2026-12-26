@@ -138,6 +138,23 @@ test("a read button does not name the chapter it leads to", () => {
   assert.deepEqual(collectTocLinks(doc, BOOK, ["a[href]"]).map((i) => i.title), ["Chapter 1", "Chapter 2"]);
 });
 
+test("the book's own page is Chapter 1 on a site without a parser", async (t) => {
+  const own = async (page) => {
+    mockSite(t, { [BOOK]: page });
+    return (await fetchChapterLinks(BOOK)).map((i) => [i.url.replace(SITE, ""), i.title]);
+  };
+  const expected = [["/book/demo-tale", ""], ...range(1, 6).map((n) => [`/book/demo-tale/chapter-${n}`, `Chapter ${n}`])];
+  assert.deepEqual(await own(chapters(1, 6)), expected);
+  // The page links to itself in the middle and at the end of its own list.
+  assert.deepEqual(await own(chapters(1, 3) + link("/book/demo-tale", "Demo Tale") + chapters(4, 6) + link("/book/demo-tale/", "Contents")), expected);
+});
+
+test("a pasted chapter link keeps its place in the list", async (t) => {
+  mockSite(t, { [`${BOOK}/chapter-3`]: chapters(1, 6) });
+  const items = await fetchChapterLinks(`${BOOK}/chapter-3`);
+  assert.deepEqual(items.map((i) => i.url.replace(`${BOOK}/`, "")), numbered(1, 6));
+});
+
 // Last: after an outage the AI is left alone for two minutes.
 test("an AI outage leaves the list as found and is not asked again right away", async (t) => {
   delete process.env.AI_PARSE_DISABLED;

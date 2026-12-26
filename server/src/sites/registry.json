@@ -10,10 +10,10 @@
    "pluginParserFiles": 320,
    "pluginRegisteredDomains": 432,
    "pluginDeadSiteDomains": 11,
-   "engineSearchHosts": 86,
-   "serverSearchFns": 35,
+   "engineSearchHosts": 67,
+   "serverSearchFns": 36,
    "searchRoutes": 35,
-   "searchWrappers": 35,
+   "searchWrappers": 36,
    "proxyMapServerKeys": 440,
    "proxyMapFrontendKeys": 440,
    "popupParserScripts": 320,
@@ -331,6 +331,7 @@
  "search": {
   "serverFns": [
    "searchAdultfanfiction",
+   "searchAll",
    "searchAlphapolis",
    "searchAlthistory",
    "searchAsianovel",
@@ -404,6 +405,7 @@
    "/api/xperimentalhamid/search"
   ],
   "wrappers": [
+   "searchAllServerSites",
    "searchLncrawlBooks",
    "searchNoveliBooks",
    "searchNovelRollBooks",
@@ -4181,7 +4183,7 @@
     "duplicateClass": "exact-duplicate"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -7812,7 +7814,7 @@
     "duplicateClass": "exact-duplicate"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -7879,7 +7881,7 @@
     "duplicateClass": "exact-duplicate"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -7946,7 +7948,7 @@
     "duplicateClass": "exact-duplicate"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -11409,7 +11411,7 @@
     "duplicateClass": "exact-duplicate"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -13063,7 +13065,7 @@
     "duplicateClass": "exact-duplicate"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -13685,7 +13687,7 @@
     "duplicateClass": "exact-duplicate"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -19203,7 +19205,7 @@
     "duplicateClass": "custom-superset"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -19554,10 +19556,8 @@
     "duplicateClass": "exact-duplicate"
    },
    "search": {
-    "engine": true,
-    "serverFns": [
-     "searchNoBadNovel"
-    ]
+    "engine": false,
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,
@@ -20157,7 +20157,7 @@
     "duplicateClass": "custom-superset"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -24899,7 +24899,7 @@
     "duplicateClass": "single-custom"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -26905,7 +26905,7 @@
     "duplicateClass": "custom-superset"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -27076,7 +27076,7 @@
     "duplicateClass": "custom-superset"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -33859,7 +33859,7 @@
     "duplicateClass": "custom-superset"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -35009,7 +35009,7 @@
     "duplicateClass": "exact-duplicate"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -35132,7 +35132,7 @@
     "duplicateClass": "custom-superset"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -35216,7 +35216,7 @@
     "duplicateClass": "custom-superset"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -37468,7 +37468,7 @@
     "duplicateClass": "exact-duplicate"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -39553,7 +39553,7 @@
     "duplicateClass": "custom-superset"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {

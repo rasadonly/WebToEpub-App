@@ -1,7 +1,38 @@
 // Shared search helpers (Step 9, 26 Dec 2026): eFiction + WordPress
 // catalogue search, moved verbatim from fetcher.js.
 import { parseHtml, unwrapProxyUrl } from "../fetch/html.js";
-import { DEFAULT_HEADERS, PROXIES, buildUrl, smartGetText } from "../fetch/http.js";
+import { DEFAULT_HEADERS, PROXIES, buildUrl, decodeBodyText, smartGetText } from "../fetch/http.js";
+
+/** Keep a site's whole catalogue in memory. `load` returns { list, complete };
+ *  a catalogue with missing pages is used once but never kept. Searches that
+ *  arrive during a load share it. */
+export function cachedCatalogue(load, ttlMs = 6 * 60 * 60 * 1000) {
+  let kept = null;
+  let loading = null;
+  return async () => {
+    if (kept && Date.now() - kept.at < ttlMs) return kept.list;
+    loading ||= load()
+      .then(({ list, complete }) => {
+        if (complete) kept = { list, at: Date.now() };
+        return list;
+      })
+      .finally(() => { loading = null; });
+    return loading;
+  };
+}
+
+const plain = (s) => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f'’‘`]/g, "").toLowerCase()
+  .replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").trim();
+
+/** A test for "this title has every word of the query", ignoring case,
+ *  accents and punctuation. */
+export function wordMatcher(query) {
+  const words = plain(query).split(" ").filter(Boolean);
+  return (text) => {
+    const hay = plain(text);
+    return words.length > 0 && words.every((w) => hay.includes(w));
+  };
+}
 
 // --- wpd.my 34-site searches (6 Dec 2026) ---
 // eFiction POST search (9 sites): the Lovable proxy ignores POST bodies,
@@ -65,7 +96,7 @@ export async function efictionSearchPost(origin, searchPath, params, limit) {
         lastErr = new Error(`eFiction search failed: HTTP ${res.status}`);
         continue;
       }
-      return efictionSearchResults(await res.text(), target, limit);
+      return efictionSearchResults(await decodeBodyText(res), target, limit);
     } catch (e) {
       lastErr = e;
     }

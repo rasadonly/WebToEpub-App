@@ -30,13 +30,16 @@ import {
   lncrawlAuthHeader,
 } from "./fetcher.js";
 import { guardedFetch, publicUrlErrorAsync } from "./fetch/guard.js";
+import { looksLikeChallenge } from "./fetch/http.js";
 import { SEARCH_SITES } from "./search/index.js";
+import { searchAll, searchSite } from "./search/all.js";
+import { createAttemptLimit } from "./attemptLimit.js";
 import { newJobTelemetry, withJobTelemetry, finishJobTelemetry, telemetryTotals, recordToc } from "./telemetry.js";
 import { buildEpub, sanitizeFilename, writeChapterFile, missingChapterContent, countEpubChapters, epubTitle } from "./epub.js";
 import { createWorkPool, DEFAULT_MAX_ACTIVE_JOBS } from "./workPool.js";
 import { uploadToLibrary, uploadToLibraryWithJobState, libraryEnabled, deleteFromLibrary, downloadFromLibrary, saveJobState, saveJobStatesBatch, deleteJobState, listJobStates } from "./library.js";
 import { sendEpub } from "./download.js";
-import { getLibraryIndex, startLibraryIndex, refreshLibraryIndex } from "./libraryIndex.js";
+import { dropFromLibraryIndex, getLibraryIndex, startLibraryIndex, refreshLibraryIndex } from "./libraryIndex.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -281,13 +284,17 @@ function isAdmin(req) {
 // backend admin endpoints, so there is no second secret to paste.
 // Verified passwords are cached by hash for 10 minutes.
 const adminPwCache = new Map();
-async function isAdminAsync(req) {
-  if (isAdmin(req)) return true;
+const adminAttempts = createAttemptLimit(10, 10 * 60 * 1000);
+/** "yes", "no", "locked" (too many wrong tries) or "unknown" (the password
+ *  service did not answer, so nobody can say). */
+async function checkAdmin(req) {
   const given = String(req.headers["x-admin-secret"] || "");
-  if (!given || given.length > 200) return false;
+  if (!given || given.length > 200) return "no";
+  if (adminAttempts.blocked(req.ip)) return "locked";
+  if (isAdmin(req)) return "yes";
   const hash = crypto.createHash("sha256").update(given).digest("hex");
   const hit = adminPwCache.get(hash);
-  if (hit && Date.now() - hit < 10 * 60 * 1000) return true;
+  if (hit && Date.now() - hit < 10 * 60 * 1000) return "yes";
   try {
     const r = await fetch("https://iwttxylxladzdfceswim.supabase.co/functions/v1/admin-login", {
       method: "POST",
@@ -299,14 +306,22 @@ async function isAdminAsync(req) {
     if (r.ok && j?.ok) {
       if (adminPwCache.size > 100) adminPwCache.clear();
       adminPwCache.set(hash, Date.now());
-      return true;
+      adminAttempts.clear(req.ip);
+      return "yes";
     }
-  } catch { /* fall through */ }
-  return false;
+    if (r.status !== 401) return "unknown";
+  } catch {
+    return "unknown";
+  }
+  adminAttempts.fail(req.ip);
+  return "no";
 }
 async function requireAdmin(req, res) {
-  if (await isAdminAsync(req)) return true;
-  res.status(401).json({ error: "admin secret required" });
+  const answer = await checkAdmin(req);
+  if (answer === "yes") return true;
+  if (answer === "locked") res.status(429).json({ error: "Too many wrong passwords. Try again in 10 minutes." });
+  else if (answer === "unknown") res.status(503).json({ error: "The password could not be checked right now. Try again in a moment." });
+  else res.status(401).json({ error: "admin secret required" });
   return false;
 }
 
@@ -320,6 +335,7 @@ app.post("/api/library/delete", express.json(), async (req, res) => {
   }
   try {
     await deleteFromLibrary(path);
+    dropFromLibraryIndex(path);
     res.json({ ok: true, path });
   } catch (e) {
     res.status(500).json({ error: String(e?.message || e) });
@@ -507,46 +523,42 @@ app.get("/api/sites/lookup", (req, res) => {
 // message — this surfaces it before a user hits it.
 const HEALTH_PROBE_SITES = [
   "novelfull.com",
+  "readnovelfull.com",
   "freewebnovel.com",
   "novelfire.net",
   "readnovel.eu",
-  "webnovel.com",
   "scribblehub.com",
-  "wuxiaworld.site",
   "novgo.net",
-  "novelbuddy.com",
+  "novelbuddy.me",
   "novelarrow.com",
   "lunoxscans.com",
   "mvlempyr.io",
   "nobadnovel.com",
-  "lightnovel.to",
-  "fanfiction.net",
+  "noveli.to",
+  "novelping.com",
+  "wattpad.com",
 ];
+async function probeSite(domain) {
+  const started = Date.now();
+  try {
+    // smartGetText uses the server's own routes, so this tests what
+    // conversions will actually hit: a plain fetch would fail on sites the
+    // server can read fine.
+    const text = String(await smartGetText(`https://${domain}/`, 5000, 12000) || "");
+    const blocked = looksLikeChallenge(text);
+    return { domain, ok: !blocked && text.length > 500, status: blocked ? 403 : 200, blocked, ms: Date.now() - started };
+  } catch (e) {
+    return { domain, ok: false, status: 0, blocked: Boolean(e?.blocked), ms: Date.now() - started, error: String(e?.message || e).slice(0, 120) };
+  }
+}
+let lastProbe = { at: 0, promise: null };
 app.get("/api/sites/health", async (_req, res) => {
-  const probe = async (domain) => {
-    const started = Date.now();
-    try {
-      // smartGetText uses the server's own proxy routes (CF Worker, Lovable,
-      // CodeTabs, corsproxy, direct), so this tests what conversions will
-      // actually hit — a plain fetch would fail on Cloudflare sites even
-      // when the server can read them fine.
-      const text = await smartGetText(`https://${domain}/`, 5000, 12000);
-      const blocked = /just a moment|attention required|checking your browser|cloudflare|verify you are human/i.test(
-        String(text || "").slice(0, 2000),
-      );
-      return {
-        domain,
-        ok: !blocked && String(text || "").length > 500,
-        status: blocked ? 403 : 200,
-        blocked,
-        ms: Date.now() - started,
-      };
-    } catch (e) {
-      return { domain, ok: false, status: 0, blocked: false, ms: Date.now() - started, error: String(e?.message || e).slice(0, 120) };
-    }
-  };
-  const results = await Promise.all(HEALTH_PROBE_SITES.map(probe));
-  res.json({ at: Date.now(), sites: results });
+  // Open to everyone, so repeated calls within a minute share one check.
+  if (Date.now() - lastProbe.at > 60_000) {
+    lastProbe = { at: Date.now(), promise: Promise.all(HEALTH_PROBE_SITES.map(probeSite)) };
+  }
+  const { at, promise } = lastProbe;
+  res.json({ at, sites: await promise });
 });
 
 // Admin Panel: restart this backend. The platform (Heroku / Northflank /
@@ -558,20 +570,36 @@ app.post("/api/admin/restart", async (req, res) => {
   setTimeout(() => process.exit(1), 500);
 });
 
-// Catalogue searches (35): routes registered from the SEARCH_SITES table
-// in server/src/search/index.js (Step 9) — identical paths/handlers to the
-// old hand-written blocks. Adding a site = module + one table line.
-for (const { slug, fn } of SEARCH_SITES) {
-  app.get(`/api/${slug}/search`, async (req, res) => {
+// Catalogue searches: every site in the SEARCH_SITES table
+// (server/src/search/index.js) in one streamed answer, one line per site.
+const searchLimit = (req) => Math.min(Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1), 50);
+const searchQuery = (req) => String(req.query.q || "").trim().slice(0, 200);
+
+app.get("/api/search", async (req, res) => {
+  const q = searchQuery(req);
+  if (!q) return res.status(400).json({ error: "q required" });
+  res.setHeader("Content-Type", "application/x-ndjson");
+  res.setHeader("Cache-Control", "no-cache");
+  res.flushHeaders();
+  const left = new AbortController();
+  res.on("close", () => left.abort());
+  const send = (line) => {
+    if (left.signal.aborted) return;
+    res.write(JSON.stringify(line) + "\n");
+    res.flush?.();
+  };
+  send({ done: 0, total: SEARCH_SITES.length });
+  await searchAll(q, { limit: searchLimit(req), onSite: send, signal: left.signal });
+  res.end();
+});
+
+// The same sites one at a time (older pages still use these).
+for (const site of SEARCH_SITES) {
+  app.get(`/api/${site.slug}/search`, async (req, res) => {
+    const q = searchQuery(req);
+    if (!q) return res.status(400).json({ error: "q required" });
     try {
-      const q = String(req.query.q || "").trim();
-      if (!q) return res.status(400).json({ error: "q required" });
-      const limit = Math.min(
-        Math.max(parseInt(String(req.query.limit || "10"), 10) || 10, 1),
-        50
-      );
-      const results = await fn(q, limit);
-      res.json({ results });
+      res.json({ results: await searchSite(site, q, searchLimit(req)) });
     } catch (e) {
       res.status(500).json({ error: e.message });
     }
@@ -1956,7 +1984,12 @@ app.get("/api/jobs", async (req, res) => {
   const all = [...jobs.values()]
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
     .slice(0, 200);
-  res.json({ count: all.length, jobs: all.map(publicJob), telemetryTotals });
+  res.json({
+    count: all.length,
+    jobs: all.map(publicJob),
+    telemetryTotals,
+    server: { uptime: Math.round(process.uptime()), memoryMb: Math.round(process.memoryUsage().rss / 1048576) },
+  });
 });
 
 app.get("/api/jobs/:id", (req, res) => {
@@ -1969,7 +2002,7 @@ app.post("/api/jobs/:id/cancel", express.json(), async (req, res) => {
   const job = jobs.get(req.params.id);
   if (!job) return res.status(404).json({ error: "job not found" });
   const uid = String(req.body?.uid || req.query.uid || "");
-  if (!(await isAdminAsync(req)) && job.uid && uid !== job.uid) {
+  if (job.uid && uid !== job.uid && (await checkAdmin(req)) !== "yes") {
     return res.status(403).json({ error: "not your job" });
   }
   if (job.status === "done" || job.status === "error" || job.status === "cancelled") {

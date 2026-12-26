@@ -11,23 +11,19 @@ import { SUPPORTED_SITES, getSiteConfig, extractDomain } from '@/utils/siteConfi
 import { NovelSite, EpubMetadata } from '@/types';
 import { BookOpen, Globe, Settings, Hash, Type, List, Search, Sparkles, ArrowRight, ExternalLink, X, BookOpenCheck, MoreVertical, Library as LibraryIcon, BookMarked, Download, MessagesSquare, Wand2, AlertTriangle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { engineSearch, cancelSearch, engineLoadMetadata, EngineSearchResult } from '@/utils/webtoepub/bridge';
+import { engineLoadMetadata, EngineSearchResult } from '@/utils/webtoepub/bridge';
 import LibrarySuggestion from './LibrarySuggestion';
-import { normalizeBookSearch } from '@/utils/librarySearch';
+import { runNovelSearch } from '@/utils/runNovelSearch';
 import { backendToc, hostNeedsHeroku, isBackendEnabled } from '@/utils/backend';
-import { SERVER_SEARCHES } from '@/utils/serverSearches';
 import { LiveStats } from '@/components/LiveStats';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
 // Lazy load modals so heavy dependencies (epubjs, supabase) aren't in the initial bundle
-const AdminPanel = lazy(() => import('./AdminPanel').then(m => ({ default: m.AdminPanel })));
-const SupportedSites = lazy(() => import('./SupportedSites').then(m => ({ default: m.SupportedSites })));
 const LiveReaderModal = lazy(() => import('./LiveReaderModal').then(m => ({ default: m.LiveReaderModal })));
-const LibraryModal = lazy(() => import('./LibraryModal').then(m => ({ default: m.LibraryModal })));
-const EpubReaderModal = lazy(() => import('./EpubReaderModal').then(m => ({ default: m.EpubReaderModal })));
-const ForumModal = lazy(() => import('./ForumModal').then(m => ({ default: m.ForumModal })));
 
 
+
+const openModal = (name: string) => window.dispatchEvent(new CustomEvent('open-modal', { detail: name }));
 
 interface ConversionFormProps {
   onSubmit: (data: ConversionFormData) => void;
@@ -53,21 +49,6 @@ export interface ConversionFormData {
 export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapters }: ConversionFormProps) {
   const { toast } = useToast();
 
-  // Listen for modal-open events dispatched by the NavBar
-  useEffect(() => {
-    const h = (e: Event) => {
-      const name = (e as CustomEvent).detail;
-      if (name === 'supported-sites') setSupportedOpen(true);
-      else if (name === 'library') setLibraryOpen(true);
-      else if (name === 'forum') setForumOpen(true);
-      else if (name === 'epub-reader') setEpubReaderOpen(true);
-      else if (name === 'admin') setAdminOpen(true);
-      else if (name === 'live-reader') openLiveReader(undefined);
-    };
-    window.addEventListener('open-modal', h);
-    return () => window.removeEventListener('open-modal', h);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const [tocUrl, setTocUrl] = useState('');
   const [tocSelector, setTocSelector] = useState('');
   const [contentSelector, setContentSelector] = useState('');
@@ -91,6 +72,8 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
 
   // Search state (when the user types a query instead of a URL)
   const [searchResults, setSearchResults] = useState<EngineSearchResult[]>([]);
+  // True when nothing fits the search and near misses are listed instead.
+  const [closestOnly, setClosestOnly] = useState(false);
   const [searchStatus, setSearchStatus] = useState<string>('');
   const [isSearching, setIsSearching] = useState(false);
   const [searchProgress, setSearchProgress] = useState<{ done: number; total: number }>({ done: 0, total: 0 });
@@ -114,12 +97,6 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
     setLiveReaderOpen(true);
   };
 
-  // Menu-controlled dialogs
-  const [supportedOpen, setSupportedOpen] = useState(false);
-  const [adminOpen, setAdminOpen] = useState(false);
-  const [libraryOpen, setLibraryOpen] = useState(false);
-  const [epubReaderOpen, setEpubReaderOpen] = useState(false);
-  const [forumOpen, setForumOpen] = useState(false);
 
   // "Load & Analyse" state — auto-fetches book metadata like WebToEpub
   const [isAnalysing, setIsAnalysing] = useState(false);
@@ -132,7 +109,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
   const analysedUrlRef = useRef<string>('');
   // Prevents auto-start if we just successfully analysed this exact URL.
   const autoStartedUrlRef = useRef<string>('');
-  const searchRunRef = useRef(0);
+  const searchAbortRef = useRef<AbortController>();
 
   const isUrlLike = (s: string) => /^https?:\/\//i.test(s.trim());
 
@@ -318,47 +295,6 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
 
 
 
-  /** Normalise a string for fuzzy comparison. */
-  const norm = normalizeBookSearch;
-
-  /** Score a search result against the query (higher = more relevant). */
-  const scoreResult = (r: EngineSearchResult, query: string): number => {
-    const q = norm(query);
-    if (!q) return -100;
-    const words = q.split(' ').filter(w => w.length > 1);
-    const title = norm(r.title);
-    const snippet = norm(r.snippet || '');
-    const url = norm(r.url || '');
-    let score = 0;
-
-    if (title === q) score += 120;
-    else if (title.startsWith(q)) score += 70;
-    else if (title.includes(q)) score += 45;
-
-    const matchedInTitle = words.filter(w => title.includes(w));
-    score += matchedInTitle.length * 10;
-    // All query words present in the title is a strong signal
-    if (words.length > 0 && matchedInTitle.length === words.length) score += 25;
-    // Prefer tight titles over long ones stuffed with extra words
-    const titleWords = title.split(' ').filter(Boolean).length;
-    if (titleWords > 0) score += Math.max(0, 12 - Math.abs(titleWords - words.length) * 2);
-
-    score += words.filter(w => snippet.includes(w)).length * 3;
-    score += words.filter(w => url.includes(w)).length * 2;
-
-    if (r.snippet) score += 2;
-    // Penalise if nothing matched at all
-    if (matchedInTitle.length === 0 && !snippet.includes(q)) score -= 25;
-    return score;
-  };
-
-  const rankResults = (list: EngineSearchResult[], query: string) =>
-    list
-      .map(r => ({ r, s: scoreResult(r, query) }))
-      .filter(({ s }) => s > -40)
-      .sort((a, b) => b.s - a.s)
-      .map(({ r }) => r);
-
   const pushRecentSearch = (q: string) => {
     const next = [q, ...recentSearches.filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 6);
     setRecentSearches(next);
@@ -366,84 +302,26 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
   };
 
   const runSearch = async (query: string) => {
-    const runId = ++searchRunRef.current;
-    const isCurrent = () => searchRunRef.current === runId;
+    searchAbortRef.current?.abort();
+    const search = new AbortController();
+    searchAbortRef.current = search;
     setIsSearching(true);
     setSearchResults([]);
+    setClosestOnly(false);
     setSourceFilter('all');
     setSearchProgress({ done: 0, total: 0 });
     setSearchStatus('Searching supported sites…');
     setLastQuery(query);
     pushRecentSearch(query);
-    const currentQuery = query;
     try {
-      const seen = new Set<string>();
-      // Server catalogue searches (35 sites, Step 9): generated table in
-      // serverSearches.ts; each runs alongside engine search and a failure
-      // must not break the main search. Unified merge (lncrawl's
-      // hasContent flag preserved when present).
-      const makeMerge = (source: string) => (items: { title: string; url: string; chapters: number; author: string; source: string; hasContent?: boolean | null }[]) => {
-        if (!items.length) return;
-        const mapped: EngineSearchResult[] = items.map((n) => ({
-          title: n.title,
-          url: n.url,
-          source,
-          snippet: [
-            n.author,
-            n.chapters ? `${n.chapters} chapters` : '',
-            // Most lncrawl catalogue novels list chapters never fetched;
-            // flag bare listings (hasContent false) vs readable ones.
-            n.hasContent === false ? 'no chapters fetched yet' : '',
-            n.source,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        }));
-        setSearchResults(prev => {
-          if (!isCurrent()) return prev;
-          const merged = [...prev];
-          for (const r of mapped) {
-            if (!seen.has(r.url)) {
-              seen.add(r.url);
-              merged.push(r);
-            }
-          }
-          return rankResults(merged, currentQuery);
-        });
-      };
-      const serverSearchPromises = isBackendEnabled()
-        ? SERVER_SEARCHES.map(({ domain, search }) =>
-            search(query, 10).then(makeMerge(domain)).catch(() => {}))
-        : [];
-      await Promise.all([
-        engineSearch(
-          query,
-          (partial) => {
-            setSearchResults(prev => {
-          if (!isCurrent()) return prev;
-              const merged = [...prev];
-              for (const r of partial) {
-                if (!seen.has(r.url)) {
-                  seen.add(r.url);
-                  merged.push(r);
-                }
-              }
-              return rankResults(merged, currentQuery);
-            });
-          },
-          (site, status, progress) => {
-            if (!isCurrent()) return;
-            if (progress) setSearchProgress({ done: progress.done, total: progress.total });
-            setSearchStatus(`${site}: ${status}`);
-          }
-        ),
-        ...serverSearchPromises,
-      ]);
-      if (isCurrent()) setSearchStatus('');
+      await runNovelSearch(query, (state) => {
+        setSearchResults(state.results);
+        setClosestOnly(state.closest);
+        setSearchProgress({ done: state.done, total: state.total });
+        setSearchStatus(state.status);
+      }, search.signal);
     } catch (err) {
-      if (err instanceof Error && err.message === '__cancelled__') {
-        // silent — user picked a result or cleared
-      } else {
+      if (!search.signal.aborted) {
         toast({
           title: 'Search failed',
           description: err instanceof Error ? err.message : 'Try pasting a URL instead.',
@@ -451,24 +329,24 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
         });
       }
     } finally {
-      if (isCurrent()) setIsSearching(false);
+      if (searchAbortRef.current === search && !search.signal.aborted) {
+        setIsSearching(false);
+        setSearchStatus('');
+      }
     }
   };
 
   /** Stop searching but keep whatever results we already collected. */
   const stopSearch = () => {
-    searchRunRef.current++;
-    cancelSearch();
+    searchAbortRef.current?.abort();
     setIsSearching(false);
     setSearchStatus('');
   };
 
   const clearSearch = () => {
-    searchRunRef.current++;
-    cancelSearch();
-    setIsSearching(false);
+    stopSearch();
     setSearchResults([]);
-    setSearchStatus('');
+    setClosestOnly(false);
     setSearchProgress({ done: 0, total: 0 });
     setSourceFilter('all');
     setLastQuery('');
@@ -610,7 +488,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                         </span>
                       ) : (
                         <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                          {filteredResults.length} result{filteredResults.length === 1 ? '' : 's'}{lastQuery ? ` for “${lastQuery}”` : ''}
+                          {closestOnly ? `No exact match for “${lastQuery}”. Closest titles:` : `${filteredResults.length} result${filteredResults.length === 1 ? '' : 's'}${lastQuery ? ` for “${lastQuery}”` : ''}`}
                         </span>
                       )}
                     </div>
@@ -762,7 +640,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                 </div>
               </Card>
             )
-  ), [searchResults, filteredResults, isSearching, searchStatus, searchProgress, sourceFilter, sourceCounts, lastQuery, metadata, isConverting, hasFetchedChapters]);
+  ), [searchResults, filteredResults, isSearching, searchStatus, searchProgress, sourceFilter, sourceCounts, lastQuery, closestOnly, metadata, isConverting, hasFetchedChapters]);
 
   return (
     <div className="w-full max-w-5xl mx-auto">
@@ -918,17 +796,6 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
           </div>
 
 
-          {/* Modal triggers via custom events from the NavBar */}
-
-
-          {/* Menu-controlled dialogs (headless triggers, loaded lazily) */}
-          <Suspense fallback={null}>
-            {supportedOpen && <SupportedSites open={supportedOpen} onOpenChange={setSupportedOpen} hideTrigger />}
-            {adminOpen && <AdminPanel open={adminOpen} onOpenChange={setAdminOpen} hideTrigger />}
-            {libraryOpen && <LibraryModal open={libraryOpen} onClose={() => setLibraryOpen(false)} />}
-            {epubReaderOpen && <EpubReaderModal open={epubReaderOpen} onClose={() => setEpubReaderOpen(false)} />}
-            {forumOpen && <ForumModal open={forumOpen} onClose={() => setForumOpen(false)} />}
-          </Suspense>
 
 
         </div>
@@ -1152,12 +1019,17 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                   </div>
                 </div>
 
-                <Suspense fallback={null}>
-                  <div className="flex flex-wrap gap-2 justify-center pt-2">
-                    <SupportedSites />
-                    <AdminPanel />
-                  </div>
-                </Suspense>
+                {/* These windows live in GlobalModals, which opens them once. */}
+                <div className="flex flex-wrap gap-2 justify-center pt-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => openModal('supported-sites')}>
+                    <Globe className="mr-2 h-4 w-4" />
+                    Supported Sites
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => openModal('admin')}>
+                    <Settings className="mr-2 h-4 w-4" />
+                    Admin
+                  </Button>
+                </div>
               </div>
             )}
 

@@ -10,7 +10,7 @@
  *   - Races all proxies simultaneously (Promise.any) instead of sequential fallback
  *   - Strips <script>/<link>/<style> tags from proxied HTML to prevent resource loading
  *   - Caches site config arrays (no re-creation per call)
- *   - 6-second per-proxy timeout via AbortController
+ *   - Per-proxy timeout via AbortController
  *   - Caps results per site to 20 to prevent UI flooding
  *   - Progressive rendering via onResults callback
  */
@@ -20,36 +20,54 @@ class SiteSearchEngine {
     static MAX_RESULTS_PER_SITE = 20;
 
     /** Timeout per proxy attempt in ms */
-    static PROXY_TIMEOUT_MS = 4000;
+    static PROXY_TIMEOUT_MS = 7000;
+
+    /** Searches use only our own proxies, the first ones in the list. The
+     *  public ones after them refuse or time out, and asking all eight for
+     *  every site left the browser waiting on dead connections. */
+    static SEARCH_PROXIES = 3;
+
+    /** Once a proxy returns a readable page without results, how long the
+     *  others still get to find some. */
+    static EMPTY_GRACE_MS = 2000;
 
     /**
      * The verified-working sites (2026-10-30 prune): search only covers sites
      * whose parsers were individually verified (TOC + chapter content).
+     *
+     * Books from these sites still convert, but searching them is pointless
+     * (checked 2026-12-26), so they are left out:
+     *   domain gone or certificate broken: karistudio.com, novgo.me,
+     *     wuxia.city, leafstudio.site, neobook.org
+     *   same catalogue as a site below: fannovel.com, fannovels.com and
+     *     fansmtl.com (fanmtl.com), ptwxz.com (piaotia.com), ilwxs.com,
+     *     ttshu8.com and xpaoshuba.com (their m. sites)
+     *   searched by our server instead: nobadnovel.com
+     *   no search we can reach: biquge.tw, trxs.cc, timotxt.com, twkan.com,
+     *     novel543.com, quanben.io
      */
     static WORKING_HOSTS = new Set([
-            "aerialrain.com", "akknovel.com", "asianhobbyist.com", "biquge.tw",
+            "aerialrain.com", "akknovel.com", "asianhobbyist.com",
             "chyoa.com", "ckandawrites.online", "dummynovels.com", "exiledrebelsscanlations.com",
-            "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com",
+            "fanmtl.com",
             "flyonthewalls.blog", "freewebnovel.com", "goldennovel.com", "gravitytales.com",
-            "hiraethtranslation.com", "hoxionia.com", "hui3r.wordpress.com", "ilwxs.com",
+            "hiraethtranslation.com", "hoxionia.com", "hui3r.wordpress.com",
             "indowebnovel.id", "indratranslations.com", "japtem.com", "jonaxxstories.com",
-            "karistudio.com", "lazygirltranslations.com", "leafstudio.site", "ln.hako.vn",
+            "lazygirltranslations.com", "ln.hako.vn",
             "m.88xiaoshuo.net", "m.ilwxs.com", "m.ttshu8.com", "m.xpaoshuba.com",
             "mtl-novel.com", "mtlnovel.me", "mydramanovel.com", "ncode.syosetu.com",
-            "neobook.org", "nobadnovel.com", "novel543.com", "novelarrow.com",
+            "novelarrow.com",
             "noveldrama.org", "novelfire.net", "novelfreely.com", "novelfull.com", "novelfull.net",
             "novelnice.com",
-            "novelib.com", "novelingua.com", "novelnow.com", "novgo.me",
+            "novelib.com", "novelingua.com", "novelnow.com",
             "novgo.net", "pandanovel.co", "peachpitting.com", "peachpuff.in",
-            "piaotia.com", "ptwxz.com", "quanben.io", "ranobes.com",
+            "piaotia.com", "ranobes.com",
             "readhive.org", "readnovelfull.com", "rubymaybetranslations.com", "scribblehub.com",
             "shanghaifantasy.com", "shintranslations.com", "snowycodex.com", "snowytranslations.com",
             "sonicmtl.com", "taffygirl13.wordpress.com", "tianyabooks.com", "tigertranslations.org",
-            "timotxt.com", "trxs.cc", "ttshu8.com", "twkan.com",
             "universalnovel.com", "unlimitednovelfailures.mangamatters.com", "velvet-reverie.org", "wanderertl130.id",
             "watashiwasugoidesu.com", "wattpad.com", "wntl.net",
-            "wtnovels.com", "wuxia.city", "wuxiaworld.com", "xbanxia.cc",
-            "xpaoshuba.com",
+            "wtnovels.com", "wuxiaworld.com", "xbanxia.cc",
         ]);
 
     static _isWorkingHost(hostname) {
@@ -524,7 +542,8 @@ class SiteSearchEngine {
                 parseResults = (dom) => SiteSearchEngine.parseJieqiBooks(dom, "https://xbanxia.cc", h);
             } else if (/(^|\.)(ilwxs\.com|ttshu8\.com|xpaoshuba\.com|88xiaoshuo\.net)$/.test(h)) {
                 // Layui-template family: search is POST /search.html with a
-                // GBK keyword (GET search is refused with 401). Book pages
+                // UTF-8 keyword (GBK gave unrelated books, checked 2026-12-26;
+                // GET search is refused with 401). Book pages
                 // are /info-{id}.html (desktop) / /shu/{id}/ (mobile lists).
                 searchUrl = () => `https://${h}/search.html`;
                 getFetchOptions = (q) => ({
@@ -534,7 +553,7 @@ class SiteSearchEngine {
                         "x-proxy-warmup": `https://${h}/search.html`,
                         "x-proxy-origin": `https://${h}`
                     },
-                    body: `searchkey=${SiteSearchEngine.gbkEncode(q)}&searchtype=all`
+                    body: `searchkey=${encodeURIComponent(q)}&searchtype=all`
                 });
                 parseResults = (dom) => SiteSearchEngine.parseLayuiInfo(dom, `https://${h}`, h);
             } else if (h.includes("czbooks.net")) {
@@ -855,10 +874,11 @@ class SiteSearchEngine {
             if (content.startsWith("{") || content.startsWith("[")) {
                 let data = JSON.parse(content);
                 let novels = (data && data.novels) || [];
-                let q = String(query || "").toLowerCase();
+                let plain = (t) => String(t || "").toLowerCase().replace(/[’'`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+                let words = plain(query).split(" ");
                 for (let n of novels) {
                     if (!n || !n.id || !n.title) continue;
-                    if (q && !String(n.title).toLowerCase().includes(q)) continue;
+                    if (!words.every(w => plain(n.title).includes(w))) continue;
                     results.push({
                         title: n.title,
                         url: `https://wntl.net/series/${n.id}`,
@@ -959,9 +979,9 @@ class SiteSearchEngine {
     static parseLayuiInfo(dom, baseUrl, sourceName) {
         let results = [];
         let seen = new Set();
-        for (let a of dom.querySelectorAll('a[href*="/info-"], a[href*="/shu/"], a[href*="/Book/"], a[href*="/book/"]')) {
+        for (let a of dom.querySelectorAll('a[href*="/info-"], a[href*="/shu/"], a[href*="/Book/"], a[href*="/book/"], a[href*="/Partlist/"]')) {
             let href = a.getAttribute("href") || "";
-            if (!/\/(info-\d+\.html|shu\/\d+\/?|Book\/\d+\/?|book\/\d+\/(index\.html)?)$/.test(href)) continue;
+            if (!/\/(info-\d+\.html|(?:shu|Partlist)\/\d+\/?|Book\/\d+\/?|book\/\d+\/(index\.html)?)$/.test(href)) continue;
             if (a.closest(".layui-btn-container")) continue;
             let title = (a.textContent || "").trim();
             if (!title || title.length < 2 || seen.has(href)) continue;
@@ -980,7 +1000,9 @@ class SiteSearchEngine {
         let results = [];
         let items = dom.querySelectorAll("article, .post-item, .latest-post, .entry, .flexbox2-item");
         for (let item of items) {
-            let a = item.querySelector(".entry-title a, .post-title a, h2 a") || item.querySelector("a");
+            // Card themes put a cover link with a badge ("Free",
+            // "Completed") before the title link.
+            let a = item.querySelector(".entry-title a, .post-title a, h2 a, h3 a") || item.querySelector("a");
             if (a && a.href) {
                 let snippet = item.querySelector(".entry-summary, .post-excerpt, p");
                 // flexbox2 grid themes (e.g. indowebnovel) put the clean
@@ -1146,6 +1168,17 @@ class SiteSearchEngine {
         return results;
     }
 
+    /** The real address behind a proxied link (…/api/proxy?url=<address>). */
+    static unwrapProxyUrl(url) {
+        let match = /\/(?:api\/proxy|proxy|raw)?\?(?:url|quest)=(https?(?::|%3A)[^&]+)/i.exec(url);
+        if (!match) return url;
+        try {
+            return decodeURIComponent(match[1]).replace(/&amp;/g, "&");
+        } catch (e) {
+            return url;
+        }
+    }
+
     static resolveUrl(base, href) {
         if (!href) return base;
         if (href.startsWith("http://") || href.startsWith("https://")) return href;
@@ -1190,12 +1223,14 @@ class SiteSearchEngine {
     }
 
     /**
-     * Race all proxies simultaneously — return HTML from the first one that responds.
-     * Falls back gracefully if all fail (returns null).
+     * Race our proxies and return the first page `accept` approves of. A page
+     * it does not approve (no results in it) is returned only when no other
+     * proxy finds better: a proxy that is served a stripped or placeholder
+     * page used to win the race and hide real results. Null when all fail.
      */
-    static async fetchViaProxy(url, fetchOptions = {}) {
+    static async fetchViaProxy(url, fetchOptions = {}, accept = () => true) {
         let proxies = (typeof HttpClient !== "undefined" && HttpClient.CORS_PROXIES)
-            ? HttpClient.CORS_PROXIES
+            ? HttpClient.CORS_PROXIES.slice(0, SiteSearchEngine.SEARCH_PROXIES)
             : [];
 
         if (proxies.length === 0) return null;
@@ -1207,6 +1242,7 @@ class SiteSearchEngine {
         // would have returned real results (verified 2026-12-21). Try
         // proxies in order for POST; GET keeps the race for speed.
         if ((fetchOptions.method || "GET").toUpperCase() === "POST" || fetchOptions.orderedProxies) {
+            let emptyPage = null;
             for (let proxy of proxies) {
                 let controller = new AbortController();
                 let timeoutId = setTimeout(() => controller.abort(), SiteSearchEngine.PROXY_TIMEOUT_MS * 3);
@@ -1220,13 +1256,14 @@ class SiteSearchEngine {
                     let lower = text.toLowerCase();
                     if (lower.includes("window._cf_chl_opt") || lower.includes("cf-challenge-") ||
                         lower.includes("<title>just a moment...</title>") || lower.includes("<title>attention required")) continue;
-                    return text;
+                    if (accept(text)) return text;
+                    emptyPage ??= text;
                 } catch {
                     clearTimeout(timeoutId);
                     continue;
                 }
             }
-            return null;
+            return emptyPage;
         }
 
         // Build one racing promise per proxy
@@ -1274,37 +1311,50 @@ class SiteSearchEngine {
                 });
         });
 
-        try {
-            // Promise.any resolves with the FIRST successful promise
-            return await Promise.any(proxyPromises);
-        } catch (e) {
-            // AggregateError — all proxies failed
-            return null;
-        }
+        let emptyPage = null;
+        let giveUp;
+        let gracePassed = new Promise(resolve => { giveUp = resolve; });
+        let judged = proxyPromises.map(async (page) => {
+            let text = await page;
+            if (accept(text)) return text;
+            if (emptyPage === null) {
+                emptyPage = text;
+                setTimeout(giveUp, SiteSearchEngine.EMPTY_GRACE_MS);
+            }
+            throw new Error("No results on this page");
+        });
+        return Promise.race([
+            Promise.any(judged).catch(() => emptyPage),
+            gracePassed.then(() => emptyPage)
+        ]);
     }
 
     /**
      * Fetch, sanitize, parse a single site's search results.
      */
-    static async fetchSiteResults(site, query) {
+    static async fetchSiteResults(site, query, { throwErrors = false } = {}) {
         try {
             let url = site.searchUrl(query);
             let fetchOptions = site.getFetchOptions ? await site.getFetchOptions(query) : {};
-            let html = await SiteSearchEngine.fetchViaProxy(url, fetchOptions);
-
-            if (!html) {
-                return [];
-            }
-
             // Parse safely: strips resource-loading elements and sets base URL in one pass.
             // JSON-API entries skip HTML parsing: their payload is the body text.
-            let dom = site.isJson ? { body: { textContent: html } } : SiteSearchEngine.parseSafeHtml(html, url);
+            let read = (page) => {
+                let dom = site.isJson ? { body: { textContent: page } } : SiteSearchEngine.parseSafeHtml(page, url);
+                return site.parseResults(dom, query);
+            };
+            let results = [];
+            let html = await SiteSearchEngine.fetchViaProxy(url, fetchOptions, (page) => {
+                results = read(page);
+                return results.length > 0;
+            });
+            if (!html) {
+                throw new Error("no proxy could read the site");
+            }
 
-            let results = site.parseResults(dom, query);
-
-            // AI Fallback if no results and AI query is configured (or as general fallback)
-            if (false && results.length === 0 && typeof AiClient !== "undefined") { // AI providers unavailable
-                results = await AiClient.fetchAiResults(html, query, url);
+            // Proxies rewrite links to go through themselves; users need the
+            // book's own address.
+            for (let r of results) {
+                if (r?.url) r.url = SiteSearchEngine.unwrapProxyUrl(r.url);
             }
 
             // Drop utility/archive links every parser can pick up (genre and
@@ -1323,6 +1373,7 @@ class SiteSearchEngine {
             return results;
         } catch (error) {
             console.warn(`[SiteSearch] Error on ${site.name}:`, error.message);
+            if (throwErrors) throw error;
             return [];
         }
     }

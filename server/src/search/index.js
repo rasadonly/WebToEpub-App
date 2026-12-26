@@ -6,7 +6,7 @@
 // it into registry.json search.sites; sync-registry generates the
 // frontend wrappers (backend.ts) + table (serverSearches.ts) from the
 // registry. Adding a search site = new module here + one line below +
-// build/sync/validate. Engine search (86 hosts, SiteSearchEngine.js)
+// build/sync/validate. Engine search (67 hosts, SiteSearchEngine.js)
 // stays hand-verified in the browser plugin — not generated.
 import { searchLncrawl } from "./lncrawl.js";
 import { searchNoveli } from "./noveli.js";
