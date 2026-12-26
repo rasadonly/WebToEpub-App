@@ -32,3 +32,15 @@ test("novelfrance: reports a wrong address and a book with no free chapters", as
   await assert.rejects(tocNovelFrance(`${SITE}/about`), /no novel slug/);
   await assert.rejects(tocNovelFrance(`${SITE}/novel/demo`), /no chapters found/);
 });
+
+test("novelfrance: keeps a chapter 0, and leaves out rows without a number", async (t) => {
+  mockSite(t, { [api(0)]: { total: 2, hasMore: false, chapters: [row(1), row(0), row(null)] } });
+  assert.deepEqual(await tocNovelFrance(`${SITE}/novel/demo`), [chapter(0), chapter(1)]);
+});
+
+test("novelfrance: a list page that cannot be loaded is an error, not a shorter book", async (t) => {
+  mockSite(t, { [api(0)]: { total: 9, hasMore: true, chapters: [row(1)] } });
+  await assert.rejects(tocNovelFrance(`${SITE}/novel/demo`), /Incomplete chapter list/);
+  mockSite(t, { [api(0)]: { total: 9, hasMore: false, chapters: [row(1)] } });
+  await assert.rejects(tocNovelFrance(`${SITE}/novel/demo`), /Incomplete chapter list/);
+});

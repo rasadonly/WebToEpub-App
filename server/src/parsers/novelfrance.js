@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { getJson } from "../fetch/http.js";
+import { getJson, retryTocPage } from "../fetch/http.js";
 
 // --- NovelFrance (novelfrance.fr, French, API-only) ---
 // TOC: GET /api/chapters/<slug>?skip=<n>&take=100 returns
@@ -13,50 +13,39 @@ export async function tocNovelFrance(url) {
   if (!m) throw new Error("NovelFrance: no novel slug in URL");
   const slug = m[1];
   const byNum = new Map();
+  const load = (skip, take) => retryTocPage(
+    () => getJson(`https://novelfrance.fr/api/chapters/${slug}?skip=${skip}&take=${take}`, 15000),
+    1
+  );
+  let premium = 0;
+  const collect = (chapters) => {
+    for (const c of chapters) {
+      if (c.isPremium) { premium++; continue; }
+      const num = parseFloat(c.chapterNumber); // 0 is a real chapter (prologue)
+      const cslug = (c.slug || "").trim();
+      if (Number.isNaN(num) || !cslug || byNum.has(num)) continue;
+      const name = (c.title || "").trim();
+      byNum.set(num, {
+        url: `https://novelfrance.fr/novel/${slug}/${cslug}`,
+        title: name ? `Chapter ${num}: ${name}` : `Chapter ${num}`,
+      });
+    }
+  };
   let skip = 0;
   let total = 0;
   for (let page = 0; page < 200; page++) {
-    const data = await getJson(
-      `https://novelfrance.fr/api/chapters/${slug}?skip=${skip}&take=100`,
-      15000
-    );
+    const data = await load(skip, 100);
     if (data?.total) total = Number(data.total) || total;
     const chapters = data?.chapters || [];
-    for (const c of chapters) {
-      if (c.isPremium) continue;
-      const num = Number(c.chapterNumber);
-      const cslug = (c.slug || "").trim();
-      if (!num || !cslug || byNum.has(num)) continue;
-      const title = (c.title || "").trim()
-        ? `Chapter ${num}: ${(c.title || "").trim()}`
-        : `Chapter ${num}`;
-      byNum.set(num, { url: `https://novelfrance.fr/novel/${slug}/${cslug}`, title });
-    }
+    collect(chapters);
     if (!data?.hasMore || !chapters.length) break;
     skip += chapters.length;
   }
   // The API's tail paging can miss the last chapter (verified 2026-12-06:
   // skip=3250 returns ch 3250–3260 with hasMore=false while total=3261),
   // so sweep the tail directly and merge anything the walk missed.
-  if (total > byNum.size) {
-    try {
-      const tail = await getJson(
-        `https://novelfrance.fr/api/chapters/${slug}?skip=${Math.max(0, total - 10)}&take=20`,
-        15000
-      );
-      for (const c of tail?.chapters || []) {
-        if (c.isPremium) continue;
-        const num = Number(c.chapterNumber);
-        const cslug = (c.slug || "").trim();
-        if (!num || !cslug || byNum.has(num)) continue;
-        const title = (c.title || "").trim()
-          ? `Chapter ${num}: ${(c.title || "").trim()}`
-          : `Chapter ${num}`;
-        byNum.set(num, { url: `https://novelfrance.fr/novel/${slug}/${cslug}`, title });
-      }
-    } catch {
-      // Tail sweep is best-effort; the walked list stands.
-    }
+  if (total > byNum.size + premium) {
+    collect((await load(Math.max(0, total - 10), 20))?.chapters || []);
   }
   if (!byNum.size) throw new Error("NovelFrance: no chapters found");
   return [...byNum.entries()]

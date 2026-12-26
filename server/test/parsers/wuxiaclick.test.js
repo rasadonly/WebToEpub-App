@@ -19,3 +19,8 @@ test("wuxiaclick: a list page that never loads is an error, not a shorter book",
   mockSite(t, { [`${SITE}/novel/demo`]: `${link(1)}<a href="?page=2">2</a>` });
   await assert.rejects(tocWuxiaClick(`${SITE}/novel/demo`), /Incomplete chapter list/);
 });
+
+test("wuxiaclick: keeps a chapter 0, and leaves out links without a number", async (t) => {
+  mockSite(t, { [`${SITE}/novel/demo`]: `${link(1)}${link(0)}${link("latest")}` });
+  assert.deepEqual((await tocWuxiaClick(`${SITE}/novel/demo`)).map((i) => i.title), ["Chapter 0", "Chapter 1"]);
+});
