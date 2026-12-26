@@ -626,3 +626,34 @@ export function dedupeByUrl(items) {
   return items.filter((i) => i.url && !seen.has(i.url) && seen.add(i.url));
 }
 
+
+// Moved from fetcher.js (Step 8c): bodyNovelCool + firecrawlChapter share it.
+// Extract chapter HTML from a page fetched through the Firecrawl session
+// route, reusing the same selectors the normal parsers use.
+export function extractChapterFromHtml(rawHtml, url, key, selector) {
+  const doc = parseHtml(rawHtml);
+  if (key === "shanghaifantasy") {
+    doc.querySelectorAll(".patreon1, nav, button, template, #comments, footer, .hideme, .ai-viewports, .code-block, script, ins").forEach((e) => e.remove());
+    return extractWithSelector(doc, "div.contenta, body > div.flex, article");
+  }
+  let config = null;
+  try { config = lookupSiteConfig(new URL(url).hostname); } catch { /* ignore */ }
+  const candidates = [
+    ...(selector ? [selector] : []),
+    ...(config?.content || []),
+    "#storytext", ".storytext",
+    "#chapter-content", ".chapter-content", "#chr-content", "#mw-content-text",
+    "main", "#content", "div.entry-content", "div.post-content",
+    "div.reading-content", "article", ".content",
+  ];
+  const good = (html) => html && html.replace(/<[^>]+>/g, "").trim().length >= 200;
+  let weak = "";
+  for (const sel of candidates) {
+    const html = extractWithSelector(doc, sel);
+    if (good(html)) return html;
+    if (!weak && html && html.replace(/<[^>]+>/g, "").trim().length >= 20) weak = html;
+  }
+  const dense = bodyByDensity(doc);
+  return good(dense) ? dense : (weak || dense || "");
+}
+
