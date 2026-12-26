@@ -86,14 +86,39 @@ export function overlapFromSources(classes, ownSrc, config) {
   // alignment, not partial duplication, when content selectors agree.
   const isWordpressFamily = ownSrc.includes("WordpressBaseParser") ||
     inherited.includes("WordpressBaseParser");
+  // Partial batch B: japtem/rtd plugin parsers are single-container
+  // WordPress-style (div.post-content / div#content) while the server
+  // config carries the full generic WP toc fallback set. Same server-
+  // superset alignment as batch A, provided a toc selector and the
+  // content selector already agree with the plugin (checked by caller
+  // via contentOverall + toc hits; here: plugin content selector is a
+  // WP container present in own source).
+  const GENERIC_WP_TOC_FALLBACKS = new Set([
+    "div.entry-content a", "div.post-content a",
+    "ul.wp-block-post-template a", "#content a",
+  ]);
+  // JS string escapes in plugin source ("[wire\\:ignore]") vs CSS form in
+  // config ("[wire\:ignore]") are the same selector (skydemonorder).
+  const unescape = (s) => s.replace(/\\\\/g, "\\");
+  const ownNorm = unescape(ownSrc), baseNorm = unescape(baseSrc);
   const classify = (sel) => {
-    if (ownSrc.includes(sel)) return "subclass";
-    if (baseSrc.includes(sel)) return "base";
+    if (ownSrc.includes(sel) || ownNorm.includes(sel)) return "subclass";
+    if (baseSrc.includes(sel) || baseNorm.includes(sel)) return "base";
     if (sel.endsWith(" a") && ownSrc.includes("hyperlinksToChapterList") &&
         ownSrc.includes(sel.slice(0, -2))) return "derived-subclass";
     if (sel.endsWith(" a") && baseBuildsTocFromContent &&
         baseSrc.includes(sel.slice(0, -2))) return "derived-base";
     if (sel === "#content a" && isWordpressFamily) return "server-fallback";
+    if (GENERIC_WP_TOC_FALLBACKS.has(sel) &&
+        (config.content ?? []).some((c) => ownSrc.includes(c)))
+      return "server-fallback";
+    // Attribute-substring refinement: config "main div[x-show*='releases'] a"
+    // is the declarative form of plugin querySelectorAll("main div[x-show]")
+    // + getTab(dom, "releases") filter (readhive, live-verified x-show
+    // value "tab === 'releases'").
+    const refine = sel.match(/^(.*\[[\w-]+)\*='([^']+)'\](.*)$/);
+    if (refine && ownSrc.includes(`${refine[1]}]`) && ownSrc.includes(`"${refine[2]}"`))
+      return "derived-subclass";
     return "none";
   };
   const toc = (config.toc ?? []).map((sel) => ({ sel, matchedIn: classify(sel) }));

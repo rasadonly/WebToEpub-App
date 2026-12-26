@@ -173,8 +173,7 @@
   "crushnovelpo.blog": {
     "parser": "CrushnovelParser",
     "toc": [
-      "#chapters a",
-      "h4 a"
+      "#chapters a"
     ],
     "content": [
       ".chapter-content"
@@ -207,8 +206,7 @@
   "dummynovels.com": {
     "parser": "DummynovelsParser",
     "toc": [
-      "div.chapter-arc-accordion p a",
-      "label a"
+      "div.chapter-arc-accordion p a"
     ],
     "content": [
       ".elementor-widget-theme-post-content"
@@ -1151,7 +1149,7 @@
   "readhive.org": {
     "parser": "ReadhiveParser",
     "toc": [
-      "main div[x-show] a"
+      "main div[x-show*='releases'] a"
     ],
     "content": [
       "main div.justify-center:not([x-data])"
@@ -1318,7 +1316,6 @@
       "div[x-show='expanded'] a"
     ],
     "content": [
-      "[wire\\\\:ignore]",
       "[wire\\:ignore]"
     ]
   },

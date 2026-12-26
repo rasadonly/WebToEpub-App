@@ -26,8 +26,8 @@
     "generic-only": 144,
     "custom-superset": 119,
     "single-custom": 65,
-    "exact-duplicate": 67,
-    "partial-overlap": 13,
+    "exact-duplicate": 73,
+    "partial-overlap": 7,
     "single-config": 1
    },
    "customHandlerDomains": 184,
@@ -5601,11 +5601,17 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method getChapterUrls: not a simple pattern",
+     "method getNumberOfPages: not a simple pattern",
+     "method preprocessRawDom: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "CrushnovelParser",
      "toc": [
-      "#chapters a",
-      "h4 a"
+      "#chapters a"
      ],
      "content": [
       ".chapter-content"
@@ -5628,10 +5634,6 @@
       {
        "sel": "#chapters a",
        "matchedIn": "subclass"
-      },
-      {
-       "sel": "h4 a",
-       "matchedIn": "none"
       }
      ],
      "content": [
@@ -5641,9 +5643,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -6145,11 +6147,17 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method getChapterUrls: not a simple pattern",
+     "method findChapterTitle: not a simple pattern",
+     "method cleanInformationNode: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "DummynovelsParser",
      "toc": [
-      "div.chapter-arc-accordion p a",
-      "label a"
+      "div.chapter-arc-accordion p a"
      ],
      "content": [
       ".elementor-widget-theme-post-content"
@@ -6172,10 +6180,6 @@
       {
        "sel": "div.chapter-arc-accordion p a",
        "matchedIn": "subclass"
-      },
-      {
-       "sel": "label a",
-       "matchedIn": "none"
       }
      ],
      "content": [
@@ -6185,9 +6189,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": true,
@@ -11598,7 +11602,7 @@
      "toc": [
       {
        "sel": "div.entry-content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       },
       {
        "sel": "div.post-content a",
@@ -11606,11 +11610,11 @@
       },
       {
        "sel": "ul.wp-block-post-template a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       },
       {
        "sel": "#content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -11620,9 +11624,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": true,
@@ -26804,7 +26808,7 @@
     "siteConfig": {
      "parser": "ReadhiveParser",
      "toc": [
-      "main div[x-show] a"
+      "main div[x-show*='releases'] a"
      ],
      "content": [
       "main div.justify-center:not([x-data])"
@@ -26825,8 +26829,8 @@
      ],
      "toc": [
       {
-       "sel": "main div[x-show] a",
-       "matchedIn": "none"
+       "sel": "main div[x-show*='releases'] a",
+       "matchedIn": "derived-subclass"
       }
      ],
      "content": [
@@ -26836,9 +26840,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": true,
@@ -28091,15 +28095,15 @@
      "toc": [
       {
        "sel": "div.entry-content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       },
       {
        "sel": "div.post-content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       },
       {
        "sel": "ul.wp-block-post-template a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       },
       {
        "sel": "#content a",
@@ -28113,9 +28117,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -29878,7 +29882,6 @@
       "div[x-show='expanded'] a"
      ],
      "content": [
-      "[wire\\\\:ignore]",
       "[wire\\:ignore]"
      ]
     },
@@ -29903,18 +29906,14 @@
      ],
      "content": [
       {
-       "sel": "[wire\\\\:ignore]",
-       "matchedIn": "subclass"
-      },
-      {
        "sel": "[wire\\:ignore]",
-       "matchedIn": "none"
+       "matchedIn": "subclass"
       }
      ],
-     "contentOverall": "partial",
-     "overall": "partial"
+     "contentOverall": "full",
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
