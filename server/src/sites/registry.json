@@ -6,7 +6,7 @@
   "counts": {
    "domains": 659,
    "supported": 239,
-   "siteConfigs": 169,
+   "siteConfigs": 177,
    "pluginParserFiles": 321,
    "pluginRegisteredDomains": 432,
    "pluginDeadSiteDomains": 11,
@@ -9023,7 +9023,17 @@
      "throttled": true,
      "cfProtected": false
     },
-    "siteConfig": null,
+    "siteConfig": {
+     "parser": "FreeWebNovelComParser",
+     "toc": [
+      "ul#idData a",
+      "#indexselect a"
+     ],
+     "content": [
+      "div#article",
+      "div.txt"
+     ]
+    },
     "pluginParserFiles": [
      "FreeWebNovelParser.js"
     ],
@@ -9033,7 +9043,33 @@
     "soleBrowserFallback": false,
     "neverDelete": false,
     "frontendSiteConfig": true,
-    "configPluginOverlap": null,
+    "configPluginOverlap": {
+     "inheritedClasses": [
+      "Parser"
+     ],
+     "toc": [
+      {
+       "sel": "ul#idData a",
+       "matchedIn": "derived-subclass"
+      },
+      {
+       "sel": "#indexselect a",
+       "matchedIn": "derived-subclass"
+      }
+     ],
+     "content": [
+      {
+       "sel": "div#article",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "div.txt",
+       "matchedIn": "subclass"
+      }
+     ],
+     "contentOverall": "full",
+     "overall": "full"
+    },
     "duplicateClass": "custom-superset"
    },
    "search": {
@@ -14685,7 +14721,23 @@
      "throttled": false,
      "cfProtected": false
     },
-    "siteConfig": null,
+    "siteConfig": {
+     "parser": "LunoxscansParser",
+     "toc": [
+      "li.wp-manga-chapter a:not([title])",
+      "[data-page] a",
+      "#manga-chapters-holder a",
+      ".wp-manga-action-btn a"
+     ],
+     "content": [
+      ".reading-content .text-left",
+      "div.reading-content",
+      "div.entry-content",
+      "div.post-content",
+      "ul.wp-block-post-template",
+      ".wp-block-cover__inner-container"
+     ]
+    },
     "pluginParserFiles": [
      "LunoxscansParser.js"
     ],
@@ -14695,7 +14747,59 @@
     "soleBrowserFallback": false,
     "neverDelete": false,
     "frontendSiteConfig": false,
-    "configPluginOverlap": null,
+    "configPluginOverlap": {
+     "inheritedClasses": [
+      "MadaraParser",
+      "Parser",
+      "WordpressBaseParser"
+     ],
+     "toc": [
+      {
+       "sel": "li.wp-manga-chapter a:not([title])",
+       "matchedIn": "base"
+      },
+      {
+       "sel": "[data-page] a",
+       "matchedIn": "derived-base"
+      },
+      {
+       "sel": "#manga-chapters-holder a",
+       "matchedIn": "derived-base"
+      },
+      {
+       "sel": ".wp-manga-action-btn a",
+       "matchedIn": "derived-base"
+      }
+     ],
+     "content": [
+      {
+       "sel": ".reading-content .text-left",
+       "matchedIn": "base"
+      },
+      {
+       "sel": "div.reading-content",
+       "matchedIn": "base"
+      },
+      {
+       "sel": "div.entry-content",
+       "matchedIn": "base"
+      },
+      {
+       "sel": "div.post-content",
+       "matchedIn": "base"
+      },
+      {
+       "sel": "ul.wp-block-post-template",
+       "matchedIn": "base"
+      },
+      {
+       "sel": ".wp-block-cover__inner-container",
+       "matchedIn": "base"
+      }
+     ],
+     "contentOverall": "full",
+     "overall": "full"
+    },
     "duplicateClass": "custom-superset"
    },
    "search": {
@@ -19960,7 +20064,22 @@
      "throttled": false,
      "cfProtected": true
     },
-    "siteConfig": null,
+    "siteConfig": {
+     "parser": "MadnovelParser",
+     "toc": [
+      ".chapter-list a",
+      "ul.divide-y.divide-border a"
+     ],
+     "content": [
+      ".content-inner",
+      "#chapter-content",
+      ".chapter-content",
+      "#article",
+      ".reading-content",
+      ".novel-reader-content",
+      ".novel-tts-content"
+     ]
+    },
     "pluginParserFiles": [
      "MadnovelParser.js"
     ],
@@ -19970,7 +20089,53 @@
     "soleBrowserFallback": false,
     "neverDelete": false,
     "frontendSiteConfig": true,
-    "configPluginOverlap": null,
+    "configPluginOverlap": {
+     "inheritedClasses": [
+      "Parser"
+     ],
+     "toc": [
+      {
+       "sel": ".chapter-list a",
+       "matchedIn": "derived-subclass"
+      },
+      {
+       "sel": "ul.divide-y.divide-border a",
+       "matchedIn": "derived-subclass"
+      }
+     ],
+     "content": [
+      {
+       "sel": ".content-inner",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "#chapter-content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": ".chapter-content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "#article",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": ".reading-content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": ".novel-reader-content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": ".novel-tts-content",
+       "matchedIn": "subclass"
+      }
+     ],
+     "contentOverall": "full",
+     "overall": "full"
+    },
     "duplicateClass": "custom-superset"
    },
    "search": {
@@ -20720,7 +20885,16 @@
      "throttled": true,
      "cfProtected": true
     },
-    "siteConfig": null,
+    "siteConfig": {
+     "parser": "NovelfireParser",
+     "toc": [
+      "ul.chapter-list a"
+     ],
+     "content": [
+      "div.chapter-content",
+      "div#content"
+     ]
+    },
     "pluginParserFiles": [
      "LightNovelWorldParser.js"
     ],
@@ -20730,7 +20904,29 @@
     "soleBrowserFallback": false,
     "neverDelete": false,
     "frontendSiteConfig": true,
-    "configPluginOverlap": null,
+    "configPluginOverlap": {
+     "inheritedClasses": [
+      "Parser"
+     ],
+     "toc": [
+      {
+       "sel": "ul.chapter-list a",
+       "matchedIn": "subclass"
+      }
+     ],
+     "content": [
+      {
+       "sel": "div.chapter-content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "div#content",
+       "matchedIn": "subclass"
+      }
+     ],
+     "contentOverall": "full",
+     "overall": "full"
+    },
     "duplicateClass": "custom-superset"
    },
    "search": {
@@ -20776,7 +20972,13 @@
      "throttled": false,
      "cfProtected": false
     },
-    "siteConfig": null,
+    "siteConfig": {
+     "parser": "NovelfranceParser",
+     "toc": [],
+     "content": [
+      ".chapter-content"
+     ]
+    },
     "pluginParserFiles": [
      "NovelfranceParser.js"
     ],
@@ -20786,7 +20988,20 @@
     "soleBrowserFallback": false,
     "neverDelete": false,
     "frontendSiteConfig": false,
-    "configPluginOverlap": null,
+    "configPluginOverlap": {
+     "inheritedClasses": [
+      "Parser"
+     ],
+     "toc": [],
+     "content": [
+      {
+       "sel": ".chapter-content",
+       "matchedIn": "subclass"
+      }
+     ],
+     "contentOverall": "full",
+     "overall": "full"
+    },
     "duplicateClass": "custom-superset"
    },
    "search": {
@@ -20909,7 +21124,19 @@
      "throttled": true,
      "cfProtected": false
     },
-    "siteConfig": null,
+    "siteConfig": {
+     "parser": "NovelfullComParser",
+     "toc": [
+      "ul.list-chapter a"
+     ],
+     "content": [
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content",
+      ".chapter-c",
+      "#chapterContent"
+     ]
+    },
     "pluginParserFiles": [
      "NovelfullParser.js"
     ],
@@ -20919,7 +21146,41 @@
     "soleBrowserFallback": false,
     "neverDelete": false,
     "frontendSiteConfig": true,
-    "configPluginOverlap": null,
+    "configPluginOverlap": {
+     "inheritedClasses": [
+      "Parser"
+     ],
+     "toc": [
+      {
+       "sel": "ul.list-chapter a",
+       "matchedIn": "subclass"
+      }
+     ],
+     "content": [
+      {
+       "sel": "#chr-content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "#chapter-content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "div.chapter-content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": ".chapter-c",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "#chapterContent",
+       "matchedIn": "subclass"
+      }
+     ],
+     "contentOverall": "full",
+     "overall": "full"
+    },
     "duplicateClass": "custom-superset"
    },
    "search": {
@@ -20965,7 +21226,19 @@
      "throttled": true,
      "cfProtected": false
     },
-    "siteConfig": null,
+    "siteConfig": {
+     "parser": "NovelfullNetParser",
+     "toc": [
+      "ul.list-chapter a"
+     ],
+     "content": [
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content",
+      ".chapter-c",
+      "#chapterContent"
+     ]
+    },
     "pluginParserFiles": [
      "NovelfullParser.js"
     ],
@@ -20975,7 +21248,41 @@
     "soleBrowserFallback": false,
     "neverDelete": false,
     "frontendSiteConfig": false,
-    "configPluginOverlap": null,
+    "configPluginOverlap": {
+     "inheritedClasses": [
+      "Parser"
+     ],
+     "toc": [
+      {
+       "sel": "ul.list-chapter a",
+       "matchedIn": "subclass"
+      }
+     ],
+     "content": [
+      {
+       "sel": "#chr-content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "#chapter-content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "div.chapter-content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": ".chapter-c",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "#chapterContent",
+       "matchedIn": "subclass"
+      }
+     ],
+     "contentOverall": "full",
+     "overall": "full"
+    },
     "duplicateClass": "custom-superset"
    },
    "search": {
@@ -27951,7 +28258,16 @@
      "throttled": true,
      "cfProtected": false
     },
-    "siteConfig": null,
+    "siteConfig": {
+     "parser": "ReadNovelFullParser",
+     "toc": [],
+     "content": [
+      "div#chr-content",
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content"
+     ]
+    },
     "pluginParserFiles": [
      "ReadNovelFullParser.js"
     ],
@@ -27961,7 +28277,32 @@
     "soleBrowserFallback": false,
     "neverDelete": false,
     "frontendSiteConfig": false,
-    "configPluginOverlap": null,
+    "configPluginOverlap": {
+     "inheritedClasses": [
+      "Parser"
+     ],
+     "toc": [],
+     "content": [
+      {
+       "sel": "div#chr-content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "#chr-content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "#chapter-content",
+       "matchedIn": "none"
+      },
+      {
+       "sel": "div.chapter-content",
+       "matchedIn": "none"
+      }
+     ],
+     "contentOverall": "partial",
+     "overall": "partial"
+    },
     "duplicateClass": "custom-superset"
    },
    "search": {

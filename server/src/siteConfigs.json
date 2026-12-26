@@ -1764,5 +1764,102 @@
       "article#chapter-content",
       "article"
     ]
+  },
+  "freewebnovel.com": {
+    "parser": "FreeWebNovelComParser",
+    "toc": [
+      "ul#idData a",
+      "#indexselect a"
+    ],
+    "content": [
+      "div#article",
+      "div.txt"
+    ]
+  },
+  "lunoxscans.com": {
+    "parser": "LunoxscansParser",
+    "toc": [
+      "li.wp-manga-chapter a:not([title])",
+      "[data-page] a",
+      "#manga-chapters-holder a",
+      ".wp-manga-action-btn a"
+    ],
+    "content": [
+      ".reading-content .text-left",
+      "div.reading-content",
+      "div.entry-content",
+      "div.post-content",
+      "ul.wp-block-post-template",
+      ".wp-block-cover__inner-container"
+    ]
+  },
+  "novelbuddy.com": {
+    "parser": "MadnovelParser",
+    "toc": [
+      ".chapter-list a",
+      "ul.divide-y.divide-border a"
+    ],
+    "content": [
+      ".content-inner",
+      "#chapter-content",
+      ".chapter-content",
+      "#article",
+      ".reading-content",
+      ".novel-reader-content",
+      ".novel-tts-content"
+    ]
+  },
+  "novelfire.net": {
+    "parser": "NovelfireParser",
+    "toc": [
+      "ul.chapter-list a"
+    ],
+    "content": [
+      "div.chapter-content",
+      "div#content"
+    ]
+  },
+  "novelfrance.fr": {
+    "parser": "NovelfranceParser",
+    "toc": [],
+    "content": [
+      ".chapter-content"
+    ]
+  },
+  "novelfull.com": {
+    "parser": "NovelfullComParser",
+    "toc": [
+      "ul.list-chapter a"
+    ],
+    "content": [
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content",
+      ".chapter-c",
+      "#chapterContent"
+    ]
+  },
+  "novelfull.net": {
+    "parser": "NovelfullNetParser",
+    "toc": [
+      "ul.list-chapter a"
+    ],
+    "content": [
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content",
+      ".chapter-c",
+      "#chapterContent"
+    ]
+  },
+  "readnovelfull.com": {
+    "parser": "ReadNovelFullParser",
+    "toc": [],
+    "content": [
+      "div#chr-content",
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content"
+    ]
   }
 }

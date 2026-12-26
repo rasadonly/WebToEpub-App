@@ -32,13 +32,16 @@ const custom = extractCustomHandlers(fetcher);
 const idx = loadPluginSelectorIndex(ROOT);
 
 const GENERIC = new Set(["article", "main", "body", "section", "div"]);
-const JUNK_TOC = /^(option|ul a|span\.hidden|strong)\b|jsx-[0-9a-f]+/i;
+const JUNK_TOC = /^(option|ul a|span\.|strong)\b|jsx-[0-9a-f]+/i;
 const splitCommas = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
 function cleanToc(list) {
   const out = [];
   for (let s of list) {
     for (let part of splitCommas(s)) {
-      part = part.replace(/\s+a\s+a$/, " a").trim();
+      part = part.replace(/\s+a\s+a$/, " a")
+        .replace(/a:not\(\[title\]\) a$/, "a:not([title])").trim();
+      // Plugin container selector (querySelector + hyperlinks) -> anchor form.
+      if (/^[.#]/.test(part) && !/(^|\s)a(\b|:|\[)/.test(part)) part = `${part} a`;
       if (JUNK_TOC.test(part)) continue;
       // Existing/plugin toc selectors are kept verbatim (plugin extraction
       // already derives container+" a" forms); never append blindly.
