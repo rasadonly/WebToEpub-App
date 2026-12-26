@@ -1,0 +1,120 @@
+# LinkToEpub Architecture — read this first
+
+Last updated: 2026-12-26. Counts change; registry is the source of truth.
+Run `node scripts/validate-registry.mjs` before any deploy (like design guard).
+
+## System tree
+
+```
+linktoepub.com
+│
+├── FRONTEND (React + HashRouter, GitHub Pages)        src/
+│   ├── pages/            Index, Converter, Sites, Guide, Alternatives,
+│   │                     WebToEpub, Privacy, NotFound
+│   ├── components/
+│   │   ├── ConversionForm.tsx   search UI + convert + live-reader entry
+│   │   ├── LiveReaderModal.tsx  server-first, plugin-engine fallback, TTS
+│   │   └── ForumModal.tsx       Supabase forum
+│   └── utils/
+│       ├── backend.ts           server API wrappers (jobs, toc, search)
+│       ├── supportedHosts.ts    GENERATED from registry (239) — do not edit
+│       ├── localWorker.ts       browser direct parsers, 14 sites, 3rd-line fallback
+│       ├── siteConfigs.ts       frontendConfig-8, gates localWorker fallback
+│       ├── proxyMap.json        frontend proxy routes (440 keys)
+│       └── webtoepub/bridge.ts  drives plugin engine in hidden iframe
+│
+├── PLUGIN ENGINE (vendored WebToEpub, browser only)   public/webtoepub/plugin/
+│   ├── popup.html               parser script list GENERATED (320)
+│   ├── live-reader.html         standalone live reader, list GENERATED (320)
+│   └── js/
+│       ├── parsers/*.js         320 files, 432 domains (39 generated wrappers,
+│       │                        rest hand-written; family/base files stay)
+│       ├── ParserFactory.js     picks parser by domain
+│       ├── SiteSearchEngine.js  engine search, 86 working hosts
+│       └── LiveReaderUI.js      standalone reader (plugin parsers only)
+│
+├── BACKEND (Node, Heroku primary)                      server/src/
+│   ├── index.js          API routes, jobs, admin, search routes (35)
+│   ├── fetcher.js        ~10.8k lines: custom parsers (184 owner domains),
+│   │                     35 searchX(), generic/heuristic fallback, anti-bot,
+│   │                     proxy/peer routing, pools. Split planned (Steps 7-9)
+│   ├── siteConfigs.json  selector configs extracted from plugin parsers;
+│   │                     server-runnable form of plugin logic (fallback layer)
+│   ├── aiParser.js       AI-detected selectors, cached per host
+│   ├── firecrawlSession.js  Firecrawl browser session, 9 walled hosts
+│   ├── stealth.py        stealth fetch helper
+│   ├── epub.js/download.js  EPUB build + download
+│   ├── library.js/libraryIndex.js  Community Library (HF), never indexed
+│   ├── workPool.js       shared chapter/upload pools
+│   ├── proxyMap.json     server proxy routes (440 keys)
+│   └── sites/
+│       ├── registry.json SINGLE SOURCE OF TRUTH: 659 domains, one entry
+│       │                 per domain (conversion owner, search, live reader,
+│       │                 proxies, flags, duplicate class, ultimate-parser spec)
+│       └── README.md     schema, rules, never-delete list
+│
+├── SCRIPTS                                            scripts/
+│   ├── build-registry.mjs      seed registry mechanically from all systems
+│   ├── sync-registry.mjs       generate lists/wrappers/counts from registry
+│   ├── validate-registry.mjs   drift validator, exit 1 naming exact drift
+│   ├── prove-generated-wrappers.mjs  hand-vs-generated equivalence proof
+│   └── lib/  custom-handlers, plugin-overlap, plugin-selectors, plugin-spec
+│
+└── PEERS (shadow only, never serve users directly)
+    ├── Altare (Prague)     peer fetch egress
+    └── Northflank          peer fetch egress
+```
+
+## Conversion fallback chain (server-first, always)
+
+```
+URL
+ └─ 1. Custom fetcher parser        (184 domains: API/pagination/anti-bot)
+ └─ 2. Site-config selectors        (extracted from plugin; S1 regenerating 55)
+ └─ 3. Generic selector sweep
+ └─ 4. Heuristic TOC finder         (deterministic, no AI)
+ └─ 5. AI parser selectors          (cached per host, 20s race cap)
+ └─ 6. Madara AJAX check            (theme signature)
+ └─ content: custom body → config → density extractor → AI → boilerplate clean
+ └─ fetch under all: direct → proxies → peer → stealth → Firecrawl (walled)
+ └─ server fails → localWorker (14, gated) → plugin engine (browser, user IP)
+ └─ anti-bot: ~10 zero-content chapters fails job; auto-close >20 at >80% fail
+```
+
+## Search / Live reader
+
+```
+Search:  35 server searchX() + 86 engine hosts, merged in ConversionForm
+         no match → generic engine search; nonsense query → empty
+Live reader (modal): server TOC/chapter (30s) → plugin engine fallback
+Live reader (standalone page): plugin parsers only, no server
+```
+
+## Parser duplicate classes (registry _meta.counts.duplicateCounts)
+
+```
+659 domains: exact-duplicate 79 (39 generated wrappers / 24 family / 16 deferred)
+             custom-superset 119, partial-overlap 1, divergent 0
+             single-plugin 250, single-custom 65, generic-only 144, single-config 1
+Rule: one ultimate registry record per site; live/plugin files become
+GENERATED artifacts; hand copies deleted only where generated equivalent proven.
+Never delete: plugin-only sole parsers, hako.vn/tianyabooks localWorker,
+family/base/pattern files, Firecrawl-3 customs.
+```
+
+## Hard rules
+
+- Free public no-login sites only. Webnovel removed (premium) — warning only.
+- Library content never indexed. One 300x250 ad banner max; never click own ads.
+- Heroku primary; Altare/Northflank peer/shadow only. Deploy pinned commit,
+  never HEAD; check running jobs first; design guard before frontend push.
+- Do not change scraping speed for successful sites; pacing only walled hosts.
+- Secrets env-only, never in code/chat/logs. Admin = single panel credential.
+- Supported sites 239. Adding a site = registry entry + sync + validate.
+
+## Refactor state (2026-12-26)
+
+Done: Steps 1-5 (baseline, registry, validator, frontend lists, plugin lists),
+duplicate Batches 1/2a/2b/partial/exact, S1 config regeneration (in progress).
+Pending: Step 6 dead files, Steps 7-9 fetcher/search split, Step 10 deploy+docs,
+S2-S4 superset batches. Plan: workspace/proactivity/parser-registry-26dec/
