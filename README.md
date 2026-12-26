@@ -8,15 +8,15 @@ app_port: 7860
 pinned: false
 ---
 
-# LinkToEpub
+# [LinkToEpub](https://linktoepub.com)
+
+**Use it now at [linktoepub.com](https://linktoepub.com)** — nothing to install.
 
 Convert web novels into clean, device-ready EPUB files — straight from a link.
 
 Paste a table-of-contents or chapter URL, or search a novel by name, and LinkToEpub
 fetches the chapters, cleans the HTML and packs a properly formatted EPUB you can read
 anywhere (Kindle, Kobo, Apple Books, Moon+ Reader, and the built-in reader).
-
-**Live app:** https://linktoepub.com
 
 ## Features
 
@@ -35,7 +35,7 @@ anywhere (Kindle, Kobo, Apple Books, Moon+ Reader, and the built-in reader).
 
 ## How to use
 
-1. **Paste or search** — drop a table-of-contents or chapter link, or type a novel name.
+1. **Paste or search** — open [linktoepub.com](https://linktoepub.com) and drop a table-of-contents or chapter link, or type a novel name.
 2. **Pick chapters** — check the detected title/author, then choose a range, reorder or remove chapters.
 3. **Get your EPUB** — convert and download, or open the book in the built-in reader.
 
@@ -86,5 +86,5 @@ sites need only selectors in `server/src/siteConfigs.json`; others get their own
 
 ## Deployment
 
-The live site is published by `.github/workflows/deploy-pages.yml` on every push to `main` of
+[linktoepub.com](https://linktoepub.com) is published by `.github/workflows/deploy-pages.yml` on every push to `main` of
 `rasadonly/WebToEpub-App`, after the tests pass. See [GITHUB_PAGES.md](GITHUB_PAGES.md).
