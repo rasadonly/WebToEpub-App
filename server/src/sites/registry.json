@@ -26,8 +26,8 @@
     "generic-only": 144,
     "custom-superset": 119,
     "single-custom": 65,
-    "exact-duplicate": 56,
-    "partial-overlap": 24,
+    "exact-duplicate": 67,
+    "partial-overlap": 13,
     "single-config": 1
    },
    "customHandlerDomains": 184,
@@ -3277,7 +3277,7 @@
       },
       {
        "sel": "#content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -3299,9 +3299,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -4479,7 +4479,7 @@
       },
       {
        "sel": "#content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -4501,9 +4501,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -5940,7 +5940,7 @@
       },
       {
        "sel": "#content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -5962,9 +5962,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -8963,7 +8963,7 @@
       },
       {
        "sel": "#content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -8985,9 +8985,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -23860,7 +23860,7 @@
       },
       {
        "sel": "#content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -23882,9 +23882,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -28605,7 +28605,7 @@
       },
       {
        "sel": "#content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -28627,9 +28627,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -29055,7 +29055,7 @@
       },
       {
        "sel": "#content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -29077,9 +29077,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -29557,7 +29557,7 @@
       },
       {
        "sel": "#content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -29583,7 +29583,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -30207,7 +30207,7 @@
       },
       {
        "sel": "#content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -30229,9 +30229,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": true,
@@ -32619,7 +32619,7 @@
       },
       {
        "sel": "#content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -32645,9 +32645,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -33565,7 +33565,7 @@
       },
       {
        "sel": "#content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -33587,9 +33587,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": true,
@@ -34078,7 +34078,7 @@
       },
       {
        "sel": "#content a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -34100,9 +34100,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": true,

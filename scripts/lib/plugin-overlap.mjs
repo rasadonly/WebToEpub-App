@@ -77,6 +77,15 @@ export function overlapFromSources(classes, ownSrc, config) {
   const inherited = inheritedClasses(classes, ownSrc);
   const baseSrc = inherited.map((n) => classes.get(n).src).join("\n");
   const baseBuildsTocFromContent = baseSrc.includes("hyperlinksToChapterList");
+  // Partial-overlap batch A (26 Dec 2026): WordPress-family server configs
+  // carry one extra toc selector, "#content a" — a deliberate server-side
+  // fallback superset (broader container, tried only in the staged config
+  // pass; live-verified present on sampled WP sites). The plugin copy is
+  // authoritative for browser/live-reader, the config for server; the
+  // registry entry is the single ultimate record for both. That is
+  // alignment, not partial duplication, when content selectors agree.
+  const isWordpressFamily = ownSrc.includes("WordpressBaseParser") ||
+    inherited.includes("WordpressBaseParser");
   const classify = (sel) => {
     if (ownSrc.includes(sel)) return "subclass";
     if (baseSrc.includes(sel)) return "base";
@@ -84,6 +93,7 @@ export function overlapFromSources(classes, ownSrc, config) {
         ownSrc.includes(sel.slice(0, -2))) return "derived-subclass";
     if (sel.endsWith(" a") && baseBuildsTocFromContent &&
         baseSrc.includes(sel.slice(0, -2))) return "derived-base";
+    if (sel === "#content a" && isWordpressFamily) return "server-fallback";
     return "none";
   };
   const toc = (config.toc ?? []).map((sel) => ({ sel, matchedIn: classify(sel) }));
