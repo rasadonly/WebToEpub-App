@@ -1,5 +1,10 @@
 "use strict";
 
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for asianhobbyist.com: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
+
 parserFactory.register("asianhobbyist.com", () => new AsianHobbyistParser());
 
 class AsianHobbyistParser extends WordpressBaseParser {
@@ -12,10 +17,6 @@ class AsianHobbyistParser extends WordpressBaseParser {
             .map(a => util.hyperLinkToChapter(a));
     }
 
-    extractTitleImpl(dom) {
-        return dom.querySelector(".post-title.entry-title a");
-    }
-
     findContent(dom) {
         let content = super.findContent(dom);
         if (content == null) {
@@ -24,9 +25,8 @@ class AsianHobbyistParser extends WordpressBaseParser {
         return content;
     }
 
-    removeUnwantedElementsFromContentElement(element) {
-        util.removeChildElementsMatchingSelector(element, "div.code-block, div.osny-nightmode");
-        super.removeUnwantedElementsFromContentElement(element);
+    extractTitleImpl(dom) {
+        return dom.querySelector(".post-title.entry-title a");
     }
 
     findChapterTitle(dom) {
@@ -41,7 +41,12 @@ class AsianHobbyistParser extends WordpressBaseParser {
         return [...dom.querySelectorAll("div.details")];
     }
 
+    removeUnwantedElementsFromContentElement(element) {
+        util.removeChildElementsMatchingSelector(element, "div.code-block, div.osny-nightmode");
+        super.removeUnwantedElementsFromContentElement(element);
+    }
+
     cleanInformationNode(node) {
         util.removeChildElementsMatchingSelector(node, ".btn");
-    }    
+    }
 }

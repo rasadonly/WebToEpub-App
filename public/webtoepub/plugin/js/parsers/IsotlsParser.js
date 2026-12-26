@@ -1,5 +1,10 @@
 "use strict";
 
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for isotls.com: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
+
 parserFactory.register("isotls.com", () => new IsotlsParser());
 
 class IsotlsParser extends Parser {
@@ -20,11 +25,6 @@ class IsotlsParser extends Parser {
         return dom.querySelector("header h1");
     }
 
-    removeUnwantedElementsFromContentElement(element) {
-        util.removeChildElementsMatchingSelector(element, "header, nav, footer");
-        super.removeUnwantedElementsFromContentElement(element);
-    }
-
     findChapterTitle(dom) {
         return dom.title;
     }
@@ -35,5 +35,10 @@ class IsotlsParser extends Parser {
 
     getInformationEpubItemChildNodes(dom) {
         return [...dom.querySelectorAll("section.project-information > div")];
+    }
+
+    removeUnwantedElementsFromContentElement(element) {
+        util.removeChildElementsMatchingSelector(element, "header, nav, footer");
+        super.removeUnwantedElementsFromContentElement(element);
     }
 }

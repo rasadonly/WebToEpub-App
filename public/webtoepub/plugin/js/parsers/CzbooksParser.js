@@ -1,6 +1,10 @@
 "use strict";
 
-//dead url/ parser
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for czbooks.net: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
+
 parserFactory.register("czbooks.net", () => new CzbooksParser());
 
 class CzbooksParser extends Parser {

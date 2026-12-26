@@ -1,7 +1,9 @@
-/*
-  parses japtem.com
-*/
 "use strict";
+
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for japtem.com: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
 
 parserFactory.register("japtem.com", () => new JaptemParser());
 
@@ -10,9 +12,9 @@ class JaptemParser extends Parser {
         super();
     }
 
-    getChapterUrls(dom) {
+    async getChapterUrls(dom) {
         let menu = this.findContent(dom);
-        return Promise.resolve(util.hyperlinksToChapterList(menu));
+        return util.hyperlinksToChapterList(menu);
     }
 
     findContent(dom) {

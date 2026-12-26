@@ -31,7 +31,7 @@
     "single-config": 1
    },
    "customHandlerDomains": 184,
-   "generatedWrappers": 9,
+   "generatedWrappers": 29,
    "customInventory": {
     "siteKeyRules": 92,
     "majorSiteRules": 72,
@@ -1286,6 +1286,32 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "AerialrainParser",
+     "domain": "aerialrain.com",
+     "baseClass": "WordpressBaseParser",
+     "toc": {
+      "selector": "ul.frame-links-list a",
+      "reverse": true
+     },
+     "cover": {
+      "selector": "div.entry-content"
+     },
+     "infoNodes": {
+      "selector": "div.blog-detail-description p",
+      "slice": null
+     },
+     "content": {
+      "inherited": true,
+      "selectors": [
+       "div.entry-content",
+       "div.post-content",
+       "ul.wp-block-post-template",
+       ".wp-block-cover__inner-container"
+      ]
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "AerialrainParser",
      "toc": [
@@ -2684,6 +2710,39 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "AsianHobbyistParser",
+     "domain": "asianhobbyist.com",
+     "baseClass": "WordpressBaseParser",
+     "toc": {
+      "selector": "div.releases-wrap a",
+      "reverse": false
+     },
+     "title": {
+      "selector": ".post-title.entry-title a",
+      "textContent": false
+     },
+     "content": {
+      "superFallbackSelector": ".reader-content"
+     },
+     "removeUnwanted": {
+      "selector": "div.code-block, div.osny-nightmode",
+      "superCall": true
+     },
+     "chapterTitle": {
+      "selector": "header.page-header h2, header.page-header h1",
+      "textContent": false
+     },
+     "cover": {
+      "selector": "div.thumb"
+     },
+     "infoNodes": {
+      "selector": "div.details",
+      "slice": null
+     },
+     "cleanInfoRemove": ".btn"
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "AsianHobbyistParser",
      "toc": [
@@ -3051,6 +3110,16 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method constructor: not a simple pattern",
+     "method getChapterUrls: not a simple pattern",
+     "method extractSubject: not a simple pattern",
+     "method findCoverImageUrl: not a simple pattern",
+     "method fetchChapter: not a simple pattern",
+     "method makeOptions: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "FalooParser",
      "toc": [
@@ -3592,6 +3661,13 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method getChapterUrls: not a simple pattern",
+     "method fetchChapter: not a simple pattern",
+     "method moreChapterTextUrl: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "BiqugetwParser",
      "toc": [
@@ -4435,6 +4511,13 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method extractTitleImpl: not a simple pattern",
+     "method findChapterTitle: not a simple pattern",
+     "method removeUnwantedElementsFromContentElement: not a simple pattern",
+     "method hasDiscordOrPatreon: not a simple pattern"
+    ],
     "siteConfig": {
      "parser": "CClawTranslationsParser",
      "toc": [
@@ -5684,6 +5767,38 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "CzbooksParser",
+     "domain": "czbooks.net",
+     "toc": {
+      "menuSelector": "ul.chapter-list",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       ".content"
+      ]
+     },
+     "title": {
+      "selector": ".novel-detail .title",
+      "textContent": false
+     },
+     "author": {
+      "selector": ".novel-detail span.author a"
+     },
+     "chapterTitle": {
+      "selector": ".name",
+      "textContent": false
+     },
+     "cover": {
+      "selector": ".novel-detail"
+     },
+     "infoNodes": {
+      "selector": ".description",
+      "slice": null
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "CzbooksParser",
      "toc": [
@@ -5898,6 +6013,36 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "DasuitlParser",
+     "domain": "dasuitl.com",
+     "baseClass": "WordpressBaseParser",
+     "title": {
+      "selector": ".card_title",
+      "textContent": false
+     },
+     "removeUnwanted": {
+      "selector": ".wp-block-buttons",
+      "superCall": true
+     },
+     "chapterTitle": {
+      "selector": ".card_title",
+      "textContent": false
+     },
+     "toc": {
+      "inherited": true
+     },
+     "content": {
+      "inherited": true,
+      "selectors": [
+       "div.entry-content",
+       "div.post-content",
+       "ul.wp-block-post-template",
+       ".wp-block-cover__inner-container"
+      ]
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "DasuitlParser",
      "toc": [
@@ -6151,7 +6296,6 @@
     "pluginSpecDeferred": [
      "method getChapterUrls: not a simple pattern",
      "method findChapterTitle: not a simple pattern",
-     "method cleanInformationNode: not a simple pattern",
      "no toc spec"
     ],
     "siteConfig": {
@@ -7435,6 +7579,11 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method fetchChapter: not a simple pattern",
+     "method makeOptions: not a simple pattern"
+    ],
     "siteConfig": {
      "parser": "Ffxs8Parser",
      "toc": [
@@ -9367,6 +9516,33 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "GoldennovelParser",
+     "domain": "goldennovel.com",
+     "toc": {
+      "menuSelector": "div#content-b ul.list.clearfix",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div.content"
+      ]
+     },
+     "chapterTitle": {
+      "selector": "h1.align-center",
+      "textContent": false
+     },
+     "author": {
+      "labelSelector": "span.tip",
+      "labelIncludes": "Author:",
+      "linkSelector": "a"
+     },
+     "cover": {
+      "imgSelector": "div.cover img",
+      "noNullFallback": true
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "GoldennovelParser",
      "toc": [
@@ -10350,6 +10526,29 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "Hui3rParser",
+     "domain": "hui3r.wordpress.com",
+     "baseClass": "WordpressBaseParser",
+     "toc": {
+      "selector": "div.single-entry-content ul a",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div.single-entry-content"
+      ]
+     },
+     "removeUnwanted": {
+      "selector": "#jp-post-flair, footer.entry-meta",
+      "superCall": true
+     },
+     "chapterTitle": {
+      "selector": ".entry-title",
+      "textContent": false
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "Hui3rParser",
      "toc": [
@@ -10756,6 +10955,14 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method getChapterUrls: not a simple pattern",
+     "method adjustChapterTitle: not a simple pattern",
+     "method findContent: not a simple pattern",
+     "no toc spec",
+     "no content spec"
+    ],
     "siteConfig": {
      "parser": "IndowebnovelParser",
      "toc": [
@@ -11217,6 +11424,38 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "IsotlsParser",
+     "domain": "isotls.com",
+     "toc": {
+      "menuSelector": "ul.table-of-contents",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "article"
+      ]
+     },
+     "title": {
+      "selector": "header h1",
+      "textContent": false
+     },
+     "removeUnwanted": {
+      "selector": "header, nav, footer",
+      "superCall": true
+     },
+     "chapterTitle": {
+      "domTitle": true
+     },
+     "cover": {
+      "selector": "section.project-information"
+     },
+     "infoNodes": {
+      "selector": "section.project-information > div",
+      "slice": null
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "IsotlsParser",
      "toc": [
@@ -11574,6 +11813,20 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "JaptemParser",
+     "domain": "japtem.com",
+     "toc": {
+      "contentMenu": true
+     },
+     "content": {
+      "selectors": [
+       "div.post-content"
+      ]
+     },
+     "parentMoveSelector": "h2"
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "JaptemParser",
      "toc": [
@@ -12727,6 +12980,35 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "LeafStudioParser",
+     "domain": "leafstudio.site",
+     "toc": {
+      "menuSelector": ".novel_index",
+      "reverse": true
+     },
+     "content": {
+      "selectors": [
+       ".small"
+      ]
+     },
+     "title": {
+      "selector": ".title",
+      "textContent": false
+     },
+     "removeUnwanted": {
+      "selector": "#font-options-bar, .confuse, .post-rating-wrapper, #donation-msg, .novel_nav_item, .text-center, .navigation",
+      "superCall": true
+     },
+     "description": {
+      "selector": ".desc_div"
+     },
+     "chapterTitle": {
+      "selector": ".title",
+      "textContent": false
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "LeafStudioParser",
      "toc": [
@@ -13448,6 +13730,40 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "LightNovelsTranslationsParser",
+     "domain": "lightnovelstranslations.com",
+     "baseClass": "WordpressBaseParser",
+     "toc": {
+      "selector": "li.chapter-item a",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div.text_story"
+      ]
+     },
+     "title": {
+      "selector": "div.novel_title h3",
+      "textContent": false
+     },
+     "cover": {
+      "selector": "div.novel_info"
+     },
+     "infoNodes": {
+      "selector": "div.novel_text",
+      "slice": null
+     },
+     "author": {
+      "selector": "div.novel_detail_info > ul > li:nth-child(1)",
+      "replace": [
+       "Author: ",
+       ""
+      ],
+      "fallback": "<unknown>"
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "LightNovelsTranslationsParser",
      "toc": [
@@ -14886,6 +15202,10 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method fetchChapter: not a simple pattern"
+    ],
     "siteConfig": {
      "parser": "Sjks88Parser",
      "toc": [
@@ -16100,6 +16420,26 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "McStoriesParser",
+     "domain": "mcstories.com",
+     "toc": {
+      "menuSelector": "table#index, div.chapter",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "article"
+      ]
+     },
+     "author": {
+      "selector": "article a[href*='/Authors/']"
+     },
+     "infoNodes": {
+      "dcterms": true
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "McStoriesParser",
      "toc": [
@@ -17754,6 +18094,16 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method getChapterUrls: not a simple pattern",
+     "method getUrlsOfTocPages: not a simple pattern",
+     "method maxTocPage: not a simple pattern",
+     "method extractPartialChapterList: not a simple pattern",
+     "method preprocessRawDom: not a simple pattern",
+     "method cleanInformationNode: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "MznovelsParser",
      "toc": [
@@ -18392,6 +18742,12 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method constructor: not a simple pattern",
+     "method getChapterUrls: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "NobadnovelParser",
      "toc": [
@@ -23810,6 +24166,28 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "NyantlParser",
+     "domain": "nyantl.wordpress.com",
+     "baseClass": "WordpressBaseParser",
+     "chapterTitle": {
+      "selector": "h1.wp-block-post-title",
+      "textContent": false
+     },
+     "toc": {
+      "inherited": true
+     },
+     "content": {
+      "inherited": true,
+      "selectors": [
+       "div.entry-content",
+       "div.post-content",
+       "ul.wp-block-post-template",
+       ".wp-block-cover__inner-container"
+      ]
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "NyantlParser",
      "toc": [
@@ -24658,6 +25036,36 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "PeachpuffParser",
+     "domain": "peachpuff.in",
+     "toc": {
+      "menuSelector": "ul.lcp_catlist",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       ".kenta-article-content"
+      ]
+     },
+     "title": {
+      "selector": "h1",
+      "textContent": false
+     },
+     "removeUnwanted": {
+      "selector": ".category-post-dropdown-container, .code-block",
+      "superCall": true
+     },
+     "chapterTitle": {
+      "selector": "h1",
+      "textContent": false
+     },
+     "infoNodes": {
+      "selector": ".kenta-article-content p",
+      "slice": null
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "PeachpuffParser",
      "toc": [
@@ -25240,6 +25648,10 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method fetchChapter: not a simple pattern"
+    ],
     "siteConfig": {
      "parser": "PowanjuanParser",
      "toc": [
@@ -25629,6 +26041,39 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "Quanben5Parser",
+     "domain": "quanben5.io",
+     "toc": {
+      "menuSelector": "ul.list",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "#content"
+      ]
+     },
+     "title": {
+      "selector": "h3",
+      "textContent": false
+     },
+     "author": {
+      "selector": "span.author"
+     },
+     "language": "zh",
+     "chapterTitle": {
+      "selector": "h1",
+      "textContent": false
+     },
+     "cover": {
+      "selector": "div.pic_txt_list"
+     },
+     "infoNodes": {
+      "selector": "p.description",
+      "slice": null
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "Quanben5Parser",
      "toc": [
@@ -26425,6 +26870,29 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "ReLibraryParser",
+     "domain": "re-library.com",
+     "baseClass": "WordpressBaseParser",
+     "toc": {
+      "selector": "div.su-accordion div.su-spoiler-content li a:not(:has(>span.rl-unlock-text))",
+      "reverse": false
+     },
+     "infoNodes": {
+      "selector": "#synopsis+div div.su-box-content",
+      "slice": null
+     },
+     "content": {
+      "inherited": true,
+      "selectors": [
+       "div.entry-content",
+       "div.post-content",
+       "ul.wp-block-post-template",
+       ".wp-block-cover__inner-container"
+      ]
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "ReLibraryParser",
      "toc": [
@@ -26785,6 +27253,15 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method getChapterUrls: not a simple pattern",
+     "method linkToChapter: not a simple pattern",
+     "method getTab: not a simple pattern",
+     "method customRawDomToContentStep: not a simple pattern",
+     "method getInformationEpubItemChildNodes: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "ReadhiveParser",
      "toc": [
@@ -28047,6 +28524,31 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "RtdMoeParser",
+     "domain": "rtd.moe",
+     "toc": {
+      "contentMenu": true
+     },
+     "content": {
+      "selectors": [
+       "div#content"
+      ]
+     },
+     "title": {
+      "selector": "h1",
+      "textContent": false
+     },
+     "removeUnwanted": {
+      "selector": "div.wp-post-navigation, div.tags, table#amazon-polly-audio-table",
+      "superCall": true
+     },
+     "chapterTitle": {
+      "selector": "h1",
+      "textContent": false
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "RtdMoeParser",
      "toc": [
@@ -28824,6 +29326,12 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method getChapterUrls: not a simple pattern",
+     "method preprocessRawDom: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "SecondlifetranslationsParser",
      "toc": [
@@ -29188,6 +29696,12 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "base class ImageCollector not supported",
+     "method isImageWrapperElement: not a simple pattern",
+     "method constructor: not a simple pattern"
+    ],
     "siteConfig": {
      "parser": "ShikkakutranslationsParser",
      "toc": [
@@ -29856,6 +30370,13 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method getChapterUrls: not a simple pattern",
+     "method hyperLinkToChapter: not a simple pattern",
+     "method findChapterTitle: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "SkydemonorderParser",
      "toc": [
@@ -30142,6 +30663,32 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "SnowyCodexParser",
+     "domain": "snowycodex.com",
+     "baseClass": "WordpressBaseParser",
+     "title": {
+      "selector": "div.entry-content h2",
+      "textContent": false
+     },
+     "infoNodes": {
+      "selector": "div.entry-content p",
+      "slice": null
+     },
+     "toc": {
+      "inherited": true
+     },
+     "content": {
+      "inherited": true,
+      "selectors": [
+       "div.entry-content",
+       "div.post-content",
+       "ul.wp-block-post-template",
+       ".wp-block-cover__inner-container"
+      ]
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "SnowyCodexParser",
      "toc": [
@@ -31182,6 +31729,10 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method getChapterUrls: not a simple pattern"
+    ],
     "siteConfig": {
      "parser": "Taffygirl13Parser",
      "toc": [
@@ -32553,6 +33104,10 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method findContent: not a simple pattern"
+    ],
     "siteConfig": {
      "parser": "TranslationChickenParser",
      "toc": [
@@ -33499,6 +34054,17 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method constructor: not a simple pattern",
+     "method getChapterUrls: not a simple pattern",
+     "method findContent: not a simple pattern",
+     "method webPageToEpubItems: not a simple pattern",
+     "method splitContentIntoEpubItems: not a simple pattern",
+     "method convertAnchorsToHeaders: not a simple pattern",
+     "no toc spec",
+     "no content spec"
+    ],
     "siteConfig": {
      "parser": "UnlimitedNovelFailuresParser",
      "toc": [
@@ -33752,6 +34318,40 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "VelvetReverieParser",
+     "domain": "velvet-reverie.org",
+     "toc": {
+      "menuSelector": "div.story-toc ul",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div.mbs_posts_text"
+      ],
+      "removeInside": ".jum"
+     },
+     "title": {
+      "selector": "div.story-info-column h1",
+      "textContent": false
+     },
+     "description": {
+      "selector": "div.story-synopsis",
+      "removeInside": ".jum"
+     },
+     "chapterTitle": {
+      "selector": "h2.mbs_posts_title",
+      "textContent": false
+     },
+     "cover": {
+      "imgSelector": "img.story-cover"
+     },
+     "infoNodes": {
+      "selector": "div.story-synopsis p",
+      "slice": null
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "VelvetReverieParser",
      "toc": [
@@ -34120,6 +34720,11 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method findChapterTitle: not a simple pattern",
+     "method preprocessRawDom: not a simple pattern"
+    ],
     "siteConfig": {
      "parser": "WanderinginnParser",
      "toc": [
@@ -34217,6 +34822,27 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "WatashiwasugoidesuParser",
+     "domain": "watashiwasugoidesu.com",
+     "toc": {
+      "menuSelector": "ul.display-posts-listing",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div#wtr-content"
+      ]
+     },
+     "cover": {
+      "selector": "div#primary"
+     },
+     "infoNodes": {
+      "selector": "div.wp-block-media-text__content p",
+      "slice": null
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "WatashiwasugoidesuParser",
      "toc": [
@@ -37210,6 +37836,13 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method extractSubject: not a simple pattern",
+     "method extractDescription: not a simple pattern",
+     "method findCoverImageUrl: not a simple pattern",
+     "method extractLabeledValue: not a simple pattern"
+    ],
     "siteConfig": {
      "parser": "XbanxiaParser",
      "toc": [
@@ -37634,7 +38267,6 @@
      "method extractLanguage: not a simple pattern",
      "method extractAuthor: not a simple pattern",
      "method extractSubject: not a simple pattern",
-     "method extractDescription: not a simple pattern",
      "no toc spec"
     ],
     "siteConfig": {
@@ -38051,6 +38683,32 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "ZhenhunxiaoshuoParser",
+     "domain": "zhenhunxiaoshuo.com",
+     "toc": {
+      "menuSelector": "div.excerpts",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "article"
+      ]
+     },
+     "title": {
+      "selector": "h1.focusbox-title",
+      "textContent": false
+     },
+     "chapterTitle": {
+      "selector": "h1.article-title",
+      "textContent": false
+     },
+     "infoNodes": {
+      "selector": "div.focusbox div.container",
+      "slice": null
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "ZhenhunxiaoshuoParser",
      "toc": [

@@ -57,7 +57,13 @@ function fixtureHtml(spec) {
   const chunks = [];
   const anchors = [1, 2, 3].map((n) =>
     `<a href="https://example.com/chapter-${n}"> Chapter ${n} </a>`).join("");
-  if (spec.toc.containerSelector) {
+  if (spec.toc.inherited || spec.toc.contentMenu) {
+    // toc links live inside content element (inherited WP / contentMenu)
+    const sel = spec.content.superFallbackSelector ?? spec.content.selectors[0];
+    chunks.push(synthSelector(sel, anchors + `<p>Real chapter prose here.</p>`));
+  } else if (spec.toc.menuSelector) {
+    chunks.push(synthSelector(spec.toc.menuSelector, anchors));
+  } else if (spec.toc.containerSelector) {
     chunks.push(synthSelector(spec.toc.containerSelector,
       synthSelector(spec.toc.selector, "Chapter X", ` href="https://example.com/chapter-1"`) +
       synthSelector(spec.toc.selector, "Chapter Y", ` href="https://example.com/chapter-2"`)));
@@ -71,15 +77,23 @@ function fixtureHtml(spec) {
   } else {
     chunks.push(synthSelector(spec.toc.selector, anchors));
   }
-  for (const sel of spec.content.selectors)
+  const contentSels = spec.content.superFallbackSelector
+    ? [spec.content.superFallbackSelector] : spec.content.selectors;
+  if (!(spec.toc.inherited || spec.toc.contentMenu))
+  for (const sel of contentSels)
     chunks.push(synthSelector(sel, `<p>Real chapter prose here.</p>` +
+      (spec.content.removeInside ? synthSelector(spec.content.removeInside, "JUNKINSIDE") : "") +
       (spec.removeUnwanted ? synthSelector(spec.removeUnwanted.selector, "JUNK") : "") +
       (spec.authorNotes ? synthSelector(spec.authorNotes.selector, "Author note") : "")));
-  if (spec.title) chunks.push(synthSelector(spec.title.selector, "The Book Title"));
-  if (spec.chapterTitle) chunks.push(synthSelector(spec.chapterTitle.selector, "Chapter One Title"));
-  if (spec.author) chunks.push(synthSelector(spec.author.selector, "Jane Author"));
-  if (spec.cover) chunks.push(synthSelector(spec.cover.selector, `<img src="https://example.com/cover.jpg">`));
-  if (spec.infoNodes) {
+  if (spec.title?.selector) chunks.push(synthSelector(spec.title.selector, "The Book Title"));
+  if (spec.chapterTitle?.selector) chunks.push(synthSelector(spec.chapterTitle.selector, "Chapter One Title"));
+  if (spec.author?.labelSelector) chunks.push(synthSelector(spec.author.labelSelector, `${spec.author.labelIncludes} <a href="https://example.com/a">Jane Author</a>`));
+  else if (spec.author?.selector) chunks.push(synthSelector(spec.author.selector, spec.author.replace ? `${spec.author.replace[0]}Jane Author` : "Jane Author"));
+  if (spec.cover?.imgSelector) chunks.push(synthSelector(spec.cover.imgSelector, "", ` src="https://example.com/cover.jpg"`));
+  else if (spec.cover) chunks.push(synthSelector(spec.cover.selector, `<img src="https://example.com/cover.jpg">`));
+  if (spec.description) chunks.push(synthSelector(spec.description.selector, "A fine description." +
+    (spec.description.removeInside ? synthSelector(spec.description.removeInside, "JUNKDESC") : "")));
+  if (spec.infoNodes?.selector) {
     chunks.push(synthSelector(spec.infoNodes.selector, "Info node one"));
     chunks.push(synthSelector(spec.infoNodes.selector, "Info node two"));
     if (spec.infoNodes.likesSelector)
@@ -91,23 +105,46 @@ function fixtureHtml(spec) {
 
 function loadParser(src, className) {
   const registrations = [];
-  const sandbox = {
-    console,
-    parserFactory: { register: (d, ctor) => registrations.push([d, ctor]) },
-    Parser: class Parser {
-      constructor() { this.userPreferences = { removeAuthorNotes: { value: false } }; }
-      removeUnwantedElementsFromContentElement(el) { el.dataset.superRemoved = "1"; }
-      extractAuthor() { return "super-author"; }
-      tagAuthorNotes(notes) { for (const n of notes) n.dataset.tagged = "1"; }
-    },
-    util: {
+  class sandboxParserBase {
+    constructor() { this.userPreferences = { removeAuthorNotes: { value: false } }; }
+    removeUnwantedElementsFromContentElement(el) { el.dataset.superRemoved = "1"; }
+    extractAuthor() { return "super-author"; }
+    tagAuthorNotes(notes) { for (const n of notes) n.dataset.tagged = "1"; }
+    moveFootnotes() {}
+  }
+  const sandboxUtil = {
       hyperLinkToChapter: (a) => ({ sourceUrl: a.href, title: a.textContent }),
       hyperlinksToChapterList: (menu) => [...menu.querySelectorAll("a")].map((a) => ({ sourceUrl: a.href, title: a.textContent })),
       getFirstImgSrc: (dom, sel) => dom.querySelector(sel)?.querySelector("img")?.getAttribute("src") ?? null,
+      extractImgSrc: (img) => img?.getAttribute("src") ?? null,
+      dctermsToTable: (dom) => { const t = dom.createElement("table"); t.textContent = "dcterms"; return t; },
       removeChildElementsMatchingSelector: (el, sel) => { for (const n of el.querySelectorAll(sel)) n.remove(); },
       removeElements: (els) => { for (const n of els) n.remove(); },
       moveIfParent: (link, sel) => link.closest(sel) ?? link,
+  };
+  const sandbox = {
+    console,
+    parserFactory: { register: (d, ctor) => registrations.push([d, ctor]),
+      registerRule: () => {}, registerManualSelect: () => {}, registerDeadSite: () => {} },
+    Parser: sandboxParserBase,
+    WordpressBaseParser: class WordpressBaseParser extends sandboxParserBase {
+      static findContentElement(dom) {
+        return dom.querySelector("div.entry-content") || dom.querySelector("div.post-content") ||
+          dom.querySelector("ul.wp-block-post-template") || dom.querySelector(".wp-block-cover__inner-container");
+      }
+      async getChapterUrls(dom) {
+        let content = this.findContent(dom).cloneNode(true);
+        this.removeUnwantedElementsFromContentElement(content);
+        return sandboxUtil.hyperlinksToChapterList(content);
+      }
+      findContent(dom) { return WordpressBaseParser.findContentElement(dom); }
+      findChapterTitle(dom) {
+        return dom.querySelector(".entry-title") || dom.querySelector(".page-title") ||
+          dom.querySelector("header.post-title h1") || dom.querySelector(".post-title") ||
+          dom.querySelector("#chapter-heading") || dom.querySelector(".wp-block-post-title");
+      }
     },
+    util: sandboxUtil,
     HttpClient: { wrapFetch: async () => { throw new Error("no fetch in proof"); } },
     document: { getElementById: () => ({ hidden: true }) },
   };
@@ -163,6 +200,22 @@ for (const [domain, entry] of eligible) {
     if (spec.parentMoveSelector) {
       const d = parseHTML(`<!DOCTYPE html><body><p><a href="https://example.com/c1">C1</a></p></body>`).document;
       out.parentMove = parser.findParentNodeOfChapterLinkToRemoveAt(d.querySelector("a")).tagName;
+    }
+    if (spec.language) out.language = parser.extractLanguage();
+    if (spec.description) out.description = parser.extractDescription(parseHTML(html).document);
+    if (spec.cleanInfoRemove) {
+      const d = parseHTML(html).document;
+      const node = d.createElement("div");
+      node.innerHTML = synthSelector(spec.cleanInfoRemove, "JUNKINFO") + "<p>Keep</p>";
+      parser.cleanInformationNode(node);
+      out.cleanInfo = text(node);
+    }
+    if (spec.removeNextPrevSelector) {
+      const d = parseHTML(html).document;
+      const content = d.createElement("div");
+      content.innerHTML = synthSelector(spec.removeNextPrevSelector, "PREVNEXT") + "<p>Keep</p>";
+      parser.removeNextAndPreviousChapterHyperlinks(d, content);
+      out.removeNextPrev = text(content);
     }
     if (spec.keepNextPrevLinks) out.keepNextPrev = typeof parser.removeNextAndPreviousChapterHyperlinks === "function"
       && parser.removeNextAndPreviousChapterHyperlinks.length === 0;

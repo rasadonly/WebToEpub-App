@@ -59,10 +59,12 @@ export function extractPluginSpec(src, domain) {
   const reasons = [];
   const parsed = parseMethods(src);
   if (!parsed) return { spec: null, reasons: ["no parser class found"] };
-  if (parsed.baseClass !== "Parser") reasons.push(`base class ${parsed.baseClass} != Parser`);
-  const regM = src.match(/parserFactory\.register\("([^"]+)"/);
+  if (!["Parser", "WordpressBaseParser"].includes(parsed.baseClass))
+    reasons.push(`base class ${parsed.baseClass} not supported`);
+  const regM = src.match(/parserFactory\.register\(\s*"([^"]+)"/);
   if (!regM || regM[1] !== domain) reasons.push(`register domain ${regM?.[1]} != ${domain}`);
   const spec = { className: parsed.className, domain };
+  if (parsed.baseClass !== "Parser") spec.baseClass = parsed.baseClass;
 
   for (const method of parsed.methods) {
     const b = norm(method.body);
@@ -77,33 +79,62 @@ export function extractPluginSpec(src, domain) {
         // container + buildChapterList (reverse, trimmed titles)
         m = b.match(/^const toc = dom\.querySelector\("([^"]+)"\); if \(!toc\) \{ return \[\]; \} const items = \[\.\.\.toc\.querySelectorAll\( "([^"]+)" \)\]; return this\.buildChapterList\(items\);$/);
         if (m) { spec.toc = { containerSelector: m[1], selector: m[2], reverse: true, trimTitle: true }; break; }
+        // menu container + hyperlinksToChapterList (optional reverse/Promise)
+        m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\); return (?:Promise\.resolve\()?util\.hyperlinksToChapterList\(\1\)(\.reverse\(\))?\)?;$/);
+        if (m) { spec.toc = { menuSelector: m[2], reverse: !!m[3] }; break; }
+        // toc = links inside findContent()
+        m = b.match(/^let (\w+) = this\.findContent\(dom\); return (?:Promise\.resolve\()?util\.hyperlinksToChapterList\(\1\)\)?;$/);
+        if (m) { spec.toc = { contentMenu: true }; break; }
         bad(); break;
       }
       case "buildChapterList":
         if (!spec.toc?.containerSelector) bad();
         break; // shape verified by getChapterUrls pattern; body checked below
       case "findContent": {
-        const m = b.match(/^return (?:\( )?dom\.querySelector\("([^"]+)"\)(?: \))?(?: \|\| dom\.querySelector\("([^"]+)"\))?;$/);
-        if (m) spec.content = { selectors: [m[1], m[2]].filter(Boolean) };
-        else bad();
+        let m = b.match(/^return (?:\( )?dom\.querySelector\("([^"]+)"\)(?: \))?(?: \|\| dom\.querySelector\("([^"]+)"\))?;$/);
+        if (m) { spec.content = { selectors: [m[1], m[2]].filter(Boolean) }; break; }
+        // super.findContent() with selector fallback (WordpressBase subclass)
+        m = b.match(/^let (\w+) = super\.findContent\(dom\); if \(\1 == null\) \{ \1 = dom\.querySelector\("([^"]+)"\); \} return \1;$/);
+        if (m) { spec.content = { superFallbackSelector: m[2] }; break; }
+        // selector content with junk elements removed in place
+        m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\); let (\w+) = \1\.querySelectorAll\("([^"]+)"\); ?for \(let element of \3\) \{ element\.remove\(\); \} return \1;$/);
+        if (m) { spec.content = { selectors: [m[2]], removeInside: m[4] }; break; }
+        bad();
         break;
       }
       case "extractTitleImpl": case "findChapterTitle": {
         const field = method.name === "extractTitleImpl" ? "title" : "chapterTitle";
         let m = b.match(/^return dom\.querySelector\("([^"]+)"\)(\.textContent)?;$/);
         if (m) { spec[field] = { selector: m[1], textContent: !!m[2] }; break; }
+        if (b === "return dom.title;") { spec[field] = { domTitle: true }; break; }
+        m = b.match(/^return "([^"]*)";$/);
+        if (m) { spec[field] = { constant: m[1] }; break; }
         bad(); break;
       }
       case "extractAuthor": {
-        const m = b.match(/^let authorLabel = dom\.querySelector\("([^"]+)"\); return (?:\(authorLabel === null\) \? super\.extractAuthor\(dom\) : authorLabel\.textContent|authorLabel\?\.textContent \?\? super\.extractAuthor\(dom\));$/);
-        if (m) spec.author = { selector: m[1] };
-        else bad();
+        let m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\); return (?:\(\1 === null\) \? super\.extractAuthor\(dom\) : \1\.textContent|\1\?\.textContent \?\? super\.extractAuthor\(dom\));$/);
+        if (m) { spec.author = { selector: m[2] }; break; }
+        m = b.match(/^return "([^"]*)";$/);
+        if (m) { spec.author = { constant: m[1] }; break; }
+        // label-gated author link (goldennovel "Author:" span)
+        m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\); if \(\1 && \1\.textContent\.includes\("([^"]+)"\)\) \{ let (\w+) = \1\.parentElement\.querySelector\("([^"]+)"\); if \(\4\) \{ return \4\.textContent; \} \} return super\.extractAuthor\(dom\);$/);
+        if (m) { spec.author = { labelSelector: m[2], labelIncludes: m[3], linkSelector: m[5] }; break; }
+        // labeled value with prefix strip + unknown fallback
+        m = b.match(/^const (\w+) = dom\.querySelector\("([^"]+)"\); if \(\1\) \{ return \1\.textContent\.replace\("([^"]*)", "([^"]*)"\); \} return "([^"]*)";$/);
+        if (m) { spec.author = { selector: m[2], replace: [m[3], m[4]], fallback: m[5] }; break; }
+        bad();
         break;
       }
       case "findCoverImageUrl": {
         let m = b.match(/^return util\.getFirstImgSrc\(dom, "([^"]+)"\);$/);
         if (m) { spec.cover = { selector: m[1] }; break; }
         if (b === "return null;") { spec.cover = null; break; }
+        m = b.match(/^return util\.extractImgSrc\(dom\.querySelector\("([^"]+)"\)\) \?\? null;$/);
+        if (m) { spec.cover = { imgSelector: m[1] }; break; }
+        m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\); return util\.extractImgSrc\(\1\);$/);
+        if (m) { spec.cover = { imgSelector: m[2], noNullFallback: true }; break; }
+        m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\); return \1 === null \? null : \1\.src;$/);
+        if (m) { spec.cover = { imgSelector: m[2], directSrc: true }; break; }
         bad(); break;
       }
       case "getInformationEpubItemChildNodes": {
@@ -114,6 +145,7 @@ export function extractPluginSpec(src, domain) {
         // fimfiction: likes-label mutation + description nodes
         m = b.match(/^let likes = dom\.querySelector\("([^"]+)"\); likes\.textContent = "([^"]*)" \+ likes\.textContent; return \[\.\.\.dom\.querySelectorAll\("([^"]+)"\)\]\s*\.concat\(likes\);$/);
         if (m) { spec.infoNodes = { selector: m[3], likesSelector: m[1], likesPrefix: m[2] }; break; }
+        if (b === "return [ util.dctermsToTable(dom) ];") { spec.infoNodes = { dcterms: true }; break; }
         bad(); break;
       }
       case "removeUnwantedElementsFromContentElement": {
@@ -123,11 +155,14 @@ export function extractPluginSpec(src, domain) {
         if (m) { spec.removeUnwanted = { selector: m[1], viaRemoveElements: true }; break; }
         bad(); break;
       }
-      case "removeNextAndPreviousChapterHyperlinks":
-        if (b.replace(/\/\/[^\n]*/g, "").trim() === "" || /^(\/\/.*)?$/.test(b) || b.length < 200 && !b.includes("util.") && !b.includes("querySelector"))
+      case "removeNextAndPreviousChapterHyperlinks": {
+        const m = b.match(/^util\.removeElements\(content\.querySelectorAll\("([^"]+)"\)\);$/);
+        if (m) spec.removeNextPrevSelector = m[1];
+        else if (b.replace(/\/\/[^\n]*/g, "").trim() === "" || /^(\/\/.*)?$/.test(b) || b.length < 200 && !b.includes("util.") && !b.includes("querySelector"))
           spec.keepNextPrevLinks = true;
         else bad();
         break;
+      }
       case "findParentNodeOfChapterLinkToRemoveAt": {
         const m = b.match(/^return util\.moveIfParent\(link, "([^"]+)"\);$/);
         if (m) spec.parentMoveSelector = m[1];
@@ -147,6 +182,23 @@ export function extractPluginSpec(src, domain) {
           spec.populateRemoveAuthorNotesRow = true;
         else bad();
         break;
+      case "extractLanguage": {
+        const m = b.match(/^return "([^"]*)";$/);
+        if (m) spec.language = m[1]; else bad();
+        break;
+      }
+      case "extractDescription": {
+        let m = b.match(/^return dom\.querySelector\("([^"]+)"\)\.textContent\.trim\(\);$/);
+        if (m) { spec.description = { selector: m[1] }; break; }
+        m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\); let (\w+) = \1\.querySelectorAll\("([^"]+)"\); ?for \(let element of \3\) \{ element\.remove\(\); \} return \1\.textContent\.trim\(\);$/);
+        if (m) { spec.description = { selector: m[2], removeInside: m[4] }; break; }
+        bad(); break;
+      }
+      case "cleanInformationNode": {
+        const m = b.match(/^util\.removeChildElementsMatchingSelector\(node, "([^"]+)"\);$/);
+        if (m) spec.cleanInfoRemove = m[1]; else bad();
+        break;
+      }
       default:
         bad();
     }
@@ -155,6 +207,9 @@ export function extractPluginSpec(src, domain) {
   const bcl = parsed.methods.find((x) => x.name === "buildChapterList");
   if (bcl && !/^return items\s*\.reverse\(\)\s*\.map\(a => \(\{ sourceUrl: a\.href, title: a\.textContent\.trim\(\) \}\)\);$/.test(norm(bcl.body.replace(/\/\/[^\n]*/g, ""))))
     reasons.push("method buildChapterList: not reverse+trim shape");
+  if (!spec.toc && parsed.baseClass === "WordpressBaseParser") spec.toc = { inherited: true };
+  if (!spec.content && parsed.baseClass === "WordpressBaseParser")
+    spec.content = { inherited: true, selectors: ["div.entry-content", "div.post-content", "ul.wp-block-post-template", ".wp-block-cover__inner-container"] };
   if (!spec.toc) reasons.push("no toc spec");
   if (!spec.content) reasons.push("no content spec");
   return { spec: reasons.length ? null : spec, reasons };
@@ -171,10 +226,22 @@ export function renderWrapper(spec) {
   L.push("");
   L.push(`parserFactory.register(${q(spec.domain)}, () => new ${spec.className}());`);
   L.push("");
-  L.push(`class ${spec.className} extends Parser {`);
+  L.push(`class ${spec.className} extends ${spec.baseClass ?? "Parser"} {`);
   L.push("    constructor() {", "        super();", "    }", "");
   // toc
-  if (spec.toc.containerSelector) {
+  if (spec.toc.inherited) {
+    // getChapterUrls inherited from WordpressBaseParser — no override.
+  } else if (spec.toc.menuSelector) {
+    L.push("    async getChapterUrls(dom) {");
+    L.push(`        let menu = dom.querySelector(${q(spec.toc.menuSelector)});`);
+    L.push(`        return util.hyperlinksToChapterList(menu)${spec.toc.reverse ? ".reverse()" : ""};`);
+    L.push("    }", "");
+  } else if (spec.toc.contentMenu) {
+    L.push("    async getChapterUrls(dom) {");
+    L.push("        let menu = this.findContent(dom);");
+    L.push("        return util.hyperlinksToChapterList(menu);");
+    L.push("    }", "");
+  } else if (spec.toc.containerSelector) {
     L.push("    async getChapterUrls(dom) {");
     L.push(`        const toc = dom.querySelector(${q(spec.toc.containerSelector)});`);
     L.push("        if (!toc) {", "            return [];", "        }");
@@ -190,32 +257,73 @@ export function renderWrapper(spec) {
     L.push("            .map(a => util.hyperLinkToChapter(a));", "    }", "");
   }
   // content
-  L.push("    findContent(dom) {");
-  L.push("        return " + spec.content.selectors.map((s) => `dom.querySelector(${q(s)})`).join("\n            || ") + ";");
-  L.push("    }", "");
+  if (spec.content.inherited) {
+    // findContent inherited from WordpressBaseParser — no override.
+  } else if (spec.content.superFallbackSelector) {
+    L.push("    findContent(dom) {");
+    L.push("        let content = super.findContent(dom);");
+    L.push("        if (content == null) {");
+    L.push(`            content = dom.querySelector(${q(spec.content.superFallbackSelector)});`);
+    L.push("        }", "        return content;", "    }", "");
+  } else if (spec.content.removeInside) {
+    L.push("    findContent(dom) {");
+    L.push(`        let temp = dom.querySelector(${q(spec.content.selectors[0])});`);
+    L.push(`        let toRemove = temp.querySelectorAll(${q(spec.content.removeInside)});`);
+    L.push("        for (let element of toRemove) {", "            element.remove();", "        }");
+    L.push("        return temp;", "    }", "");
+  } else {
+    L.push("    findContent(dom) {");
+    L.push("        return " + spec.content.selectors.map((s) => `dom.querySelector(${q(s)})`).join("\n            || ") + ";");
+    L.push("    }", "");
+  }
   const simple = (name, field) => {
     if (!spec[field]) return;
     L.push(`    ${name}(dom) {`);
-    L.push(`        return dom.querySelector(${q(spec[field].selector)})${spec[field].textContent ? ".textContent" : ""};`);
+    if (spec[field].domTitle) L.push("        return dom.title;");
+    else if (spec[field].constant !== undefined) L.push(`        return ${q(spec[field].constant)};`);
+    else L.push(`        return dom.querySelector(${q(spec[field].selector)})${spec[field].textContent ? ".textContent" : ""};`);
     L.push("    }", "");
   };
   simple("extractTitleImpl", "title");
   if (spec.author) {
     L.push("    extractAuthor(dom) {");
-    L.push(`        let authorLabel = dom.querySelector(${q(spec.author.selector)});`);
-    L.push("        return authorLabel?.textContent ?? super.extractAuthor(dom);");
+    if (spec.author.constant !== undefined) {
+      L.push(`        return ${q(spec.author.constant)};`);
+    } else if (spec.author.labelSelector) {
+      L.push(`        let authorSpan = dom.querySelector(${q(spec.author.labelSelector)});`);
+      L.push(`        if (authorSpan && authorSpan.textContent.includes(${q(spec.author.labelIncludes)})) {`);
+      L.push(`            let authorLink = authorSpan.parentElement.querySelector(${q(spec.author.linkSelector)});`);
+      L.push("            if (authorLink) {", "                return authorLink.textContent;", "            }", "        }");
+      L.push("        return super.extractAuthor(dom);");
+    } else if (spec.author.replace) {
+      L.push(`        const authorEl = dom.querySelector(${q(spec.author.selector)});`);
+      L.push("        if (authorEl) {");
+      L.push(`            return authorEl.textContent.replace(${q(spec.author.replace[0])}, ${q(spec.author.replace[1])});`);
+      L.push("        }", `        return ${q(spec.author.fallback)};`);
+    } else {
+      L.push(`        let authorLabel = dom.querySelector(${q(spec.author.selector)});`);
+      L.push("        return authorLabel?.textContent ?? super.extractAuthor(dom);");
+    }
     L.push("    }", "");
   }
   simple("findChapterTitle", "chapterTitle");
   if ("cover" in spec) {
     L.push("    findCoverImageUrl(dom) {");
-    L.push(spec.cover ? `        return util.getFirstImgSrc(dom, ${q(spec.cover.selector)});` : "        return null;");
+    if (!spec.cover) L.push("        return null;");
+    else if (spec.cover.directSrc) {
+      L.push(`        let img = dom.querySelector(${q(spec.cover.imgSelector)});`);
+      L.push("        return img === null ? null : img.src;");
+    } else if (spec.cover.imgSelector) {
+      L.push(`        return util.extractImgSrc(dom.querySelector(${q(spec.cover.imgSelector)}))${spec.cover.noNullFallback ? "" : " ?? null"};`);
+    } else L.push(`        return util.getFirstImgSrc(dom, ${q(spec.cover.selector)});`);
     L.push("    }", "");
   }
   if (spec.infoNodes) {
     const n = spec.infoNodes;
     L.push("    getInformationEpubItemChildNodes(dom) {");
-    if (n.likesSelector) {
+    if (n.dcterms) {
+      L.push("        return [util.dctermsToTable(dom)];");
+    } else if (n.likesSelector) {
       L.push(`        let likes = dom.querySelector(${q(n.likesSelector)});`);
       L.push(`        likes.textContent = ${q(n.likesPrefix)} + likes.textContent;`);
       L.push(`        return [...dom.querySelectorAll(${q(n.selector)})].concat(likes);`);
@@ -263,6 +371,31 @@ export function renderWrapper(spec) {
   if (spec.populateRemoveAuthorNotesRow) {
     L.push("    populateUIImpl() {");
     L.push('        document.getElementById("removeAuthorNotesRow").hidden = false;');
+    L.push("    }", "");
+  }
+  if (spec.removeNextPrevSelector) {
+    L.push("    removeNextAndPreviousChapterHyperlinks(webPage, content) {");
+    L.push(`        util.removeElements(content.querySelectorAll(${q(spec.removeNextPrevSelector)}));`);
+    L.push("    }", "");
+  }
+  if (spec.language) {
+    L.push("    extractLanguage() {", `        return ${q(spec.language)};`, "    }", "");
+  }
+  if (spec.description) {
+    L.push("    extractDescription(dom) {");
+    if (spec.description.removeInside) {
+      L.push(`        let temp = dom.querySelector(${q(spec.description.selector)});`);
+      L.push(`        let toRemove = temp.querySelectorAll(${q(spec.description.removeInside)});`);
+      L.push("        for (let element of toRemove) {", "            element.remove();", "        }");
+      L.push("        return temp.textContent.trim();");
+    } else {
+      L.push(`        return dom.querySelector(${q(spec.description.selector)}).textContent.trim();`);
+    }
+    L.push("    }", "");
+  }
+  if (spec.cleanInfoRemove) {
+    L.push("    cleanInformationNode(node) {");
+    L.push(`        util.removeChildElementsMatchingSelector(node, ${q(spec.cleanInfoRemove)});`);
     L.push("    }", "");
   }
   if (L[L.length - 1] === "") L.pop();

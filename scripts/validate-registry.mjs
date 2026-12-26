@@ -406,10 +406,9 @@ if (bIdx >= 0) {
     const file = c.pluginParserFiles?.[0];
     const src = file && parserFiles.includes(file) ? read(join(parsersDir, file)) : "";
     const isGenerated = src.includes(GENERATED_MARKER);
-    const selectors = [...(c.siteConfig?.toc ?? []), ...(c.siteConfig?.content ?? [])];
     const candidate = !!c.siteConfig && !c.customFetcher &&
       c.pluginParserFiles?.length === 1 && fileDomainCount.get(file) === 1 &&
-      selectors.length > 0 && (isGenerated || selectors.every((sel) => src.includes(sel)));
+      c.configPluginOverlap?.overall === "full";
     if (c.generatedWrapper) wrapperCount++;
     if (candidate && !("pluginSpec" in c))
       fail("wrapper", `${domain}: exact-duplicate candidate without pluginSpec/pluginSpecDeferred`);

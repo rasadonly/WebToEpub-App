@@ -182,3 +182,21 @@ DEFERRED: ixdzs.tw stays partial-overlap — plugin TOC is a POST fetch
 403 to live check, so neither copy was touched. Family/base files
 (WordpressBase, Madara, Blogus, Spacebattles, 88xiaoshuo) stay
 hand-written; registry entry is the single ultimate record per domain.
+
+Exact-duplicate generation batch (26 Dec 2026): candidate gate widened
+from verbatim-selector spelling to single-domain file + full
+config/plugin overlap (derived/base/server-fallback forms); spec
+extractor extended with menu-container toc, content-menu toc,
+WordpressBaseParser subclasses (inherited toc/content, super content
+fallback), language/description/cleanInformationNode, cover
+extractImgSrc/direct-src, author label/replace/constant variants,
+dcterms info nodes — each pattern proof-tested hand-vs-generated on
+fixtures before replacement. 20 more hand files replaced by generated
+wrappers (29 total): aerialrain, asianhobbyist, czbooks, dasuitl,
+goldennovel, hui3r, isotls, japtem, leafstudio,
+lightnovelstranslations, mcstories, nyantl, peachpuff, quanben5,
+re-library, rtd, snowycodex, velvet-reverie, watashiwasugoidesu,
+zhenhunxiaoshuo. Remaining exact-duplicate domains: 24 family/multi
+files (unified by registry, files stay), 26 single-domain deferred
+with reasons in conversion.pluginSpecDeferred (fetch/pagination/
+transform/throttle logic), 9 previously generated.

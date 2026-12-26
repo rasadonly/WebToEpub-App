@@ -188,14 +188,17 @@ const existingRegistry = existsSync(join(ROOT, "server/src/sites/registry.json")
 const fileDomainCount = new Map();
 for (const e of pluginByDomain.values())
   for (const f of e.files) fileDomainCount.set(f, (fileDomainCount.get(f) ?? 0) + 1);
-function pluginSpecFor(domain, pluginFiles, customRecord, custom) {
+function pluginSpecFor(domain, pluginFiles, customRecord, custom, overlap) {
   const config = siteConfigs[domain];
   if (!config || custom || pluginFiles.length !== 1) return {};
   const file = pluginFiles[0];
   if (fileDomainCount.get(file) !== 1) return {};
   const src = read(join(parsersDir, file));
-  const selectors = [...(config.toc ?? []), ...(config.content ?? [])];
-  if (!selectors.length || !selectors.every((sel) => src.includes(sel))) return {};
+  // Exact batch: candidate = single-domain file + full config/plugin
+  // overlap (verbatim, derived container+anchor, base-class, or
+  // server-fallback forms — see plugin-overlap.mjs). Hand-vs-generated
+  // fixture proof gates replacement, not selector spelling.
+  if (overlap?.overall !== "full") return {};
   if (src.includes(GENERATED_MARKER)) {
     const prev = existingRegistry.sites?.[domain]?.conversion?.pluginSpec;
     if (!prev) throw new Error(`${domain}: generated wrapper but no pluginSpec in existing registry`);
@@ -225,6 +228,7 @@ for (const domain of sorted(allDomains)) {
         : S.localWorker.has(domain)
           ? "local-worker"
           : "generic-fallback";
+  const overlap = configPluginOverlap(pluginClasses, pluginSources, pluginFiles, config ? siteConfigs[domain] : null);
   sites[domain] = {
     domain,
     supported: S.supported.has(domain),
@@ -232,7 +236,7 @@ for (const domain of sorted(allDomains)) {
       owner,
       customFetcher: custom,
       custom: customRecord,
-      ...pluginSpecFor(domain, pluginFiles, customRecord, custom),
+      ...pluginSpecFor(domain, pluginFiles, customRecord, custom, overlap),
       siteConfig: config ? siteConfigs[domain] : null,
       pluginParserFiles: pluginFiles,
       pluginDeadSite: plugin?.dead ?? false,
@@ -243,11 +247,11 @@ for (const domain of sorted(allDomains)) {
       soleBrowserFallback: S.localWorker.has(domain) && pluginFiles.length === 0,
       neverDelete: S.localWorker.has(domain) && pluginFiles.length === 0,
       frontendSiteConfig: S.frontendConfig.has(domain),
-      configPluginOverlap: configPluginOverlap(pluginClasses, pluginSources, pluginFiles, config ? siteConfigs[domain] : null),
+      configPluginOverlap: overlap,
       duplicateClass: duplicateClass({
         custom, config, plugin: pluginFiles.length > 0,
         localWorker: S.localWorker.has(domain),
-        overlap: configPluginOverlap(pluginClasses, pluginSources, pluginFiles, config ? siteConfigs[domain] : null),
+        overlap,
       }),
     },
     search: {

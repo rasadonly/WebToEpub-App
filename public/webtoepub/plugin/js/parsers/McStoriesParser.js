@@ -1,9 +1,9 @@
-/*
-  parses mcstories.com
-  Notes:
-  * For this to work, need to go to page with set of chapters.
-*/
 "use strict";
+
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for mcstories.com: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
 
 parserFactory.register("mcstories.com", () => new McStoriesParser());
 
@@ -12,9 +12,9 @@ class McStoriesParser extends Parser {
         super();
     }
 
-    getChapterUrls(dom) {
-        let chaptersElement = dom.querySelector("table#index, div.chapter");
-        return Promise.resolve(util.hyperlinksToChapterList(chaptersElement));
+    async getChapterUrls(dom) {
+        let menu = dom.querySelector("table#index, div.chapter");
+        return util.hyperlinksToChapterList(menu);
     }
 
     findContent(dom) {
@@ -22,11 +22,11 @@ class McStoriesParser extends Parser {
     }
 
     extractAuthor(dom) {
-        let author = dom.querySelector("article a[href*='/Authors/']");
-        return (author === null) ? super.extractAuthor(dom) : author.textContent;
+        let authorLabel = dom.querySelector("article a[href*='/Authors/']");
+        return authorLabel?.textContent ?? super.extractAuthor(dom);
     }
 
     getInformationEpubItemChildNodes(dom) {
-        return [ util.dctermsToTable(dom) ];
+        return [util.dctermsToTable(dom)];
     }
 }
