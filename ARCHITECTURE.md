@@ -19,7 +19,7 @@ linktoepub.com
 │   │   └── ForumModal.tsx       Supabase forum
 │   └── utils/
 │       ├── backend.ts           server API wrappers (jobs, toc, search)
-│       ├── supportedHosts.ts    GENERATED from registry (239) — do not edit
+│       ├── supportedHosts.ts    GENERATED from registry (404) — do not edit
 │       ├── localWorker.ts       browser direct parsers, 14 sites, 3rd-line fallback
 │       ├── siteConfigs.ts       frontendConfig-8, gates localWorker fallback
 │       ├── proxyMap.json        frontend proxy routes (440 keys)
@@ -64,7 +64,7 @@ linktoepub.com
 │   ├── workPool.js       shared chapter/upload pools
 │   ├── proxyMap.json     server proxy routes (440 keys)
 │   └── sites/
-│       ├── registry.json SINGLE SOURCE OF TRUTH: 659 domains, one entry
+│       ├── registry.json SINGLE SOURCE OF TRUTH: 824 domains, one entry
 │       │                 per domain (conversion owner, search, live reader,
 │       │                 proxies, flags, duplicate class, ultimate-parser spec)
 │       └── README.md     schema, rules, never-delete list
@@ -175,7 +175,7 @@ family/base/pattern files, Firecrawl-3 customs.
   never again.
 - Do not change scraping speed for successful sites; pacing only walled hosts.
 - Secrets env-only, never in code/chat/logs. Admin = single panel credential.
-- Supported sites 239. Adding a site = registry entry + sync + validate.
+- Supported sites 404. Adding a site = `supportedDomains.json` entry, then build + sync + build + validate.
 
 ## Refactor state (2026-12-26)
 
