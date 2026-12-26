@@ -155,44 +155,9 @@ import { bodyNovelight, tocNovelight } from "./parsers/novelight.js";
 setFetchChapterContent(fetchChapterContent);
 
 
-// Catalogue searches live in server/src/search/<site>.js (Step 9);
-// re-exported here until index.js wiring switches to search/index.js.
-export { searchLncrawl } from "./search/lncrawl.js";
-export { searchNoveli } from "./search/noveli.js";
-export { searchNoBadNovel } from "./search/nobadnovel.js";
-export { searchMvlempyr } from "./search/mvlempyr.js";
-export { searchReadNovel } from "./search/readnovel.js";
-export { searchReadNovelEu } from "./search/readnoveleu.js";
-export { searchNovelRoll } from "./search/novelroll.js";
-export { searchNovelPing } from "./search/novelping.js";
-export { searchAlphapolis } from "./search/alphapolis.js";
-export { searchAsianovel } from "./search/asianovel.js";
-export { searchDasuitl } from "./search/dasuitl.js";
-export { searchNovelbuddy } from "./search/novelbuddy.js";
-export { searchNovelphoenix } from "./search/novelphoenix.js";
-export { searchTruyenfull } from "./search/truyenfull.js";
-export { searchChireads } from "./search/chireads.js";
-export { searchNovelFrance } from "./search/novelfrance.js";
-export { searchXperimentalhamid } from "./search/xperimentalhamid.js";
+// Catalogue searches live in server/src/search/<site>.js (Step 9),
+// wired via server/src/search/index.js SEARCH_SITES table.
 
-export { searchPsychfic } from "./search/psychfic.js";
-export { searchSiye } from "./search/siye.js";
-export { searchMidnightwhispers } from "./search/midnightwhispers.js";
-export { searchMtt } from "./search/mtt.js";
-export { searchNarutofic } from "./search/narutofic.js";
-export { searchWalkingtheplank } from "./search/walkingtheplank.js";
-export { searchWhofic } from "./search/whofic.js";
-export { searchGluttonyfiction } from "./search/gluttonyfiction.js";
-export { searchMediaminer } from "./search/mediaminer.js";
-export { searchAlthistory } from "./search/althistory.js";
-export { searchPmdfanfiction } from "./search/pmdfanfiction.js";
-export { searchTouchfluffytail } from "./search/touchfluffytail.js";
-export { searchTrekfanfiction } from "./search/trekfanfiction.js";
-export { searchFictionalley } from "./search/fictionalley.js";
-export { searchStoriesofarda } from "./search/storiesofarda.js";
-export { searchReadonlymind } from "./search/readonlymind.js";
-export { searchAdultfanfiction } from "./search/adultfanfiction.js";
-export { searchMasseffect2 } from "./search/masseffect2.js";
 
  /** TOC extraction driven purely by the generated config table. */
 async function tocFromConfig(url, config, linkSelector, out = null) {

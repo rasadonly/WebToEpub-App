@@ -129,10 +129,16 @@ for (const file of parserFiles) {
 const popupScripts = [...popupHtml.matchAll(/parsers\/([A-Za-z0-9_.-]+\.js)/g)].map((m) => m[1]);
 const liveReaderScripts = [...liveReaderHtml.matchAll(/js\/parsers\/([A-Za-z0-9_.-]+\.js)/g)].map((m) => m[1]);
 const searchFns = [...fetcher.matchAll(/export async function (search\w+)\(/g)].map((m) => m[1]);
-const searchRoutes = sorted(new Set([
-  ...[...indexJs.matchAll(/app\.get\("(\/api\/[\w-]+\/search)"/g)].map((m) => m[1]),
-  ...[...indexJs.matchAll(/\["(\/api\/[\w-]+\/search)",\s*search\w+\]/g)].map((m) => m[1]),
-]));
+// Step 9: routes + wiring derive from server/src/search/index.js table.
+const searchIndexJs = existsSync(join(ROOT, "server/src/search/index.js"))
+  ? read("server/src/search/index.js") : "";
+const searchSites = [...searchIndexJs.matchAll(
+  /\{ slug: "([\w-]+)", domain: "([^"]+)", fn: (search\w+) \}/g
+)].map((m) => ({
+  slug: m[1], domain: m[2], fn: m[3],
+  wrapper: `${m[3]}Books`, route: `/api/${m[1]}/search`,
+}));
+const searchRoutes = sorted(searchSites.map((x) => x.route));
 const searchWrappers = [...backendTs.matchAll(/export async function (search\w+)\(/g)].map((m) => m[1]);
 function fnBody(src, name) {
   // Step 7: brace-matched body (file split broke next-export slicing).
@@ -214,9 +220,11 @@ checkCount("plugin", "patternParsers", registry.fallbackLayers?.patternParsers?.
 checkCount("plugin", "manualSelect", registry.fallbackLayers?.manualSelect?.length, manualSelect.length);
 
 // ---- check 4: search inventories 35/35/35 ----
-checkSet("search", "fetcher search fns vs registry search.serverFns", searchFns, registry.search?.serverFns ?? []);
-checkSet("search", "index search routes vs registry search.routes", searchRoutes, registry.search?.routes ?? []);
+checkSet("search", "search/*.js fns vs registry search.serverFns", searchFns, registry.search?.serverFns ?? []);
+checkSet("search", "search/index.js routes vs registry search.routes", searchRoutes, registry.search?.routes ?? []);
 checkSet("search", "backend search wrappers vs registry search.wrappers", searchWrappers, registry.search?.wrappers ?? []);
+if (!eq(registry.search?.sites ?? [], searchSites))
+  fail("search", "registry search.sites drifted from server/src/search/index.js — re-run build+sync");
 
 // ---- check 5: proxyMap keys + values, both maps ----
 checkSet("proxy", "server proxyMap keys vs registry proxies.server",

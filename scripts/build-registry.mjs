@@ -122,15 +122,18 @@ for (const file of parserFiles) {
 const popupScripts = [...popupHtml.matchAll(/parsers\/([A-Za-z0-9_.-]+\.js)/g)].map((m) => m[1]);
 const liveReaderScripts = [...liveReaderHtml.matchAll(/js\/parsers\/([A-Za-z0-9_.-]+\.js)/g)].map((m) => m[1]);
 
-// server search fns (fetcher) + routes (index) + wrappers (backend.ts)
+// server search fns (search/*.js) + routes (search/index.js) + wrappers (backend.ts)
 const searchFns = [...fetcher.matchAll(/export async function (search\w+)\(/g)].map((m) => m[1]);
-const searchRoutes = sorted(
-  new Set([
-    ...[...indexJs.matchAll(/app\.get\("(\/api\/[\w-]+\/search)"/g)].map((m) => m[1]),
-    // table-driven wpdSearchRoutes in index.js
-    ...[...indexJs.matchAll(/\["(\/api\/[\w-]+\/search)",\s*search\w+\]/g)].map((m) => m[1]),
-  ])
-);
+// Step 9: routes + wiring derive from server/src/search/index.js table.
+const searchIndexJs = existsSync(join(ROOT, "server/src/search/index.js"))
+  ? read("server/src/search/index.js") : "";
+const searchSites = [...searchIndexJs.matchAll(
+  /\{ slug: "([\w-]+)", domain: "([^"]+)", fn: (search\w+) \}/g
+)].map((m) => ({
+  slug: m[1], domain: m[2], fn: m[3],
+  wrapper: `${m[3]}Books`, route: `/api/${m[1]}/search`,
+}));
+const searchRoutes = sorted(searchSites.map((x) => x.route));
 const searchWrappers = [...backendTs.matchAll(/export async function (search\w+)\(/g)].map((m) => m[1]);
 // map a search fn to domains whose literal hostname appears in its body
 function fnBody(src, name) {
@@ -340,7 +343,7 @@ const registry = {
       (f) => !filesWithRegistration.has(f)
     ),
   },
-  search: { serverFns: searchFns, routes: searchRoutes, wrappers: searchWrappers },
+  search: { serverFns: searchFns, routes: searchRoutes, wrappers: searchWrappers, sites: searchSites },
   pluginParserFiles: parserFiles,
   sites,
 };

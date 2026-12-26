@@ -34,9 +34,12 @@ linktoepub.com
 │       └── LiveReaderUI.js      standalone reader (plugin parsers only)
 │
 ├── BACKEND (Node, Heroku primary)                      server/src/
-│   ├── index.js          API routes, jobs, admin, search routes (35)
-│   ├── fetcher.js        ~3.0k lines: dispatch/router (siteKey, switches,
-│   │                     tables), tocFromConfig, 35 searchX() (Step 9 pending)
+│   ├── index.js          API routes, jobs, admin; search routes from table
+│   ├── fetcher.js        ~1.8k lines: dispatch/router (siteKey, switches,
+│   │                     tables), tocFromConfig
+│   ├── search/*.js       35 per-site catalogue searches + _shared.js
+│   │                     (eFiction/WordPress helpers) + index.js
+│   │                     SEARCH_SITES table (slug/domain/fn)
 │   ├── parsers/*.js      139 per-site/family custom parser modules
 │   │                     (184 owner domains) + _shared.js (regexLinks,
 │   │                     markdownToHtml, late-binding dispatch for noveli).
@@ -105,8 +108,14 @@ not yet reported. Collects only after Step 10 deploy.
 ## Search / Live reader
 
 ```
-Search:  35 server searchX() + 86 engine hosts, merged in ConversionForm
+Search:  35 server searches (server/src/search/<site>.js) + 86 engine hosts,
+         merged in ConversionForm via generated SERVER_SEARCHES table;
          no match → generic engine search; nonsense query → empty
+Add a search site: new server/src/search/<slug>.js + one SEARCH_SITES line
+  in server/src/search/index.js, then build-registry + sync-registry +
+  validate-registry (routes, backend.ts wrappers, serverSearches.ts all
+  generated from registry search.sites). Engine 86 stays hand-verified in
+  SiteSearchEngine.js — not generated.
 Live reader (modal): server TOC/chapter (30s) → plugin engine fallback
 Live reader (standalone page): plugin parsers only, no server
 ```
@@ -135,9 +144,10 @@ family/base/pattern files, Firecrawl-3 customs.
 
 ## Refactor state (2026-12-26)
 
-Done: Steps 1-8 (baseline, registry, validator, frontend lists, plugin lists,
+Done: Steps 1-9 (baseline, registry, validator, frontend lists, plugin lists,
 dead-file deletion, fetcher plumbing split, custom parsers per site in
-parsers/*.js), duplicate Batches 1/2a/2b/partial/exact, S1 config
-regeneration, fallback telemetry (collects after deploy).
-Pending: Step 9 search split, Step 10 deploy+docs,
+parsers/*.js, search per site in search/*.js + registry-driven wiring),
+duplicate Batches 1/2a/2b/partial/exact, S1 config regeneration, fallback
+telemetry (collects after deploy).
+Pending: Step 10 deploy+docs,
 S2-S4 superset batches. Plan: workspace/proactivity/parser-registry-26dec/

@@ -14,7 +14,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { engineSearch, cancelSearch, engineLoadMetadata, EngineSearchResult } from '@/utils/webtoepub/bridge';
 import LibrarySuggestion from './LibrarySuggestion';
 import { normalizeBookSearch } from '@/utils/librarySearch';
-import { backendToc, hostNeedsHeroku, isBackendEnabled, searchLncrawlBooks, searchNoveliBooks, searchNovelRollBooks, searchNovelPingBooks, searchReadNovelEuBooks, searchReadNovelBooks, searchNoBadNovelBooks, searchMvlempyrBooks, searchAlphapolisBooks, searchAsianovelBooks, searchDasuitlBooks, searchNovelbuddyBooks, searchNovelphoenixBooks, searchTruyenfullBooks, searchChireadsBooks, searchNovelFranceBooks, searchXperimentalhamidBooks, searchPsychficBooks, searchSiyeBooks, searchMidnightwhispersBooks, searchMttBooks, searchNarutoficBooks, searchWalkingtheplankBooks, searchWhoficBooks, searchGluttonyfictionBooks, searchMediaminerBooks, searchAlthistoryBooks, searchPmdfanfictionBooks, searchTouchfluffytailBooks, searchTrekfanfictionBooks, searchFictionalleyBooks, searchStoriesofardaBooks, searchReadonlymindBooks, searchAdultfanfictionBooks, searchMasseffect2Books } from '@/utils/backend';
+import { backendToc, hostNeedsHeroku, isBackendEnabled } from '@/utils/backend';
+import { SERVER_SEARCHES } from '@/utils/serverSearches';
 import { LiveStats } from '@/components/LiveStats';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
@@ -377,18 +378,21 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
     const currentQuery = query;
     try {
       const seen = new Set<string>();
-      const mergeLncrawl = (items: { title: string; url: string; chapters: number; author: string; source: string; hasContent?: boolean | null }[]) => {
+      // Server catalogue searches (35 sites, Step 9): generated table in
+      // serverSearches.ts; each runs alongside engine search and a failure
+      // must not break the main search. Unified merge (lncrawl's
+      // hasContent flag preserved when present).
+      const makeMerge = (source: string) => (items: { title: string; url: string; chapters: number; author: string; source: string; hasContent?: boolean | null }[]) => {
         if (!items.length) return;
         const mapped: EngineSearchResult[] = items.map((n) => ({
           title: n.title,
           url: n.url,
-          source: 'lncrawl.bitanon.dev',
+          source,
           snippet: [
             n.author,
             n.chapters ? `${n.chapters} chapters` : '',
-            // Most catalogue novels list chapters that were never fetched;
-            // flag the bare listings so the user can tell them apart from
-            // novels that actually have readable chapters.
+            // Most lncrawl catalogue novels list chapters never fetched;
+            // flag bare listings (hasContent false) vs readable ones.
             n.hasContent === false ? 'no chapters fetched yet' : '',
             n.source,
           ]
@@ -407,171 +411,10 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
           return rankResults(merged, currentQuery);
         });
       };
-      // Lncrawl catalogue search (existing novels only) runs alongside
-      // the engine search; a failure here must not break the main search.
-      const lncrawlPromise = isBackendEnabled()
-        ? searchLncrawlBooks(query, 10).then(mergeLncrawl).catch(() => {})
-        : Promise.resolve();
-      // Noveli.to catalogue search runs alongside too; same guarantee.
-      const mergeNoveli = (items: { title: string; url: string; chapters: number; author: string; source: string }[]) => {
-        if (!items.length) return;
-        const mapped: EngineSearchResult[] = items.map((n) => ({
-          title: n.title,
-          url: n.url,
-          source: 'noveli.to',
-          snippet: [
-            n.author,
-            n.chapters ? `${n.chapters} chapters` : '',
-            n.source,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        }));
-        setSearchResults(prev => {
-          if (!isCurrent()) return prev;
-          const merged = [...prev];
-          for (const r of mapped) {
-            if (!seen.has(r.url)) {
-              seen.add(r.url);
-              merged.push(r);
-            }
-          }
-          return rankResults(merged, currentQuery);
-        });
-      };
-      const noveliPromise = isBackendEnabled()
-        ? searchNoveliBooks(query, 10).then(mergeNoveli).catch(() => {})
-        : Promise.resolve();
-      // NovelRoll and NovelPing catalogue searches run
-      // alongside too; same guarantee.
-      const makeMerge = (source: string) => (items: { title: string; url: string; chapters: number; author: string; source: string }[]) => {
-        if (!items.length) return;
-        const mapped: EngineSearchResult[] = items.map((n) => ({
-          title: n.title,
-          url: n.url,
-          source,
-          snippet: [
-            n.author,
-            n.chapters ? `${n.chapters} chapters` : '',
-            n.source,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        }));
-        setSearchResults(prev => {
-          if (!isCurrent()) return prev;
-          const merged = [...prev];
-          for (const r of mapped) {
-            if (!seen.has(r.url)) {
-              seen.add(r.url);
-              merged.push(r);
-            }
-          }
-          return rankResults(merged, currentQuery);
-        });
-      };
-      const novelRollPromise = isBackendEnabled()
-        ? searchNovelRollBooks(query, 10).then(makeMerge('novelroll.com')).catch(() => {})
-        : Promise.resolve();
-      const novelPingPromise = isBackendEnabled()
-        ? searchNovelPingBooks(query, 10).then(makeMerge('novelping.com')).catch(() => {})
-        : Promise.resolve();
-      const readNovelEuPromise = isBackendEnabled()
-        ? searchReadNovelEuBooks(query, 10).then(makeMerge('readnovel.eu')).catch(() => {})
-        : Promise.resolve();
-                  const readNovelPromise = isBackendEnabled()
-        ? searchReadNovelBooks(query, 10).then(makeMerge('read-novel.com')).catch(() => {})
-        : Promise.resolve();
-      const nobadnovelPromise = isBackendEnabled()
-        ? searchNoBadNovelBooks(query, 10).then(makeMerge('nobadnovel.com')).catch(() => {})
-        : Promise.resolve();
-      const mvlempyrPromise = isBackendEnabled()
-        ? searchMvlempyrBooks(query, 10).then(makeMerge('mvlempyr.io')).catch(() => {})
-        : Promise.resolve();
-      // Alphapolis catalogue search runs alongside too; same guarantee.
-      const alphapolisPromise = isBackendEnabled()
-        ? searchAlphapolisBooks(query, 10).then(makeMerge('alphapolis.co.jp')).catch(() => {})
-        : Promise.resolve();
-      // The four newly verified sites run alongside too; same guarantee.
-      const asianovelPromise = isBackendEnabled()
-        ? searchAsianovelBooks(query, 10).then(makeMerge('asianovel.net')).catch(() => {})
-        : Promise.resolve();
-            const dasuitlPromise = isBackendEnabled()
-        ? searchDasuitlBooks(query, 10).then(makeMerge('dasuitl.com')).catch(() => {})
-        : Promise.resolve();
-            const novelbuddyPromise = isBackendEnabled()
-        ? searchNovelbuddyBooks(query, 10).then(makeMerge('novelbuddy.me')).catch(() => {})
-        : Promise.resolve();
-      const novelphoenixPromise = isBackendEnabled()
-        ? searchNovelphoenixBooks(query, 10).then(makeMerge('novelphoenix.com')).catch(() => {})
-        : Promise.resolve();
-      const truyenfullPromise = isBackendEnabled()
-        ? searchTruyenfullBooks(query, 10).then(makeMerge('truyenfull.live')).catch(() => {})
-        : Promise.resolve();
-            const chireadsPromise = isBackendEnabled()
-        ? searchChireadsBooks(query, 10).then(makeMerge('chireads.com')).catch(() => {})
-        : Promise.resolve();
-      const novelfrancePromise = isBackendEnabled()
-        ? searchNovelFranceBooks(query, 10).then(makeMerge('novelfrance.fr')).catch(() => {})
-        : Promise.resolve();
-      const xperimentalhamidPromise = isBackendEnabled()
-        ? searchXperimentalhamidBooks(query, 10).then(makeMerge('xperimentalhamid.com')).catch(() => {})
-        : Promise.resolve();
-      // The 19 wpd.my sites run alongside too; same guarantee.
-      const psychficPromise = isBackendEnabled()
-        ? searchPsychficBooks(query, 10).then(makeMerge('psychfic.com')).catch(() => {})
-        : Promise.resolve();
-      const siyePromise = isBackendEnabled()
-        ? searchSiyeBooks(query, 10).then(makeMerge('siye.co.uk')).catch(() => {})
-        : Promise.resolve();
-      const midnightwhispersPromise = isBackendEnabled()
-        ? searchMidnightwhispersBooks(query, 10).then(makeMerge('midnightwhispers.net')).catch(() => {})
-        : Promise.resolve();
-      const mttPromise = isBackendEnabled()
-        ? searchMttBooks(query, 10).then(makeMerge('mtt.just-once.net')).catch(() => {})
-        : Promise.resolve();
-      const narutoficPromise = isBackendEnabled()
-        ? searchNarutoficBooks(query, 10).then(makeMerge('narutofic.org')).catch(() => {})
-        : Promise.resolve();
-      const walkingtheplankPromise = isBackendEnabled()
-        ? searchWalkingtheplankBooks(query, 10).then(makeMerge('walkingtheplank.org')).catch(() => {})
-        : Promise.resolve();
-      const whoficPromise = isBackendEnabled()
-        ? searchWhoficBooks(query, 10).then(makeMerge('whofic.com')).catch(() => {})
-        : Promise.resolve();
-      const gluttonyfictionPromise = isBackendEnabled()
-        ? searchGluttonyfictionBooks(query, 10).then(makeMerge('gluttonyfiction.com')).catch(() => {})
-        : Promise.resolve();
-            const mediaminerPromise = isBackendEnabled()
-        ? searchMediaminerBooks(query, 10).then(makeMerge('mediaminer.org')).catch(() => {})
-        : Promise.resolve();
-      const althistoryPromise = isBackendEnabled()
-        ? searchAlthistoryBooks(query, 10).then(makeMerge('althistory.com')).catch(() => {})
-        : Promise.resolve();
-      const pmdfanfictionPromise = isBackendEnabled()
-        ? searchPmdfanfictionBooks(query, 10).then(makeMerge('pmdfanfiction.com')).catch(() => {})
-        : Promise.resolve();
-      const touchfluffytailPromise = isBackendEnabled()
-        ? searchTouchfluffytailBooks(query, 10).then(makeMerge('touchfluffytail.org')).catch(() => {})
-        : Promise.resolve();
-      const trekfanfictionPromise = isBackendEnabled()
-        ? searchTrekfanfictionBooks(query, 10).then(makeMerge('trekfanfiction.net')).catch(() => {})
-        : Promise.resolve();
-      const fictionalleyPromise = isBackendEnabled()
-        ? searchFictionalleyBooks(query, 10).then(makeMerge('fictionalley-archive.org')).catch(() => {})
-        : Promise.resolve();
-      const storiesofardaPromise = isBackendEnabled()
-        ? searchStoriesofardaBooks(query, 10).then(makeMerge('storiesofarda.com')).catch(() => {})
-        : Promise.resolve();
-      const readonlymindPromise = isBackendEnabled()
-        ? searchReadonlymindBooks(query, 10).then(makeMerge('readonlymind.com')).catch(() => {})
-        : Promise.resolve();
-      const adultfanfictionPromise = isBackendEnabled()
-        ? searchAdultfanfictionBooks(query, 10).then(makeMerge('adult-fanfiction.org')).catch(() => {})
-        : Promise.resolve();
-      const masseffect2Promise = isBackendEnabled()
-        ? searchMasseffect2Books(query, 10).then(makeMerge('masseffect2.in')).catch(() => {})
-        : Promise.resolve();
+      const serverSearchPromises = isBackendEnabled()
+        ? SERVER_SEARCHES.map(({ domain, search }) =>
+            search(query, 10).then(makeMerge(domain)).catch(() => {}))
+        : [];
       await Promise.all([
         engineSearch(
           query,
@@ -594,41 +437,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
             setSearchStatus(`${site}: ${status}`);
           }
         ),
-        lncrawlPromise,
-        noveliPromise,
-        novelRollPromise,
-        novelPingPromise,
-        readNovelEuPromise,
-        readNovelPromise,
-        nobadnovelPromise,
-        mvlempyrPromise,
-        alphapolisPromise,
-        asianovelPromise,
-        dasuitlPromise,
-        novelbuddyPromise,
-        novelphoenixPromise,
-        truyenfullPromise,
-        chireadsPromise,
-        novelfrancePromise,
-        xperimentalhamidPromise,
-        psychficPromise,
-        siyePromise,
-        midnightwhispersPromise,
-        mttPromise,
-        narutoficPromise,
-        walkingtheplankPromise,
-        whoficPromise,
-        gluttonyfictionPromise,
-        mediaminerPromise,
-        althistoryPromise,
-        pmdfanfictionPromise,
-        touchfluffytailPromise,
-        trekfanfictionPromise,
-        fictionalleyPromise,
-        storiesofardaPromise,
-        readonlymindPromise,
-        adultfanfictionPromise,
-        masseffect2Promise,
+        ...serverSearchPromises,
       ]);
       if (isCurrent()) setSearchStatus('');
     } catch (err) {

@@ -11,6 +11,9 @@
  *     frontend pages / static HTML listed in COUNT_FILES below.
  *   - plugin parser script lists in public/webtoepub/plugin/popup.html and
  *     live-reader.html (Step 5), from the parsers/ directory on disk.
+ *   - search wrappers in src/utils/backend.ts (between SEARCH-WRAPPERS
+ *     markers) + src/utils/serverSearches.ts table (Step 9), from
+ *     registry search.sites (seeded from server/src/search/index.js).
  *
  * Run after any registry change, then validate:
  *   node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
@@ -246,5 +249,54 @@ for (const [domain, entry] of Object.entries(registry.sites)) {
   wrappers++;
 }
 console.log(`generated plugin wrappers: ${wrappers}`);
+
+// ---- 6. search wiring (Step 9) ----
+// Backend wrappers + frontend merge table generated from registry
+// search.sites. Adding a search site = module + one line in
+// server/src/search/index.js, then build + sync + validate.
+const searchSites = registry.search?.sites ?? [];
+if (!searchSites.length) throw new Error("registry search.sites empty — re-run build-registry");
+const wrapperBlock = searchSites.map(({ slug, domain, wrapper }) => {
+  const type = slug === "lncrawl" ? "LncrawlSearchResult" : "NoveliSearchResult";
+  return `/** Search ${domain} catalogue on the server (generated, Step 9). */
+export async function ${wrapper}(
+  query: string,
+  limit = 10
+): Promise<${type}[]> {
+  const data = await api<{ results: ${type}[] }>(
+    \`/api/${slug}/search?q=\${encodeURIComponent(query)}&limit=\${limit}\`
+  );
+  return data?.results || [];
+}`;
+}).join("\n\n");
+{
+  const backendPath = "src/utils/backend.ts";
+  const backend = read(backendPath);
+  const S = "// SEARCH-WRAPPERS-START", E = "// SEARCH-WRAPPERS-END";
+  const i = backend.indexOf(S), j = backend.indexOf(E);
+  if (i < 0 || j < 0 || j < i) throw new Error("backend.ts SEARCH-WRAPPERS markers not found");
+  const markerEnd = backend.indexOf("\n", backend.indexOf("build + sync + validate.", i)) + 1;
+  write(backendPath, backend.slice(0, markerEnd) + wrapperBlock + "\n" + backend.slice(j));
+  console.log(`backend.ts: generated ${searchSites.length} search wrappers`);
+}
+write("src/utils/serverSearches.ts",
+`// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs
+// — do not edit by hand (Step 9). Source table: server/src/search/index.js.
+import {
+${searchSites.map((x) => `  ${x.wrapper},`).join("\n")}
+  type NoveliSearchResult,
+} from "./backend";
+
+export interface ServerSearch {
+  domain: string;
+  search: (query: string, limit?: number) => Promise<NoveliSearchResult[]>;
+}
+
+/** Server catalogue searches merged alongside engine search (35 sites). */
+export const SERVER_SEARCHES: ServerSearch[] = [
+${searchSites.map((x) => `  { domain: ${JSON.stringify(x.domain)}, search: ${x.wrapper} },`).join("\n")}
+];
+`);
+console.log(`serverSearches.ts: wrote ${searchSites.length} server searches`);
 
 console.log(`sync-registry: done (${count} supported sites)`);

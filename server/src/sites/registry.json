@@ -330,41 +330,41 @@
  },
  "search": {
   "serverFns": [
-   "searchLncrawl",
-   "searchNoveli",
-   "searchNoBadNovel",
-   "searchMvlempyr",
-   "searchReadNovel",
-   "searchReadNovelEu",
-   "searchNovelRoll",
-   "searchNovelPing",
+   "searchAdultfanfiction",
    "searchAlphapolis",
+   "searchAlthistory",
    "searchAsianovel",
-   "searchDasuitl",
-   "searchNovelbuddy",
-   "searchNovelphoenix",
-   "searchTruyenfull",
    "searchChireads",
-   "searchNovelFrance",
-   "searchXperimentalhamid",
-   "searchPsychfic",
-   "searchSiye",
+   "searchDasuitl",
+   "searchFictionalley",
+   "searchGluttonyfiction",
+   "searchLncrawl",
+   "searchMasseffect2",
+   "searchMediaminer",
    "searchMidnightwhispers",
    "searchMtt",
+   "searchMvlempyr",
    "searchNarutofic",
-   "searchWalkingtheplank",
-   "searchWhofic",
-   "searchGluttonyfiction",
-   "searchMediaminer",
-   "searchAlthistory",
+   "searchNoBadNovel",
+   "searchNovelbuddy",
+   "searchNovelFrance",
+   "searchNoveli",
+   "searchNovelphoenix",
+   "searchNovelPing",
+   "searchNovelRoll",
    "searchPmdfanfiction",
+   "searchPsychfic",
+   "searchReadNovel",
+   "searchReadNovelEu",
+   "searchReadonlymind",
+   "searchSiye",
+   "searchStoriesofarda",
    "searchTouchfluffytail",
    "searchTrekfanfiction",
-   "searchFictionalley",
-   "searchStoriesofarda",
-   "searchReadonlymind",
-   "searchAdultfanfiction",
-   "searchMasseffect2"
+   "searchTruyenfull",
+   "searchWalkingtheplank",
+   "searchWhofic",
+   "searchXperimentalhamid"
   ],
   "routes": [
    "/api/adultfanfiction/search",
@@ -409,6 +409,9 @@
    "searchNovelRollBooks",
    "searchNovelPingBooks",
    "searchReadNovelEuBooks",
+   "searchReadNovelBooks",
+   "searchNoBadNovelBooks",
+   "searchMvlempyrBooks",
    "searchAlphapolisBooks",
    "searchAsianovelBooks",
    "searchDasuitlBooks",
@@ -435,10 +438,254 @@
    "searchStoriesofardaBooks",
    "searchReadonlymindBooks",
    "searchAdultfanfictionBooks",
-   "searchMasseffect2Books",
-   "searchNoBadNovelBooks",
-   "searchMvlempyrBooks",
-   "searchReadNovelBooks"
+   "searchMasseffect2Books"
+  ],
+  "sites": [
+   {
+    "slug": "lncrawl",
+    "domain": "lncrawl.bitanon.dev",
+    "fn": "searchLncrawl",
+    "wrapper": "searchLncrawlBooks",
+    "route": "/api/lncrawl/search"
+   },
+   {
+    "slug": "noveli",
+    "domain": "noveli.to",
+    "fn": "searchNoveli",
+    "wrapper": "searchNoveliBooks",
+    "route": "/api/noveli/search"
+   },
+   {
+    "slug": "novelroll",
+    "domain": "novelroll.com",
+    "fn": "searchNovelRoll",
+    "wrapper": "searchNovelRollBooks",
+    "route": "/api/novelroll/search"
+   },
+   {
+    "slug": "novelping",
+    "domain": "novelping.com",
+    "fn": "searchNovelPing",
+    "wrapper": "searchNovelPingBooks",
+    "route": "/api/novelping/search"
+   },
+   {
+    "slug": "readnoveleu",
+    "domain": "readnovel.eu",
+    "fn": "searchReadNovelEu",
+    "wrapper": "searchReadNovelEuBooks",
+    "route": "/api/readnoveleu/search"
+   },
+   {
+    "slug": "readnovel",
+    "domain": "read-novel.com",
+    "fn": "searchReadNovel",
+    "wrapper": "searchReadNovelBooks",
+    "route": "/api/readnovel/search"
+   },
+   {
+    "slug": "nobadnovel",
+    "domain": "nobadnovel.com",
+    "fn": "searchNoBadNovel",
+    "wrapper": "searchNoBadNovelBooks",
+    "route": "/api/nobadnovel/search"
+   },
+   {
+    "slug": "mvlempyr",
+    "domain": "mvlempyr.io",
+    "fn": "searchMvlempyr",
+    "wrapper": "searchMvlempyrBooks",
+    "route": "/api/mvlempyr/search"
+   },
+   {
+    "slug": "alphapolis",
+    "domain": "alphapolis.co.jp",
+    "fn": "searchAlphapolis",
+    "wrapper": "searchAlphapolisBooks",
+    "route": "/api/alphapolis/search"
+   },
+   {
+    "slug": "asianovel",
+    "domain": "asianovel.net",
+    "fn": "searchAsianovel",
+    "wrapper": "searchAsianovelBooks",
+    "route": "/api/asianovel/search"
+   },
+   {
+    "slug": "dasuitl",
+    "domain": "dasuitl.com",
+    "fn": "searchDasuitl",
+    "wrapper": "searchDasuitlBooks",
+    "route": "/api/dasuitl/search"
+   },
+   {
+    "slug": "novelbuddy",
+    "domain": "novelbuddy.me",
+    "fn": "searchNovelbuddy",
+    "wrapper": "searchNovelbuddyBooks",
+    "route": "/api/novelbuddy/search"
+   },
+   {
+    "slug": "novelphoenix",
+    "domain": "novelphoenix.com",
+    "fn": "searchNovelphoenix",
+    "wrapper": "searchNovelphoenixBooks",
+    "route": "/api/novelphoenix/search"
+   },
+   {
+    "slug": "truyenfull",
+    "domain": "truyenfull.live",
+    "fn": "searchTruyenfull",
+    "wrapper": "searchTruyenfullBooks",
+    "route": "/api/truyenfull/search"
+   },
+   {
+    "slug": "chireads",
+    "domain": "chireads.com",
+    "fn": "searchChireads",
+    "wrapper": "searchChireadsBooks",
+    "route": "/api/chireads/search"
+   },
+   {
+    "slug": "novelfrance",
+    "domain": "novelfrance.fr",
+    "fn": "searchNovelFrance",
+    "wrapper": "searchNovelFranceBooks",
+    "route": "/api/novelfrance/search"
+   },
+   {
+    "slug": "xperimentalhamid",
+    "domain": "xperimentalhamid.com",
+    "fn": "searchXperimentalhamid",
+    "wrapper": "searchXperimentalhamidBooks",
+    "route": "/api/xperimentalhamid/search"
+   },
+   {
+    "slug": "psychfic",
+    "domain": "psychfic.com",
+    "fn": "searchPsychfic",
+    "wrapper": "searchPsychficBooks",
+    "route": "/api/psychfic/search"
+   },
+   {
+    "slug": "siye",
+    "domain": "siye.co.uk",
+    "fn": "searchSiye",
+    "wrapper": "searchSiyeBooks",
+    "route": "/api/siye/search"
+   },
+   {
+    "slug": "midnightwhispers",
+    "domain": "midnightwhispers.net",
+    "fn": "searchMidnightwhispers",
+    "wrapper": "searchMidnightwhispersBooks",
+    "route": "/api/midnightwhispers/search"
+   },
+   {
+    "slug": "mtt",
+    "domain": "mtt.just-once.net",
+    "fn": "searchMtt",
+    "wrapper": "searchMttBooks",
+    "route": "/api/mtt/search"
+   },
+   {
+    "slug": "narutofic",
+    "domain": "narutofic.org",
+    "fn": "searchNarutofic",
+    "wrapper": "searchNarutoficBooks",
+    "route": "/api/narutofic/search"
+   },
+   {
+    "slug": "walkingtheplank",
+    "domain": "walkingtheplank.org",
+    "fn": "searchWalkingtheplank",
+    "wrapper": "searchWalkingtheplankBooks",
+    "route": "/api/walkingtheplank/search"
+   },
+   {
+    "slug": "whofic",
+    "domain": "whofic.com",
+    "fn": "searchWhofic",
+    "wrapper": "searchWhoficBooks",
+    "route": "/api/whofic/search"
+   },
+   {
+    "slug": "gluttonyfiction",
+    "domain": "gluttonyfiction.com",
+    "fn": "searchGluttonyfiction",
+    "wrapper": "searchGluttonyfictionBooks",
+    "route": "/api/gluttonyfiction/search"
+   },
+   {
+    "slug": "mediaminer",
+    "domain": "mediaminer.org",
+    "fn": "searchMediaminer",
+    "wrapper": "searchMediaminerBooks",
+    "route": "/api/mediaminer/search"
+   },
+   {
+    "slug": "althistory",
+    "domain": "althistory.com",
+    "fn": "searchAlthistory",
+    "wrapper": "searchAlthistoryBooks",
+    "route": "/api/althistory/search"
+   },
+   {
+    "slug": "pmdfanfiction",
+    "domain": "pmdfanfiction.com",
+    "fn": "searchPmdfanfiction",
+    "wrapper": "searchPmdfanfictionBooks",
+    "route": "/api/pmdfanfiction/search"
+   },
+   {
+    "slug": "touchfluffytail",
+    "domain": "touchfluffytail.org",
+    "fn": "searchTouchfluffytail",
+    "wrapper": "searchTouchfluffytailBooks",
+    "route": "/api/touchfluffytail/search"
+   },
+   {
+    "slug": "trekfanfiction",
+    "domain": "trekfanfiction.net",
+    "fn": "searchTrekfanfiction",
+    "wrapper": "searchTrekfanfictionBooks",
+    "route": "/api/trekfanfiction/search"
+   },
+   {
+    "slug": "fictionalley",
+    "domain": "fictionalley-archive.org",
+    "fn": "searchFictionalley",
+    "wrapper": "searchFictionalleyBooks",
+    "route": "/api/fictionalley/search"
+   },
+   {
+    "slug": "storiesofarda",
+    "domain": "storiesofarda.com",
+    "fn": "searchStoriesofarda",
+    "wrapper": "searchStoriesofardaBooks",
+    "route": "/api/storiesofarda/search"
+   },
+   {
+    "slug": "readonlymind",
+    "domain": "readonlymind.com",
+    "fn": "searchReadonlymind",
+    "wrapper": "searchReadonlymindBooks",
+    "route": "/api/readonlymind/search"
+   },
+   {
+    "slug": "adultfanfiction",
+    "domain": "adult-fanfiction.org",
+    "fn": "searchAdultfanfiction",
+    "wrapper": "searchAdultfanfictionBooks",
+    "route": "/api/adultfanfiction/search"
+   },
+   {
+    "slug": "masseffect2",
+    "domain": "masseffect2.in",
+    "fn": "searchMasseffect2",
+    "wrapper": "searchMasseffect2Books",
+    "route": "/api/masseffect2/search"
+   }
   ]
  },
  "pluginParserFiles": [
