@@ -1,11 +1,15 @@
-# Site registry (Steps 2–4 — not read by the app yet)
+# Site registry (Steps 2–5 — not read by the app yet)
 
 `registry.json` is the single per-domain registry being built by the
 10-step parser-registry refactor (plan:
 `~/workspace/proactivity/parser-registry-26dec/step-plan.md`).
 Step 2 seeded it mechanically; **no runtime code reads it yet**.
-Step 4 generates frontend lists from it (below); later steps generate
-plugin lists (Step 5) and split parsers per site (Step 8/9).
+Step 4 generates frontend lists from it (below); Step 5 generates the
+plugin parser script lists (popup.html + live-reader.html, both 320 =
+the *.js files on disk in parsers/; live-reader gained LightNovelTo,
+Lncrawl, NovelPing, NovelRoll, Noveli, ReadAllNovel; the not-on-disk
+WebNovelFreeParser.js reference was dropped, not invented). Later
+steps split parsers per site (Step 8/9).
 
 Regenerate registry (deterministic, idempotent):
 
@@ -27,7 +31,7 @@ Validate — **run before every deploy**, like the design guard. It
 re-derives every fact from the source files and fails (exit 1, naming
 the exact domain/file) on any drift between registry and reality:
 parser files/registrations, siteConfigs, supported 239 set, search
-86 + 35/35/35, proxyMap 440/440, popup 321 / live-reader 314 lists,
+86 + 35/35/35, proxyMap 440/440, popup 320 / live-reader 320 lists,
 Firecrawl flags, per-domain fields, counts.
 
 ```sh
@@ -57,8 +61,8 @@ Per site entry:
 - `search.engine` (SiteSearchEngine WORKING_HOSTS), `search.serverFns`
   (fetcher search fns whose body references this domain).
 - `liveReader.serverFirst`, `liveReader.pluginInPopupList`,
-  `liveReader.pluginInLiveReaderList` (the two script lists disagree
-  today: 321 vs 314 — Step 5 generates both).
+  `liveReader.pluginInLiveReaderList` (both lists generated in Step 5,
+  identical 320, popup load order canonical).
 - `proxies.server` / `proxies.frontend` (proxyMap routes; values drift
   between the two maps today — recorded as-is).
 - `flags`: `firecrawl`, `herokuOnly`, `altareProxy`,
@@ -88,5 +92,8 @@ and parser files with no domain registration.
   array extraction return empty for supportedHosts/BACKEND_SUPPORTED/
   HEROKU_ONLY, so those flags seeded all-false. Extraction fixed in
   both scripts and registry regenerated (flags now 239/21/5 true).
-- Known drift, documented in validator: popup.html references
-  `WebNovelFreeParser.js`, not on disk (Step 5 generates both lists).
+- Step 5: popup.html referenced `WebNovelFreeParser.js`, not on disk
+  anywhere in the repo — reference dropped from the generated list
+  (no parser invented). Both lists now equal the 320 on-disk *.js
+  parser files; the one non-JS junk file in parsers/ is excluded
+  (Step 6 deletes dead files).

@@ -16,8 +16,8 @@
    "searchWrappers": 35,
    "proxyMapServerKeys": 440,
    "proxyMapFrontendKeys": 440,
-   "popupParserScripts": 321,
-   "liveReaderParserScripts": 314,
+   "popupParserScripts": 320,
+   "liveReaderParserScripts": 320,
    "firecrawlHosts": 9,
    "localWorkerDomains": 12
   }
@@ -9798,7 +9798,7 @@
    "liveReader": {
     "serverFirst": true,
     "pluginInPopupList": true,
-    "pluginInLiveReaderList": false
+    "pluginInLiveReaderList": true
    },
    "proxies": {
     "server": null,
@@ -10414,7 +10414,7 @@
    "liveReader": {
     "serverFirst": true,
     "pluginInPopupList": true,
-    "pluginInLiveReaderList": false
+    "pluginInLiveReaderList": true
    },
    "proxies": {
     "server": null,
@@ -15777,7 +15777,7 @@
    "liveReader": {
     "serverFirst": true,
     "pluginInPopupList": true,
-    "pluginInLiveReaderList": false
+    "pluginInLiveReaderList": true
    },
    "proxies": {
     "server": null,
@@ -16559,7 +16559,7 @@
    "liveReader": {
     "serverFirst": true,
     "pluginInPopupList": true,
-    "pluginInLiveReaderList": false
+    "pluginInLiveReaderList": true
    },
    "proxies": {
     "server": null,
@@ -16687,7 +16687,7 @@
    "liveReader": {
     "serverFirst": true,
     "pluginInPopupList": true,
-    "pluginInLiveReaderList": false
+    "pluginInLiveReaderList": true
    },
    "proxies": {
     "server": null,
@@ -19902,7 +19902,7 @@
    "liveReader": {
     "serverFirst": true,
     "pluginInPopupList": true,
-    "pluginInLiveReaderList": false
+    "pluginInLiveReaderList": true
    },
    "proxies": {
     "server": null,
