@@ -61,6 +61,13 @@ function fixtureHtml(spec) {
     // toc links live inside content element (inherited WP / contentMenu)
     const sel = spec.content.superFallbackSelector ?? spec.content.selectors[0];
     chunks.push(synthSelector(sel, anchors + `<p>Real chapter prose here.</p>`));
+  } else if (spec.toc.menuNextSiblingSelector) {
+    chunks.push(synthSelector(spec.toc.menuNextSiblingSelector, "Menu") + `<div>${anchors}</div>`);
+  } else if (spec.toc.titleSelector) {
+    const parent = spec.toc.selector.replace(/\s*a$/, "");
+    const as = [1, 2, 3].map((n) =>
+      `<a href="https://example.com/chapter-${n}"><${spec.toc.titleSelector}> Chapter ${n} </${spec.toc.titleSelector}></a>`).join("");
+    chunks.push(parent ? synthSelector(parent, as) : as);
   } else if (spec.toc.menuSelector) {
     chunks.push(synthSelector(spec.toc.menuSelector, anchors));
   } else if (spec.toc.containerSelector) {
@@ -83,6 +90,8 @@ function fixtureHtml(spec) {
   for (const sel of contentSels)
     chunks.push(synthSelector(sel, `<p>Real chapter prose here.</p>` +
       (spec.content.removeInside ? synthSelector(spec.content.removeInside, "JUNKINSIDE") : "") +
+      (spec.preprocessFootnotes ? synthSelector(spec.preprocessFootnotes.removeSelector, "JUNKFOOT") +
+        synthSelector(spec.preprocessFootnotes.footnoteSelector, "Footnote") : "") +
       (spec.removeUnwanted ? synthSelector(spec.removeUnwanted.selector, "JUNK") : "") +
       (spec.authorNotes ? synthSelector(spec.authorNotes.selector, "Author note") : "")));
   if (spec.title?.selector) chunks.push(synthSelector(spec.title.selector, "The Book Title"));
@@ -100,6 +109,7 @@ function fixtureHtml(spec) {
       chunks.push(synthSelector(spec.infoNodes.likesSelector, "42"));
   }
   if (spec.preprocessRemove) chunks.push(synthSelector(spec.preprocessRemove, "Comments junk"));
+  if (spec.content.featureSelector) chunks.push(synthSelector(spec.content.featureSelector, "FEATURE"));
   return `<!DOCTYPE html><html><head><title>Fixture</title></head><body>${chunks.join("\n")}</body></html>`;
 }
 
@@ -110,7 +120,7 @@ function loadParser(src, className) {
     removeUnwantedElementsFromContentElement(el) { el.dataset.superRemoved = "1"; }
     extractAuthor() { return "super-author"; }
     tagAuthorNotes(notes) { for (const n of notes) n.dataset.tagged = "1"; }
-    moveFootnotes() {}
+    moveFootnotes(dom, content, notes) { content.dataset.footnotesMoved = String(notes.length); }
   }
   const sandboxUtil = {
       hyperLinkToChapter: (a) => ({ sourceUrl: a.href, title: a.textContent }),
@@ -145,7 +155,10 @@ function loadParser(src, className) {
       }
     },
     util: sandboxUtil,
-    HttpClient: { wrapFetch: async () => { throw new Error("no fetch in proof"); } },
+    HttpClient: { wrapFetch: async (url, options) => ({
+      responseXML: `fetched:${url}:${options?.makeTextDecoder ? options.makeTextDecoder().encoding : "none"}`,
+    }) },
+    TextDecoder,
     document: { getElementById: () => ({ hidden: true }) },
   };
   vm.createContext(sandbox);
@@ -192,16 +205,17 @@ for (const [domain, entry] of eligible) {
       parser.removeUnwantedElementsFromContentElement(content);
       out.afterRemove = text(content) + "|super=" + (content.dataset.superRemoved ?? "0");
     }
-    if (spec.preprocessRemove || spec.authorNotes) {
+    if (spec.preprocessRemove || spec.authorNotes || spec.preprocessFootnotes) {
       const d = parseHTML(html).document;
       parser.preprocessRawDom(d);
-      out.afterPreprocess = text(d.body);
+      out.afterPreprocess = text(d.body) + "|fn=" + (parser.findContent(d)?.dataset.footnotesMoved ?? "-");
     }
     if (spec.parentMoveSelector) {
       const d = parseHTML(`<!DOCTYPE html><body><p><a href="https://example.com/c1">C1</a></p></body>`).document;
       out.parentMove = parser.findParentNodeOfChapterLinkToRemoveAt(d.querySelector("a")).tagName;
     }
     if (spec.language) out.language = parser.extractLanguage();
+    if (spec.fetchChapter) out.fetchChapter = await parser.fetchChapter("https://example.com/chapter-1");
     if (spec.description) out.description = parser.extractDescription(parseHTML(html).document);
     if (spec.cleanInfoRemove) {
       const d = parseHTML(html).document;

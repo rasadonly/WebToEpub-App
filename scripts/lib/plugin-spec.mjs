@@ -82,6 +82,12 @@ export function extractPluginSpec(src, domain) {
         // menu container + hyperlinksToChapterList (optional reverse/Promise)
         m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\); return (?:Promise\.resolve\()?util\.hyperlinksToChapterList\(\1\)(\.reverse\(\))?\)?;$/);
         if (m) { spec.toc = { menuSelector: m[2], reverse: !!m[3] }; break; }
+        // menu = next sibling of selector element
+        m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\)\.nextElementSibling; return util\.hyperlinksToChapterList\(\1\);$/);
+        if (m) { spec.toc = { menuNextSiblingSelector: m[2] }; break; }
+        // anchors with title from child element text
+        m = b.match(/^return \[\.\.\.dom\.querySelectorAll\("([^"]+)"\)\] \.map\(link => \(\{ sourceUrl: link\.href, title: link\.querySelector\("([^"]+)"\)\.innerText\.trim\(\), \}\)\);$/);
+        if (m) { spec.toc = { selector: m[1], titleSelector: m[2] }; break; }
         // toc = links inside findContent()
         m = b.match(/^let (\w+) = this\.findContent\(dom\); return (?:Promise\.resolve\()?util\.hyperlinksToChapterList\(\1\)\)?;$/);
         if (m) { spec.toc = { contentMenu: true }; break; }
@@ -99,6 +105,9 @@ export function extractPluginSpec(src, domain) {
         // selector content with junk elements removed in place
         m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\); let (\w+) = \1\.querySelectorAll\("([^"]+)"\); ?for \(let element of \3\) \{ element\.remove\(\); \} return \1;$/);
         if (m) { spec.content = { selectors: [m[2]], removeInside: m[4] }; break; }
+        // content with featured element moved to front
+        m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\); let (\w+) = dom\.querySelector\("([^"]+)"\); if \(\3 !== null\) \{ \3\.remove\(\); \1\.insertBefore\(\3, \1\.children\[0\]\); \} return \1;$/);
+        if (m) { spec.content = { selectors: [m[2]], featureSelector: m[4] }; break; }
         bad();
         break;
       }
@@ -107,6 +116,8 @@ export function extractPluginSpec(src, domain) {
         let m = b.match(/^return dom\.querySelector\("([^"]+)"\)(\.textContent)?;$/);
         if (m) { spec[field] = { selector: m[1], textContent: !!m[2] }; break; }
         if (b === "return dom.title;") { spec[field] = { domTitle: true }; break; }
+        m = b.match(/^return \[\.\.\.dom\.querySelectorAll\("([^"]+)"\)\]\.pop\(\);$/);
+        if (m) { spec[field] = { selector: m[1], pop: true }; break; }
         m = b.match(/^return "([^"]*)";$/);
         if (m) { spec[field] = { constant: m[1] }; break; }
         bad(); break;
@@ -175,6 +186,9 @@ export function extractPluginSpec(src, domain) {
         // exiledrebels: author-notes relocation gated on user preference
         m = b.match(/^if \(!this\.userPreferences\.removeAuthorNotes\.value\) \{ let notes = \[\.\.\.webPageDom\.querySelectorAll\("([^"]+)"\)\]; let content = this\.findContent\(webPageDom\); this\.tagAuthorNotes\(notes\); for \(let e of notes\) \{ content\.appendChild\(e\); \} \}$/);
         if (m) { spec.authorNotes = { selector: m[1] }; break; }
+        // remove junk in content + move footnotes
+        m = b.match(/^let (\w+) = this\.findContent\(webPageDom\); util\.removeChildElementsMatchingSelector\(\1, "([^"]+)"\); let (\w+) = \[\.\.\.\1\.querySelectorAll\("([^"]+)"\)\]; this\.moveFootnotes\(webPageDom, \1, \3\);$/);
+        if (m) { spec.preprocessFootnotes = { removeSelector: m[2], footnoteSelector: m[4] }; break; }
         bad(); break;
       }
       case "populateUIImpl":
@@ -197,6 +211,18 @@ export function extractPluginSpec(src, domain) {
       case "cleanInformationNode": {
         const m = b.match(/^util\.removeChildElementsMatchingSelector\(node, "([^"]+)"\);$/);
         if (m) spec.cleanInfoRemove = m[1]; else bad();
+        break;
+      }
+      case "fetchChapter": {
+        let m = b.match(/^return \(await HttpClient\.wrapFetch\(url, this\.makeOptions\(\)\)\)\.responseXML;$/);
+        if (m) { spec.fetchChapter = { viaMakeOptions: true }; break; }
+        m = b.match(/^let options = \{ makeTextDecoder: \(\) => new TextDecoder\("([^"]+)"\) \}; return \(await HttpClient\.wrapFetch\(url, options\)\)\.responseXML;$/);
+        if (m) { spec.fetchChapter = { decoder: m[1] }; break; }
+        bad(); break;
+      }
+      case "makeOptions": {
+        const m = b.match(/^return \(\{ makeTextDecoder: \(\) => new TextDecoder\("([^"]+)"\) \}\);$/);
+        if (m) spec.makeOptionsDecoder = m[1]; else bad();
         break;
       }
       default:
@@ -231,6 +257,18 @@ export function renderWrapper(spec) {
   // toc
   if (spec.toc.inherited) {
     // getChapterUrls inherited from WordpressBaseParser — no override.
+  } else if (spec.toc.menuNextSiblingSelector) {
+    L.push("    async getChapterUrls(dom) {");
+    L.push(`        let menu = dom.querySelector(${q(spec.toc.menuNextSiblingSelector)}).nextElementSibling;`);
+    L.push("        return util.hyperlinksToChapterList(menu);");
+    L.push("    }", "");
+  } else if (spec.toc.titleSelector) {
+    L.push("    async getChapterUrls(dom) {");
+    L.push(`        return [...dom.querySelectorAll(${q(spec.toc.selector)})]`);
+    L.push("            .map(link => ({");
+    L.push("                sourceUrl: link.href,");
+    L.push(`                title: link.querySelector(${q(spec.toc.titleSelector)}).innerText.trim(),`);
+    L.push("            }));", "    }", "");
   } else if (spec.toc.menuSelector) {
     L.push("    async getChapterUrls(dom) {");
     L.push(`        let menu = dom.querySelector(${q(spec.toc.menuSelector)});`);
@@ -265,6 +303,13 @@ export function renderWrapper(spec) {
     L.push("        if (content == null) {");
     L.push(`            content = dom.querySelector(${q(spec.content.superFallbackSelector)});`);
     L.push("        }", "        return content;", "    }", "");
+  } else if (spec.content.featureSelector) {
+    L.push("    findContent(dom) {");
+    L.push(`        let content = dom.querySelector(${q(spec.content.selectors[0])});`);
+    L.push(`        let feature = dom.querySelector(${q(spec.content.featureSelector)});`);
+    L.push("        if (feature !== null) {", "            feature.remove();");
+    L.push("            content.insertBefore(feature, content.children[0]);", "        }");
+    L.push("        return content;", "    }", "");
   } else if (spec.content.removeInside) {
     L.push("    findContent(dom) {");
     L.push(`        let temp = dom.querySelector(${q(spec.content.selectors[0])});`);
@@ -281,6 +326,7 @@ export function renderWrapper(spec) {
     L.push(`    ${name}(dom) {`);
     if (spec[field].domTitle) L.push("        return dom.title;");
     else if (spec[field].constant !== undefined) L.push(`        return ${q(spec[field].constant)};`);
+    else if (spec[field].pop) L.push(`        return [...dom.querySelectorAll(${q(spec[field].selector)})].pop();`);
     else L.push(`        return dom.querySelector(${q(spec[field].selector)})${spec[field].textContent ? ".textContent" : ""};`);
     L.push("    }", "");
   };
@@ -397,6 +443,29 @@ export function renderWrapper(spec) {
     L.push("    cleanInformationNode(node) {");
     L.push(`        util.removeChildElementsMatchingSelector(node, ${q(spec.cleanInfoRemove)});`);
     L.push("    }", "");
+  }
+  if (spec.preprocessFootnotes) {
+    L.push("    preprocessRawDom(webPageDom) {");
+    L.push("        let content = this.findContent(webPageDom);");
+    L.push(`        util.removeChildElementsMatchingSelector(content, ${q(spec.preprocessFootnotes.removeSelector)});`);
+    L.push(`        let footnotes = [...content.querySelectorAll(${q(spec.preprocessFootnotes.footnoteSelector)})];`);
+    L.push("        this.moveFootnotes(webPageDom, content, footnotes);", "    }", "");
+  }
+  if (spec.fetchChapter) {
+    L.push("    async fetchChapter(url) {");
+    if (spec.fetchChapter.viaMakeOptions) {
+      L.push("        return (await HttpClient.wrapFetch(url, this.makeOptions())).responseXML;");
+    } else {
+      L.push(`        let options = { makeTextDecoder: () => new TextDecoder(${q(spec.fetchChapter.decoder)}) };`);
+      L.push("        return (await HttpClient.wrapFetch(url, options)).responseXML;");
+    }
+    L.push("    }", "");
+  }
+  if (spec.makeOptionsDecoder) {
+    L.push("    makeOptions() {");
+    L.push("        return ({");
+    L.push(`            makeTextDecoder: () => new TextDecoder(${q(spec.makeOptionsDecoder)})`);
+    L.push("        });", "    }", "");
   }
   if (L[L.length - 1] === "") L.pop();
   L.push("}");

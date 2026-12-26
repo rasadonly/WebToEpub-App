@@ -200,3 +200,9 @@ zhenhunxiaoshuo. Remaining exact-duplicate domains: 24 family/multi
 files (unified by registry, files stay), 26 single-domain deferred
 with reasons in conversion.pluginSpecDeferred (fetch/pagination/
 transform/throttle logic), 9 previously generated.
+Exact batch B: spec patterns for GB2312 fetchChapter/makeOptions,
+featured-element content move, label-title toc + pop chapter title,
+next-sibling menu toc + footnote preprocess. 6 more generated
+wrappers (35 total): dummynovels, ffxs8, m.sjks88, powanjuan,
+secondlifetranslations, translationchicken. Remaining exact:
+24 family/multi (registry-unified, files stay), 20 single deferred.

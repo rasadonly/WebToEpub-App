@@ -1,5 +1,10 @@
 "use strict";
 
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for secondlifetranslations.com: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
+
 parserFactory.register("secondlifetranslations.com", () => new SecondlifetranslationsParser());
 
 class SecondlifetranslationsParser extends Parser {
@@ -29,14 +34,14 @@ class SecondlifetranslationsParser extends Parser {
         return img === null ? null : img.src;
     }
 
+    getInformationEpubItemChildNodes(dom) {
+        return [...dom.querySelectorAll("div.novel-entry-content")];
+    }
+
     preprocessRawDom(webPageDom) {
         let content = this.findContent(webPageDom);
         util.removeChildElementsMatchingSelector(content, ".code-block");
         let footnotes = [...content.querySelectorAll("span.modern-footnotes-footnote__note")];
         this.moveFootnotes(webPageDom, content, footnotes);
-    }
-
-    getInformationEpubItemChildNodes(dom) {
-        return [...dom.querySelectorAll("div.novel-entry-content")];
     }
 }

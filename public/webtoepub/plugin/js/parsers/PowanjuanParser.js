@@ -1,5 +1,10 @@
 "use strict";
 
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for powanjuan.cc: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
+
 parserFactory.register("powanjuan.cc", () => new PowanjuanParser());
 
 class PowanjuanParser extends Parser {
@@ -20,20 +25,20 @@ class PowanjuanParser extends Parser {
         return dom.querySelector("h1");
     }
 
-    extractLanguage() {
-        return "zh";
-    }
-
     findChapterTitle(dom) {
         return dom.querySelector("h1");
+    }
+
+    getInformationEpubItemChildNodes(dom) {
+        return [...dom.querySelectorAll(".descTip, .descInfo")];
+    }
+
+    extractLanguage() {
+        return "zh";
     }
 
     async fetchChapter(url) {
         let options = { makeTextDecoder: () => new TextDecoder("gb2312") };
         return (await HttpClient.wrapFetch(url, options)).responseXML;
-    }
-
-    getInformationEpubItemChildNodes(dom) {
-        return [...dom.querySelectorAll(".descTip, .descInfo")];
     }
 }

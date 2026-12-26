@@ -31,7 +31,7 @@
     "single-config": 1
    },
    "customHandlerDomains": 184,
-   "generatedWrappers": 29,
+   "generatedWrappers": 35,
    "customInventory": {
     "siteKeyRules": 92,
     "majorSiteRules": 72,
@@ -3116,8 +3116,6 @@
      "method getChapterUrls: not a simple pattern",
      "method extractSubject: not a simple pattern",
      "method findCoverImageUrl: not a simple pattern",
-     "method fetchChapter: not a simple pattern",
-     "method makeOptions: not a simple pattern",
      "no toc spec"
     ],
     "siteConfig": {
@@ -6292,12 +6290,36 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
-    "pluginSpec": null,
-    "pluginSpecDeferred": [
-     "method getChapterUrls: not a simple pattern",
-     "method findChapterTitle: not a simple pattern",
-     "no toc spec"
-    ],
+    "pluginSpec": {
+     "className": "DummynovelsParser",
+     "domain": "dummynovels.com",
+     "toc": {
+      "selector": "div.chapter-arc-accordion p a",
+      "titleSelector": "label"
+     },
+     "content": {
+      "selectors": [
+       ".elementor-widget-theme-post-content"
+      ]
+     },
+     "title": {
+      "selector": ".elementor-heading-title",
+      "textContent": false
+     },
+     "chapterTitle": {
+      "selector": ".chapter-heading",
+      "pop": true
+     },
+     "cover": {
+      "selector": "div.site-content"
+     },
+     "infoNodes": {
+      "selector": "div.novel-synopsis-content",
+      "slice": null
+     },
+     "cleanInfoRemove": "script, iframe, .code-block"
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "DummynovelsParser",
      "toc": [
@@ -7579,11 +7601,35 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
-    "pluginSpec": null,
-    "pluginSpecDeferred": [
-     "method fetchChapter: not a simple pattern",
-     "method makeOptions: not a simple pattern"
-    ],
+    "pluginSpec": {
+     "className": "Ffxs8Parser",
+     "domain": "ffxs8.com",
+     "toc": {
+      "menuSelector": "div.catalog",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div.content"
+      ]
+     },
+     "chapterTitle": {
+      "selector": "div.article h1",
+      "textContent": false
+     },
+     "cover": {
+      "selector": "div.cover"
+     },
+     "fetchChapter": {
+      "viaMakeOptions": true
+     },
+     "makeOptionsDecoder": "gb2312",
+     "infoNodes": {
+      "selector": "div.descInfo",
+      "slice": null
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "Ffxs8Parser",
      "toc": [
@@ -15202,10 +15248,35 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
-    "pluginSpec": null,
-    "pluginSpecDeferred": [
-     "method fetchChapter: not a simple pattern"
-    ],
+    "pluginSpec": {
+     "className": "Sjks88Parser",
+     "domain": "m.sjks88.com",
+     "toc": {
+      "menuSelector": "div.list",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       ".content"
+      ]
+     },
+     "title": {
+      "selector": "h1",
+      "textContent": false
+     },
+     "chapterTitle": {
+      "selector": "h1",
+      "textContent": false
+     },
+     "fetchChapter": {
+      "decoder": "GB2312"
+     },
+     "infoNodes": {
+      "selector": "div.desc",
+      "slice": null
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "Sjks88Parser",
      "toc": [
@@ -25648,10 +25719,36 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
-    "pluginSpec": null,
-    "pluginSpecDeferred": [
-     "method fetchChapter: not a simple pattern"
-    ],
+    "pluginSpec": {
+     "className": "PowanjuanParser",
+     "domain": "powanjuan.cc",
+     "toc": {
+      "menuSelector": "div.catalog",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "#mycontent"
+      ]
+     },
+     "title": {
+      "selector": "h1",
+      "textContent": false
+     },
+     "language": "zh",
+     "chapterTitle": {
+      "selector": "h1",
+      "textContent": false
+     },
+     "fetchChapter": {
+      "decoder": "gb2312"
+     },
+     "infoNodes": {
+      "selector": ".descTip, .descInfo",
+      "slice": null
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "PowanjuanParser",
      "toc": [
@@ -29326,12 +29423,39 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
-    "pluginSpec": null,
-    "pluginSpecDeferred": [
-     "method getChapterUrls: not a simple pattern",
-     "method preprocessRawDom: not a simple pattern",
-     "no toc spec"
-    ],
+    "pluginSpec": {
+     "className": "SecondlifetranslationsParser",
+     "domain": "secondlifetranslations.com",
+     "toc": {
+      "menuNextSiblingSelector": "button.accordion"
+     },
+     "content": {
+      "selectors": [
+       "div.entry-content"
+      ]
+     },
+     "title": {
+      "selector": "h1",
+      "textContent": false
+     },
+     "chapterTitle": {
+      "selector": "h1.entry-title",
+      "textContent": false
+     },
+     "cover": {
+      "imgSelector": "img.novelcover",
+      "directSrc": true
+     },
+     "preprocessFootnotes": {
+      "removeSelector": ".code-block",
+      "footnoteSelector": "span.modern-footnotes-footnote__note"
+     },
+     "infoNodes": {
+      "selector": "div.novel-entry-content",
+      "slice": null
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "SecondlifetranslationsParser",
      "toc": [
@@ -33104,10 +33228,21 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
-    "pluginSpec": null,
-    "pluginSpecDeferred": [
-     "method findContent: not a simple pattern"
-    ],
+    "pluginSpec": {
+     "className": "TranslationChickenParser",
+     "domain": "translationchicken.com",
+     "baseClass": "WordpressBaseParser",
+     "content": {
+      "selectors": [
+       "div.post-content"
+      ],
+      "featureSelector": "div.featured-media"
+     },
+     "toc": {
+      "inherited": true
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "TranslationChickenParser",
      "toc": [
