@@ -4,9 +4,9 @@
   "note": "Step 2 seed (26 Dec 2026). App does NOT read this yet. Regenerate mechanically; do not hand-edit.",
   "schemaVersion": 1,
   "counts": {
-   "domains": 659,
-   "supported": 239,
-   "siteConfigs": 192,
+   "domains": 824,
+   "supported": 404,
+   "siteConfigs": 193,
    "pluginParserFiles": 320,
    "pluginRegisteredDomains": 432,
    "pluginDeadSiteDomains": 11,
@@ -23,12 +23,12 @@
    "localWorkerKeys": 15,
    "duplicateCounts": {
     "single-plugin": 250,
-    "generic-only": 144,
+    "generic-only": 308,
     "custom-superset": 119,
     "single-custom": 65,
     "exact-duplicate": 79,
-    "partial-overlap": 1,
-    "single-config": 1
+    "single-config": 2,
+    "partial-overlap": 1
    },
    "customHandlerDomains": 184,
    "generatedWrappers": 39,
@@ -1298,6 +1298,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "87percenttranslation.wordpress.com": {
+   "domain": "87percenttranslation.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "888novel.com": {
    "domain": "888novel.com",
    "supported": false,
@@ -1435,6 +1474,84 @@
     "inSupportedHostsTs": false
    }
   },
+  "98novels.com": {
+   "domain": "98novels.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "9ethtranslations.wordpress.com": {
+   "domain": "9ethtranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "a-t.nu": {
    "domain": "a-t.nu",
    "supported": false,
@@ -1474,6 +1591,84 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "abysswhispers.in": {
+   "domain": "abysswhispers.in",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "adcaelumtranslations.wordpress.com": {
+   "domain": "adcaelumtranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "adult-fanfiction.org": {
@@ -1632,6 +1827,45 @@
      "lovable",
      "cfworker"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "akatsukitranslations.com": {
+   "domain": "akatsukitranslations.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,
@@ -2634,6 +2868,123 @@
     "inSupportedHostsTs": true
    }
   },
+  "am4lynne.wordpress.com": {
+   "domain": "am4lynne.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "amarytranslations.blogspot.com": {
+   "domain": "amarytranslations.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "ameryedge.com": {
+   "domain": "ameryedge.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "amor-yaoi.com": {
    "domain": "amor-yaoi.com",
    "supported": false,
@@ -3082,6 +3433,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "arsbltranslations.wordpress.com": {
+   "domain": "arsbltranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "asexstories.com": {
@@ -3576,6 +3966,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "avertranslation.blogspot.com": {
+   "domain": "avertranslation.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "b.faloo.com": {
    "domain": "b.faloo.com",
    "supported": true,
@@ -3872,6 +4301,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "baobeitranslation6.blogspot.com": {
+   "domain": "baobeitranslation6.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "beastnovels.com": {
    "domain": "beastnovels.com",
    "supported": false,
@@ -3966,6 +4434,84 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "beereads.space": {
+   "domain": "beereads.space",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "bella-novels.blogspot.com": {
+   "domain": "bella-novels.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "bestlightnovel.com": {
@@ -4207,6 +4753,201 @@
     "inSupportedHostsTs": true
    }
   },
+  "blackcattranslation.wordpress.com": {
+   "domain": "blackcattranslation.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "blacklotusnovel.com": {
+   "domain": "blacklotusnovel.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "blleattl.site": {
+   "domain": "blleattl.site",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "blogspot-translatedstories.blogspot.com": {
+   "domain": "blogspot-translatedstories.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "bloodcoretl.com": {
+   "domain": "bloodcoretl.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "bloodshedverse.com": {
    "domain": "bloodshedverse.com",
    "supported": true,
@@ -4295,6 +5036,84 @@
     "inSupportedHostsTs": false
    }
   },
+  "blsnacks.wordpress.com": {
+   "domain": "blsnacks.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "bltranslation.blogspot.com": {
+   "domain": "bltranslation.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "bnatranslations.com": {
    "domain": "bnatranslations.com",
    "supported": false,
@@ -4334,6 +5153,49 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "bobateatranslations.com": {
+   "domain": "bobateatranslations.com",
+   "supported": true,
+   "conversion": {
+    "owner": "site-config",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": {
+     "content": [
+      "div.content-holder"
+     ]
+    },
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "single-config"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "book18.org": {
@@ -5134,6 +5996,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "cetranslation.blogspot.com": {
+   "domain": "cetranslation.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "chaleuria.com": {
    "domain": "chaleuria.com",
    "supported": false,
@@ -5200,6 +6101,45 @@
     "frontendSiteConfig": false,
     "configPluginOverlap": null,
     "duplicateClass": "single-custom"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "charvi-novel.blogspot.com": {
+   "domain": "charvi-novel.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
    },
    "search": {
     "engine": false,
@@ -5448,6 +6388,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "chipoholictranslations.blogspot.com": {
+   "domain": "chipoholictranslations.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "chireads.com": {
@@ -5865,6 +6844,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "cloudtls.wordpress.com": {
+   "domain": "cloudtls.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "comics.8muses.com": {
    "domain": "comics.8muses.com",
    "supported": false,
@@ -6006,6 +7024,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "cookiepastatranslations.com": {
+   "domain": "cookiepastatranslations.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "coronatranslation.com": {
@@ -6188,6 +7245,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "crumblyn.com": {
+   "domain": "crumblyn.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "crushnovelpo.blog": {
@@ -6374,6 +7470,45 @@
    "flags": {
     "firecrawl": false,
     "herokuOnly": true,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "d3wynightunr0lls.wordpress.com": {
+   "domain": "d3wynightunr0lls.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": true
@@ -6658,6 +7793,201 @@
     "inSupportedHostsTs": true
    }
   },
+  "demonlordtl.com": {
+   "domain": "demonlordtl.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "dewdrop-library.online": {
+   "domain": "dewdrop-library.online",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "dewdroptl.in": {
+   "domain": "dewdroptl.in",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "deyonnaa.blogspot.com": {
+   "domain": "deyonnaa.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "dhh-workshop.blogspot.com": {
+   "domain": "dhh-workshop.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "diurnis.com": {
    "domain": "diurnis.com",
    "supported": false,
@@ -6697,6 +8027,123 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "dmtranslationscn.com": {
+   "domain": "dmtranslationscn.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "dndtranslation.blogspot.com": {
+   "domain": "dndtranslation.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "donovelsdreamofbettertranslations.wordpress.com": {
+   "domain": "donovelsdreamofbettertranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "dragonholictranslations.com": {
@@ -6747,6 +8194,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "dreamsofjianghu.ca": {
+   "domain": "dreamsofjianghu.ca",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "dreamy-translations.com": {
    "domain": "dreamy-translations.com",
    "supported": false,
@@ -6795,6 +8281,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "drowsic.com": {
+   "domain": "drowsic.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "dummynovels.com": {
@@ -7091,6 +8616,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "en.skyworldtl.com": {
+   "domain": "en.skyworldtl.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "engnovel.com": {
    "domain": "engnovel.com",
    "supported": false,
@@ -7130,6 +8694,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "ensjtrans.wordpress.com": {
+   "domain": "ensjtrans.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "erofus.com": {
@@ -7275,6 +8878,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "etudetranslations.com": {
+   "domain": "etudetranslations.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "exiledrebelsscanlations.com": {
    "domain": "exiledrebelsscanlations.com",
    "supported": true,
@@ -7377,6 +9019,45 @@
      "lovable",
      "heroku"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "experimentaltranslations.com": {
+   "domain": "experimentaltranslations.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,
@@ -7964,6 +9645,45 @@
     "firecrawl": true,
     "herokuOnly": false,
     "altareProxy": true,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "faqwiki.xyz": {
+   "domain": "faqwiki.xyz",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": true
    }
@@ -9323,6 +11043,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "foxswuxia.wordpress.com": {
+   "domain": "foxswuxia.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "foxteller.com": {
    "domain": "foxteller.com",
    "supported": true,
@@ -9766,6 +11525,84 @@
     "inSupportedHostsTs": true
    }
   },
+  "frozensama.blogspot.com": {
+   "domain": "frozensama.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "fufuzone.blogspot.com": {
+   "domain": "fufuzone.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "fullnovel.co": {
    "domain": "fullnovel.co",
    "supported": false,
@@ -9805,6 +11642,162 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "futiledevices.blog": {
+   "domain": "futiledevices.blog",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "gadgetizedpanda.com": {
+   "domain": "gadgetizedpanda.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "gadgetizedpanda.net": {
+   "domain": "gadgetizedpanda.net",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "galacticnovels.com": {
+   "domain": "galacticnovels.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "genesistls.com": {
@@ -10102,6 +12095,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "godofabc.blogspot.com": {
+   "domain": "godofabc.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "goldennovel.com": {
    "domain": "goldennovel.com",
    "supported": true,
@@ -10255,6 +12287,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "gooseberrytl.wordpress.com": {
+   "domain": "gooseberrytl.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "gratuit-4049025.webador.com": {
@@ -10494,6 +12565,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "gunbusternovels.wordpress.com": {
+   "domain": "gunbusternovels.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "gunnerkrigg.com": {
    "domain": "gunnerkrigg.com",
    "supported": false,
@@ -10686,6 +12796,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "harkeneliwood.wordpress.com": {
+   "domain": "harkeneliwood.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "helheimscans.com": {
    "domain": "helheimscans.com",
    "supported": false,
@@ -10822,6 +12971,84 @@
     "inSupportedHostsTs": false
    }
   },
+  "hidamarisoutranslations.com": {
+   "domain": "hidamarisoutranslations.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "hiohbye.wordpress.com": {
+   "domain": "hiohbye.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "hiraethtranslation.com": {
    "domain": "hiraethtranslation.com",
    "supported": true,
@@ -10937,6 +13164,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "hollywoodnovels.blogspot.com": {
+   "domain": "hollywoodnovels.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "honeyfeed.fm": {
@@ -11110,6 +13376,84 @@
     "inSupportedHostsTs": true
    }
   },
+  "htranslate.blogspot.com": {
+   "domain": "htranslate.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "hugginglove.blogspot.com": {
+   "domain": "hugginglove.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "hui3r.wordpress.com": {
    "domain": "hui3r.wordpress.com",
    "supported": true,
@@ -11223,6 +13567,84 @@
      "lovable",
      "heroku"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "hvb25.blogspot.com": {
+   "domain": "hvb25.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "icantreadjapanese.wordpress.com": {
+   "domain": "icantreadjapanese.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,
@@ -11362,6 +13784,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "ilover18novel.blogspot.com": {
+   "domain": "ilover18novel.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "ilwxs.com": {
@@ -11537,6 +13998,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "indowebnovel.com": {
+   "domain": "indowebnovel.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "indowebnovel.id": {
@@ -11768,6 +14268,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "inkhubnovels.xyz": {
+   "domain": "inkhubnovels.xyz",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "inkitt.com": {
    "domain": "inkitt.com",
    "supported": true,
@@ -11843,6 +14382,45 @@
      "lovable",
      "corslol"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "inkytranslator.blogspot.com": {
+   "domain": "inkytranslator.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,
@@ -12152,6 +14730,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "itslovetranslation.blogspot.com": {
+   "domain": "itslovetranslation.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "ixdzs.tw": {
    "domain": "ixdzs.tw",
    "supported": true,
@@ -12324,6 +14941,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "j-garden.fr": {
+   "domain": "j-garden.fr",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "jade-rabbit.net": {
    "domain": "jade-rabbit.net",
    "supported": false,
@@ -12369,6 +15025,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "jadelanterns.space": {
+   "domain": "jadelanterns.space",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "jadescrolls.com": {
@@ -12529,6 +15224,45 @@
      "lovable",
      "corslol"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "jcgtranslations.blogspot.com": {
+   "domain": "jcgtranslations.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,
@@ -12845,6 +15579,84 @@
     "inSupportedHostsTs": false
    }
   },
+  "justforfuntrans.com": {
+   "domain": "justforfuntrans.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "kaede726.blogspot.com": {
+   "domain": "kaede726.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "kakuyomu.jp": {
    "domain": "kakuyomu.jp",
    "supported": true,
@@ -13142,6 +15954,162 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "kinokura.wordpress.com": {
+   "domain": "kinokura.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "kirikotranslations.wordpress.com": {
+   "domain": "kirikotranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "kitchennovel.com": {
+   "domain": "kitchennovel.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "kktranslates.home.blog": {
+   "domain": "kktranslates.home.blog",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "knoxt.space": {
@@ -13707,6 +16675,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "lemontreetranslations.wordpress.com": {
+   "domain": "lemontreetranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "liberspark.com": {
    "domain": "liberspark.com",
    "supported": false,
@@ -14125,6 +17132,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "lightnovelheaven.com": {
+   "domain": "lightnovelheaven.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "lightnovelpub.fan": {
@@ -14658,6 +17704,45 @@
      "cfworker",
      "lovable"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "littlepandatranslations.com": {
+   "domain": "littlepandatranslations.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,
@@ -15323,6 +18408,45 @@
      "lovable",
      "heroku"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "lynxtls.wordpress.com": {
+   "domain": "lynxtls.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,
@@ -16485,6 +19609,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "mainichitl.com": {
+   "domain": "mainichitl.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "mandarinducktales.com": {
    "domain": "mandarinducktales.com",
    "supported": false,
@@ -16903,6 +20066,84 @@
     "inSupportedHostsTs": false
    }
   },
+  "maplesantl.com": {
+   "domain": "maplesantl.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "marinetl.xyz": {
+   "domain": "marinetl.xyz",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "marx2mao.com": {
    "domain": "marx2mao.com",
    "supported": false,
@@ -17111,6 +20352,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "mattreadingtranslations.com": {
+   "domain": "mattreadingtranslations.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "mayanovel.com": {
@@ -17343,6 +20623,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "meiraevetranslation.wordpress.com": {
+   "domain": "meiraevetranslation.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "metruyenchuvn.com": {
    "domain": "metruyenchuvn.com",
    "supported": false,
@@ -17382,6 +20701,84 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "miatranslation.wordpress.com": {
+   "domain": "miatranslation.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "michilun.wordpress.com": {
+   "domain": "michilun.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "midnightrambles.in": {
@@ -17481,6 +20878,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "milousarchive.com": {
+   "domain": "milousarchive.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "mimihui.com": {
    "domain": "mimihui.com",
    "supported": false,
@@ -17531,6 +20967,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "minitranslations.blogspot.com": {
+   "domain": "minitranslations.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "mistminthaven.com": {
    "domain": "mistminthaven.com",
    "supported": false,
@@ -17579,6 +21054,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "mixer3007.wordpress.com": {
+   "domain": "mixer3007.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "moboreader.com": {
@@ -17767,6 +21281,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "moonlaxnovel.wordpress.com": {
+   "domain": "moonlaxnovel.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "moonlightnovel.com": {
    "domain": "moonlightnovel.com",
    "supported": false,
@@ -17806,6 +21359,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "moonlittranslates.wordpress.com": {
+   "domain": "moonlittranslates.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "moonquill.com": {
@@ -18638,6 +22230,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "mwmtranslations.wordpress.com": {
+   "domain": "mwmtranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "mydramanovel.com": {
    "domain": "mydramanovel.com",
    "supported": true,
@@ -18902,6 +22533,45 @@
     "frontend": [
      "heroku"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "mznrgntranslations.blogspot.com": {
+   "domain": "mznrgntranslations.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,
@@ -19236,6 +22906,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "neocloudtranslations.wordpress.com": {
+   "domain": "neocloudtranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "nepustation.com": {
    "domain": "nepustation.com",
    "supported": false,
@@ -19393,6 +23102,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "nightingale33song.blogspot.com": {
+   "domain": "nightingale33song.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "nineheavens.org": {
@@ -19629,6 +23377,84 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "nobody-translations.blogspot.com": {
+   "domain": "nobody-translations.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "noodlebrainsquad.org": {
+   "domain": "noodlebrainsquad.org",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "novel-bin.com": {
@@ -20007,6 +23833,45 @@
      "cfworker",
      "lovable"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "novel178.wordpress.com": {
+   "domain": "novel178.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,
@@ -22197,6 +26062,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "novelheal.wordpress.com": {
+   "domain": "novelheal.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "novelhi.com": {
    "domain": "novelhi.com",
    "supported": true,
@@ -22736,6 +26640,45 @@
     "firecrawl": false,
     "herokuOnly": false,
     "altareProxy": true,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "novellumina.com": {
+   "domain": "novellumina.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": true
    }
@@ -23783,6 +27726,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "novelscanalations.wordpress.com": {
+   "domain": "novelscanalations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "novelsect.com": {
    "domain": "novelsect.com",
    "supported": false,
@@ -24784,6 +28766,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "novelworldtranslations.blogspot.com": {
+   "domain": "novelworldtranslations.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "novelxo.net": {
    "domain": "novelxo.net",
    "supported": false,
@@ -25331,6 +29352,84 @@
     "inSupportedHostsTs": true
    }
   },
+  "nyx-translation.com": {
+   "domain": "nyx-translation.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "oasistranslations.wordpress.com": {
+   "domain": "oasistranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "oceanstale.com": {
    "domain": "oceanstale.com",
    "supported": false,
@@ -25479,6 +29578,84 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "one-fourthassed.blogspot.com": {
+   "domain": "one-fourthassed.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "oniichancorner.wordpress.com": {
+   "domain": "oniichancorner.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "onlinenovelbook.com": {
@@ -25645,6 +29822,84 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "ossantl.my.id": {
+   "domain": "ossantl.my.id",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "oyensblog.com": {
+   "domain": "oyensblog.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "pandamtl.com": {
@@ -26228,6 +30483,84 @@
     "inSupportedHostsTs": false
    }
   },
+  "penandpapertranslations.com": {
+   "domain": "penandpapertranslations.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "peonynoveltl.blogspot.com": {
+   "domain": "peonynoveltl.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "pery.info": {
    "domain": "pery.info",
    "supported": false,
@@ -26544,6 +30877,162 @@
     "inSupportedHostsTs": false
    }
   },
+  "pink-grapes.blogspot.com": {
+   "domain": "pink-grapes.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "pinkmuffinyum.wordpress.com": {
+   "domain": "pinkmuffinyum.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "piperpickups.com": {
+   "domain": "piperpickups.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "piperpickups.wpcomstaging.com": {
+   "domain": "piperpickups.wpcomstaging.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "pmdfanfiction.com": {
    "domain": "pmdfanfiction.com",
    "supported": true,
@@ -26634,6 +31123,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "polterglast.blogspot.com": {
+   "domain": "polterglast.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "potionsandsnitches.org": {
@@ -26782,6 +31310,45 @@
      "heroku",
      "allorigins"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "primodialtranslation.com": {
+   "domain": "primodialtranslation.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,
@@ -26978,6 +31545,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "putttytranslations.wordpress.com": {
+   "domain": "putttytranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "qinxiaoshuo.com": {
@@ -27433,6 +32039,84 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "qxbluish.wordpress.com": {
+   "domain": "qxbluish.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "racoochoco.com": {
+   "domain": "racoochoco.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "raeinovels.com": {
@@ -29566,6 +34250,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "redpanda-translations.com": {
+   "domain": "redpanda-translations.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "requiemtls.com": {
    "domain": "requiemtls.com",
    "supported": false,
@@ -29614,6 +34337,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "rj-translations.blogspot.com": {
+   "domain": "rj-translations.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "royalroad.com": {
@@ -30031,6 +34793,84 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "sabertoothtl.com": {
+   "domain": "sabertoothtl.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "sabishiidesu.com": {
+   "domain": "sabishiidesu.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "sakuraze.vercel.app": {
@@ -30669,6 +35509,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "sereneandtranquil.wordpress.com": {
+   "domain": "sereneandtranquil.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "sexstories.com": {
@@ -32109,6 +36988,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "sodadays.blogspot.com": {
+   "domain": "sodadays.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "sonako.fandom.com": {
    "domain": "sonako.fandom.com",
    "supported": true,
@@ -32335,6 +37253,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "spaceformemory.wordpress.com": {
+   "domain": "spaceformemory.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "spiritfanfiction.com": {
    "domain": "spiritfanfiction.com",
    "supported": false,
@@ -32525,6 +37482,84 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "starrynightranslate.com": {
+   "domain": "starrynightranslate.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "stattuce.blogspot.com": {
+   "domain": "stattuce.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "stellarrealm.net": {
@@ -32753,6 +37788,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "storiesrealm.com": {
+   "domain": "storiesrealm.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "storyseedling.com": {
    "domain": "storyseedling.com",
    "supported": false,
@@ -32797,6 +37871,123 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "sugarxwater.wordpress.com": {
+   "domain": "sugarxwater.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "sutekisteaktranslations.com": {
+   "domain": "sutekisteaktranslations.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "suzurantranslations.wordpress.com": {
+   "domain": "suzurantranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "sweek.com": {
@@ -33323,6 +38514,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "taptotale.com": {
+   "domain": "taptotale.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "teanovel.com": {
    "domain": "teanovel.com",
    "supported": true,
@@ -33567,6 +38797,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "thenightwithoutthedawn.blogspot.com": {
+   "domain": "thenightwithoutthedawn.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "thenovelbin.org": {
    "domain": "thenovelbin.org",
    "supported": false,
@@ -33606,6 +38875,84 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "thesylthorian.com": {
+   "domain": "thesylthorian.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "thisseatisbored.com": {
+   "domain": "thisseatisbored.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "tianyabooks.com": {
@@ -33977,6 +39324,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "tlbyviridescent.blogspot.com": {
+   "domain": "tlbyviridescent.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "toctruyen.net": {
    "domain": "toctruyen.net",
    "supported": false,
@@ -34300,6 +39686,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "torablue.blogspot.com": {
+   "domain": "torablue.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "touchfluffytail.org": {
    "domain": "touchfluffytail.org",
    "supported": true,
@@ -34397,6 +39822,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "translatingsloth.blogspot.com": {
+   "domain": "translatingsloth.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "translationchicken.com": {
@@ -34517,6 +39981,45 @@
      "cfworker",
      "heroku"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "tranzgeek.wordpress.com": {
+   "domain": "tranzgeek.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,
@@ -35077,6 +40580,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "tseirptranslations.com": {
+   "domain": "tseirptranslations.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "ttshu8.com": {
    "domain": "ttshu8.com",
    "supported": true,
@@ -35157,6 +40699,84 @@
     "firecrawl": false,
     "herokuOnly": false,
     "altareProxy": true,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "turtleraine.com": {
+   "domain": "turtleraine.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "tuziyiyis.blogspot.com": {
+   "domain": "tuziyiyis.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": true
    }
@@ -35477,6 +41097,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "unrivalled.site": {
+   "domain": "unrivalled.site",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "untamedalley.com": {
    "domain": "untamedalley.com",
    "supported": false,
@@ -35779,6 +41438,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "vmnovels.com": {
+   "domain": "vmnovels.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "volarenovels.com": {
    "domain": "volarenovels.com",
    "supported": false,
@@ -35825,6 +41523,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "volarereads.com": {
+   "domain": "volarereads.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "vozer.io": {
@@ -36152,6 +41889,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "warriorlegendtrad.wordpress.com": {
+   "domain": "warriorlegendtrad.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "watashiwasugoidesu.com": {
    "domain": "watashiwasugoidesu.com",
    "supported": true,
@@ -36237,6 +42013,45 @@
      "cfworker",
      "lovable"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "watdameow.wordpress.com": {
+   "domain": "watdameow.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,
@@ -36370,6 +42185,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "weavingadreaminadream.wordpress.com": {
+   "domain": "weavingadreaminadream.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "webnovel.com": {
@@ -36811,6 +42665,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "wetruyen.com": {
+   "domain": "wetruyen.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "wfxs.tw": {
    "domain": "wfxs.tw",
    "supported": false,
@@ -36854,6 +42747,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "whimsicalreads.com": {
+   "domain": "whimsicalreads.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "whitemoonlightnovels.com": {
    "domain": "whitemoonlightnovels.com",
    "supported": false,
@@ -36895,6 +42827,84 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "whitemoonlighttranslations.com": {
+   "domain": "whitemoonlighttranslations.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "whiteskytranslations.wordpress.com": {
+   "domain": "whiteskytranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "whofic.com": {
@@ -37216,6 +43226,45 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "wordstotellfeelingstoshow.com": {
+   "domain": "wordstotellfeelingstoshow.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "worldnovel.online": {
@@ -38174,6 +44223,84 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "wuxiasky.net": {
+   "domain": "wuxiasky.net",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "wuxiasociety.com": {
+   "domain": "wuxiasociety.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "wuxiaspot.com": {
@@ -39162,6 +45289,45 @@
     "inSupportedHostsTs": false
    }
   },
+  "wwyxhqc.wordpress.com": {
+   "domain": "wwyxhqc.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "wxscs.com": {
    "domain": "wxscs.com",
    "supported": false,
@@ -39208,6 +45374,84 @@
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": false
+   }
+  },
+  "wyrdtranslations.blogspot.com": {
+   "domain": "wyrdtranslations.blogspot.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "xantandminions.wordpress.com": {
+   "domain": "xantandminions.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
    }
   },
   "xbanxia.cc": {
@@ -39807,6 +46051,123 @@
     "inSupportedHostsTs": false
    }
   },
+  "yumeneijiworks.com": {
+   "domain": "yumeneijiworks.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "yunyuntranslations.wordpress.com": {
+   "domain": "yunyuntranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "yuritranslations.wordpress.com": {
+   "domain": "yuritranslations.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "yushubo.net": {
    "domain": "yushubo.net",
    "supported": false,
@@ -40183,6 +46544,45 @@
     "inSupportedHostsTs": true
    }
   },
+  "zhi-end.blogspot.co.id": {
+   "domain": "zhi-end.blogspot.co.id",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
   "zinnovel.net": {
    "domain": "zinnovel.net",
    "supported": false,
@@ -40356,6 +46756,45 @@
      "lovable",
      "cfworker"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "zkytl.wordpress.com": {
+   "domain": "zkytl.wordpress.com",
+   "supported": true,
+   "conversion": {
+    "owner": "generic-fallback",
+    "customFetcher": false,
+    "custom": null,
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "generic-only"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,

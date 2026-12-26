@@ -154,7 +154,7 @@ export default function AlternativesPage() {
                 <tr>
                   <td className="py-3 px-4 font-medium text-foreground">Supported Site Parsers</td>
                   <td className="py-3 px-4 text-primary font-bold">{SUPPORTED_SITE_COUNT} Pre-Configured Sites</td>
-                  <td className="py-3 px-4">239 Sites</td>
+                  <td className="py-3 px-4">Its own parser list</td>
                 </tr>
               </tbody>
             </table>
