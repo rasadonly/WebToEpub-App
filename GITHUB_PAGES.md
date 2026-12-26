@@ -24,4 +24,4 @@ This project is configured to build and deploy to GitHub Pages automatically.
 
 ## Backend still works
 
-The backend (database, edge functions, auth) is hosted on Lovable Cloud and reachable from any origin, including GitHub Pages. No backend changes are required.
+The backend (database, edge functions, auth) is hosted on Supabase and reachable from any origin, including GitHub Pages. No backend changes are required.

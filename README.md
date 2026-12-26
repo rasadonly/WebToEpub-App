@@ -8,7 +8,9 @@ app_port: 7860
 pinned: false
 ---
 
-# LinkToEpub
+# [LinkToEpub](https://linktoepub.com)
+
+**Use it now at [linktoepub.com](https://linktoepub.com)** — nothing to install.
 
 Convert web novels into clean, device-ready EPUB files — straight from a link.
 
@@ -16,13 +18,11 @@ Paste a table-of-contents or chapter URL, or search a novel by name, and LinkToE
 fetches the chapters, cleans the HTML and packs a properly formatted EPUB you can read
 anywhere (Kindle, Kobo, Apple Books, Moon+ Reader, and the built-in reader).
 
-**Live app:** https://linktoepub.com
-
 ## Features
 
 - **Link or search** — paste a TOC/chapter URL, or type a novel name to search supported sites.
-- **178 site parsers** — Novelfull, NovelFire, FreeWebNovel, Scribble Hub,
-  FreeWebNovel and many more, with an AI fallback parser for unknown sites.
+- **Over 200 supported sites** — NovelFull, NovelFire, FreeWebNovel, Scribble Hub and many
+  more. Other sites go through a default parser, with optional AI help.
 - **Chapter manager** — select a range, remove chapters, reorder or reverse the list.
 - **Metadata** — auto-detected title, author, language and cover, all editable before export.
 - **Live reader** — read a novel in-app with themes, font controls, auto-scroll and text-to-speech.
@@ -35,7 +35,7 @@ anywhere (Kindle, Kobo, Apple Books, Moon+ Reader, and the built-in reader).
 
 ## How to use
 
-1. **Paste or search** — drop a table-of-contents or chapter link, or type a novel name.
+1. **Paste or search** — open [linktoepub.com](https://linktoepub.com) and drop a table-of-contents or chapter link, or type a novel name.
 2. **Pick chapters** — check the detected title/author, then choose a range, reorder or remove chapters.
 3. **Get your EPUB** — convert and download, or open the book in the built-in reader.
 
@@ -45,16 +45,16 @@ anywhere (Kindle, Kobo, Apple Books, Moon+ Reader, and the built-in reader).
 - Tailwind CSS + shadcn/ui
 - JSZip / FileSaver for EPUB packaging, epub.js for reading
 - Vendored WebToEpub parser engine (`public/webtoepub`)
-- Lovable Cloud (Postgres + edge functions) for forum, admin and site health
-- Optional Node/Express backend (`/server`) deployed to Heroku and a Hugging Face Space
+- Supabase (Postgres + edge functions) for forum, admin and site health
+- Optional Node/Express backend (`/server`) deployed to Heroku
 
 ## Local development
 
 Requires Node.js and npm ([install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)).
 
 ```sh
-git clone <YOUR_GIT_URL>
-cd <YOUR_PROJECT_NAME>
+git clone https://github.com/rasadonly/WebToEpub-App.git
+cd WebToEpub-App
 npm i
 npm run dev
 ```
@@ -80,16 +80,11 @@ supabase/          database migrations and edge functions
 
 ## Contributing
 
-Site parsers live in `public/webtoepub/plugin/js/parsers/`, and server-side selectors in
-`server/src/siteConfigs.json`. Adding support for a new site usually means adding a parser
-there plus an entry in the site config table. Broken sites can also be reported in the
-in-app forum.
+To add a site, follow the "Conversion site" steps in [ARCHITECTURE.md](ARCHITECTURE.md). Simple
+sites need only selectors in `server/src/siteConfigs.json`; others get their own parser in
+`server/src/parsers/`. Broken sites can also be reported in the in-app forum.
 
-## Editing this project
+## Deployment
 
-This app is built with [Lovable](https://lovable.dev/projects/90188eb1-eb07-47f6-92bb-828b64c28c78).
-Prompt changes in Lovable, or clone the repo and push — changes sync both ways. You can also
-edit files directly on GitHub or in a GitHub Codespace.
-
-The live site is published by `.github/workflows/deploy-pages.yml` on every push to `main` of
-`rasadonly/WebToEpub-App`.
+[linktoepub.com](https://linktoepub.com) is published by `.github/workflows/deploy-pages.yml` on every push to `main` of
+`rasadonly/WebToEpub-App`, after the tests pass. See [GITHUB_PAGES.md](GITHUB_PAGES.md).
