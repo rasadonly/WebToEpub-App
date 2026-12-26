@@ -52,7 +52,8 @@ const domainList = (src, marker) =>
 const siteConfigs = readJson("server/src/siteConfigs.json");
 const proxyServer = readJson("server/src/proxyMap.json");
 const proxyFrontend = readJson("src/utils/proxyMap.json");
-const fetcher = read("server/src/fetcher.js");
+// Step 7: plumbing moved to fetch/http.js; extraction reads both so facts are identical.
+const fetcher = read("server/src/fetcher.js") + "\n" + read("server/src/fetch/http.js");
 const indexJs = read("server/src/index.js");
 const backendTs = read("src/utils/backend.ts");
 const supportedHostsTs = read("src/utils/supportedHosts.ts");
