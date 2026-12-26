@@ -231,3 +231,15 @@ webnovel.com EXCLUDED — premium site removed 22 Dec by user rule,
 generator refuses it. Unsupported domains gaining config entries
 (e.g. allnovelfull family) stay unsupported: config is fallback
 only, supported flag unchanged at 239.
+
+## Add / edit a site (Step 10, 26 Dec 2026 — refactor complete)
+
+See ARCHITECTURE.md "Add / edit a site" for the full procedure.
+Short form: conversion = siteConfigs.json entry (selector-only) or
+server/src/parsers/<site>.js + fetcher dispatch (custom logic);
+browser/live = plugin parser file or generated wrapper; search =
+server/src/search/<slug>.js + one SEARCH_SITES line. Supported flag seed
+input is supportedDomains.json (build reads it, sync rewrites it
+from the registry; a config entry alone does not support a site). Always finish with
+build-registry + sync-registry + validate-registry (exit 0), local
+TOC/job/search smokes, then pinned-commit deploy with jobs-idle check.

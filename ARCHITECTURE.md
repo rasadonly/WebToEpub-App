@@ -81,7 +81,7 @@ linktoepub.com
 ```
 URL
  └─ 1. Custom fetcher parser        (184 domains: API/pagination/anti-bot)
- └─ 2. Site-config selectors        (extracted from plugin; S1 regenerating 55)
+ └─ 2. Site-config selectors        (extracted from plugin; S1 regenerated 55)
  └─ 3. Generic selector sweep
  └─ 4. Heuristic TOC finder         (deterministic, no AI)
  └─ 5. AI parser selectors          (cached per host, 20s race cap)
@@ -103,7 +103,7 @@ provided|firecrawl|none; content: custom-body|config|generic|ai|density|
 weak|firecrawl|failed; fetch: direct|proxy|peer|stealth|firecrawl.
 Host + layer + counts only, never URLs/titles/text. All recorders guarded
 (telemetry can never throw into a job). Browser fallback (localWorker/plugin)
-not yet reported. Collects only after Step 10 deploy.
+not yet reported. Live since Step 10 deploy (26 Dec 2026).
 
 ## Search / Live reader
 
@@ -148,6 +148,42 @@ Done: Steps 1-9 (baseline, registry, validator, frontend lists, plugin lists,
 dead-file deletion, fetcher plumbing split, custom parsers per site in
 parsers/*.js, search per site in search/*.js + registry-driven wiring),
 duplicate Batches 1/2a/2b/partial/exact, S1 config regeneration, fallback
-telemetry (collects after deploy).
-Pending: Step 10 deploy+docs,
-S2-S4 superset batches. Plan: workspace/proactivity/parser-registry-26dec/
+telemetry (live after Step 10 deploy).
+Step 10 verification + deploy + docs done 26 Dec 2026 —
+10-step refactor COMPLETE. Remaining optional: S2-S4 superset batches. Plan: workspace/proactivity/parser-registry-26dec/
+
+## Add / edit a site (procedure, 26 Dec 2026)
+
+Free public no-login sites only. One ultimate registry record per domain;
+never hand-edit GENERATED files (supportedHosts.ts, sites.html list,
+popup/live-reader parser lists, backend.ts search wrappers,
+serverSearches.ts, supportedDomains.json).
+
+Conversion site:
+1. Selector-only site: add entry to `server/src/siteConfigs.json`
+   (toc/content selectors). Custom logic (API/pagination/anti-bot):
+   add `server/src/parsers/<site>.js` (import fetch/ modules only,
+   never fetcher.js) + dispatch entry in fetcher.js siteKey/switches.
+2. Browser/live-reader support: add plugin parser file in
+   `public/webtoepub/plugin/js/parsers/` (or generated wrapper via
+   registry pluginSpec + sync) — script lists regenerate, never edit.
+3. Mark supported: add the domain to
+   `server/src/sites/supportedDomains.json` (the seed input;
+   build-registry reads it, sync-registry rewrites it from the
+   registry — config entry alone does NOT make a site supported,
+   S1 separation).
+4. Run: `node scripts/build-registry.mjs && node scripts/sync-registry.mjs
+   && node scripts/validate-registry.mjs` — must exit 0, counts reviewed.
+5. Smoke: local TOC (real book) + 3-chapter job + telemetry layer as
+   expected; design guard if frontend touched.
+6. Deploy pinned commit: jobs-idle check, Heroku -> Altare ->
+   Northflank -> frontend, prod /api/sites + TOC + job smoke.
+
+Search site: `server/src/search/<slug>.js` + one SEARCH_SITES line in
+`server/src/search/index.js`, then build+sync+validate (routes/wrappers
+generated). Verify real query + nonsense `zzzzqqqqxxyy` returns empty.
+Engine search (86) is hand-verified in SiteSearchEngine.js, not generated.
+
+Live reader: modal uses server conversion path automatically;
+standalone page uses plugin parser list (generated). No separate
+live-reader parser to write.
