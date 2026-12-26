@@ -136,6 +136,14 @@ function chapterXhtml(chapter) {
 </html>`;
 }
 
+/** Body of the page that stands in for a chapter that could not be downloaded. */
+export function missingChapterContent(url) {
+  const notice = "<p><em>This chapter could not be downloaded.</em></p>";
+  if (!/^https?:\/\//i.test(String(url || ""))) return notice;
+  const link = escapeXml(url);
+  return `${notice}\n<p>Read it on the original site: <a href="${link}">${link}</a></p>`;
+}
+
 export async function buildEpub(chapters, metadata, options = {}, outputFile) {
   const zip = new JSZip();
   const id = uuid();
@@ -152,7 +160,7 @@ export async function buildEpub(chapters, metadata, options = {}, outputFile) {
   );
 
   const oebps = zip.folder("OEBPS");
-  const ids = chapters.map((_, i) => `chapter_${String(i + 1).padStart(3, "0")}`);
+  const ids = chapters.map((c, i) => `${c.missing ? "missing" : "chapter"}_${String(i + 1).padStart(3, "0")}`);
 
   oebps.file(
     "content.opf",
@@ -276,6 +284,7 @@ export async function epubTitle(buffer) {
     return null;
   }
 }
+/** Counts real chapters; missing-chapter notices (missing_NNN) do not count. */
 export async function countEpubChapters(buffer) {
   try {
     const zip = await JSZip.loadAsync(buffer);
@@ -298,14 +307,14 @@ export async function countEpubChapters(buffer) {
       const spine = xml.match(/<spine[\s\S]*?<\/spine>/)?.[0] || "";
       let n = 0;
       for (const m of spine.matchAll(/<itemref\s[^>]*idref="([^"]+)"/g)) {
-        if ((mediaById.get(m[1]) || "").includes("xhtml")) n++;
+        if (!m[1].startsWith("missing_") && (mediaById.get(m[1]) || "").includes("xhtml")) n++;
       }
       if (n) return n;
     }
     // Fallback: count document files that look like chapters.
     let n = 0;
     zip.forEach((relPath, f) => {
-      if (!f.dir && /\.x?html?$/i.test(relPath) && !/(toc|nav|cover|title|opf)/i.test(relPath)) n++;
+      if (!f.dir && /\.x?html?$/i.test(relPath) && !/(toc|nav|cover|title|opf|missing_)/i.test(relPath)) n++;
     });
     return n;
   } catch {

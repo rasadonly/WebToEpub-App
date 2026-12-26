@@ -1,6 +1,5 @@
 import { CORS_PROXY_LIST } from '../localWorker';
 import { getBackendUrl } from '@/utils/backend';
-import { getDownHosts } from '../siteHealth';
 import { getRecentDownloads } from '@/utils/recentDownloads';
 import { SUPPORTED_HOST_SET } from '../supportedHosts';
 

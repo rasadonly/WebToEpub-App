@@ -4,7 +4,6 @@ import express from "express";
 import cors from "cors";
 import compression from "compression";
 import fs from "node:fs";
-import dns from "node:dns/promises";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -30,9 +29,10 @@ import {
   detectChapterSelectors,
   lncrawlAuthHeader,
 } from "./fetcher.js";
+import { guardedFetch, publicUrlErrorAsync } from "./fetch/guard.js";
 import { SEARCH_SITES } from "./search/index.js";
 import { newJobTelemetry, withJobTelemetry, finishJobTelemetry, telemetryTotals, recordToc } from "./telemetry.js";
-import { buildEpub, sanitizeFilename, writeChapterFile, countEpubChapters, epubTitle } from "./epub.js";
+import { buildEpub, sanitizeFilename, writeChapterFile, missingChapterContent, countEpubChapters, epubTitle } from "./epub.js";
 import { createWorkPool, DEFAULT_MAX_ACTIVE_JOBS } from "./workPool.js";
 import { uploadToLibrary, uploadToLibraryWithJobState, libraryEnabled, deleteFromLibrary, downloadFromLibrary, saveJobState, saveJobStatesBatch, deleteJobState, listJobStates } from "./library.js";
 import { sendEpub } from "./download.js";
@@ -308,59 +308,6 @@ async function requireAdmin(req, res) {
   if (await isAdminAsync(req)) return true;
   res.status(401).json({ error: "admin secret required" });
   return false;
-}
-
-// SSRF guard: user-supplied URLs must be http(s) to public hosts.
-// Blocks loopback/private/link-local IP literals and localhost names
-// (cloud metadata 169.254.169.254, our own admin endpoints, peers'
-// internal networks). DNS-rebinding via public names resolving private
-// is not covered — literal/name checks close the direct vectors.
-function isPrivateHost(hostname) {
-  const h = String(hostname || "").toLowerCase().replace(/\.$/, "");
-  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
-  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (v4) {
-    const [a, b] = [Number(v4[1]), Number(v4[2])];
-    if (a === 0 || a === 10 || a === 127) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    return false;
-  }
-  if (h.includes(":")) { // IPv6 literal
-    const x = h.replace(/^\[|\]$/g, "");
-    return x === "::1" || x.startsWith("fe80") || x.startsWith("fc") || x.startsWith("fd") || x.startsWith("::ffff:127.") || x.startsWith("::ffff:10.") || x.startsWith("::ffff:192.168.");
-  }
-  return false;
-}
-function publicUrlError(url) {
-  let u;
-  try { u = new URL(String(url || "")); } catch { return "invalid URL"; }
-  if (u.protocol !== "http:" && u.protocol !== "https:") return "only http(s) URLs are supported";
-  if (isPrivateHost(u.hostname)) return "that address is not allowed";
-  return null;
-}
-// DNS-rebinding guard: a public name resolving to a private address is
-// still private. Cached 10 min; lookup failure does not block (the
-// fetch itself will fail honestly).
-const dnsCache = new Map();
-async function publicUrlErrorAsync(url) {
-  const sync = publicUrlError(url);
-  if (sync) return sync;
-  let host;
-  try { host = new URL(String(url)).hostname.toLowerCase(); } catch { return "invalid URL"; }
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(":")) return null;
-  const hit = dnsCache.get(host);
-  if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.err;
-  let err = null;
-  try {
-    const records = await dns.lookup(host, { all: true });
-    if (records.some((r) => isPrivateHost(r.address))) err = "that address is not allowed";
-  } catch { /* unresolvable: let fetch report it */ }
-  if (dnsCache.size > 5000) dnsCache.clear();
-  dnsCache.set(host, { err, at: Date.now() });
-  return err;
 }
 
 // Admin Panel: delete one EPUB from the shared library. The path must be a
@@ -713,6 +660,8 @@ app.post("/api/peer/fetch", async (req, res) => {
   } catch {
     return res.status(400).json({ error: "invalid url" });
   }
+  const badTarget = await publicUrlErrorAsync(target);
+  if (badTarget) return res.status(400).json({ error: badTarget });
   try {
     const isPost = String(req.body?.method || "GET").toUpperCase() === "POST";
     // Warm-up GET before a POST (same-host only): seeds this peer's cookie
@@ -755,7 +704,7 @@ app.get("/api/proxy", async (req, res) => {
     } catch {
       /* invalid url already handled above */
     }
-    const upstream = await fetch(target, {
+    const upstream = await guardedFetch(target, {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
@@ -819,6 +768,7 @@ app.get("/api/proxy", async (req, res) => {
     res.send(buf);
   } catch (e) {
     clearTimeout(timer);
+    if (e?.addressNotAllowed) return res.status(400).json({ error: e.message });
     if (!req.headers["x-altare-fallback"]) {
       const viaAltare = await tryAltareProxy(target);
       if (viaAltare) {
@@ -850,6 +800,8 @@ app.get("/api/stealth", async (req, res) => {
   } catch {
     return res.status(400).json({ error: "invalid url" });
   }
+  const badTarget = await publicUrlErrorAsync(target);
+  if (badTarget) return res.status(400).json({ error: badTarget });
   const tor = String(req.query.tor || "auto");
   const timeout = Math.min(Number(req.query.timeout) || 45, 90) * 1000;
   try {
@@ -896,7 +848,7 @@ app.post("/api/proxy", express.raw({ type: "*/*", limit: "2mb" }), async (req, r
     // while a cold POST returns "No relevant content" (2026-12-21).
     if (req.headers["x-proxy-warmup"]) {
       try {
-        const warm = await fetch(String(req.headers["x-proxy-warmup"]), {
+        const warm = await guardedFetch(String(req.headers["x-proxy-warmup"]), {
           headers: {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
             Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
@@ -938,6 +890,11 @@ app.post("/api/proxy", express.raw({ type: "*/*", limit: "2mb" }), async (req, r
       const loc = upstream.headers.get("location");
       if (![301, 302, 303, 307, 308].includes(upstream.status) || !loc || hop === 3) break;
       url = new URL(loc, url).href;
+      const badHop = await publicUrlErrorAsync(url);
+      if (badHop) {
+        clearTimeout(timer);
+        return res.status(400).json({ error: badHop });
+      }
       if (upstream.status === 303 || ((upstream.status === 301 || upstream.status === 302) && method === "POST")) {
         method = "GET";
         body = undefined;
@@ -1089,6 +1046,8 @@ app.get("/api/toc", async (req, res) => {
     if (!url) return res.status(400).json({ error: "url required" });
     const premium = premiumSiteWarning(url);
     if (premium) return res.status(400).json({ error: premium });
+    const badUrl = await publicUrlErrorAsync(url);
+    if (badUrl) return res.status(400).json({ error: badUrl });
     // Heroku's router kills requests at 30s with an HTML 503, leaving the
     // client hanging; answer with JSON before that so it can fall back fast.
     const timeout = new Promise((_, rej) =>
@@ -1113,6 +1072,8 @@ app.get("/api/chapter", async (req, res) => {
     if (!url) return res.status(400).json({ error: "url required" });
     const premium = premiumSiteWarning(url);
     if (premium) return res.status(400).json({ error: premium });
+    const badUrl = await publicUrlErrorAsync(url);
+    if (badUrl) return res.status(400).json({ error: badUrl });
     const content = await fetchChapterContent(url, String(req.query.selector || ""));
     res.json({ content });
   } catch (e) {
@@ -1684,8 +1645,18 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
 
   if (stopped()) return job.cancelled ? finishCancelled(job) : undefined;
 
-  const chapters = results.filter(Boolean);
-  if (!chapters.length) throw new Error("All chapters failed to download");
+  if (!results.some(Boolean)) throw new Error("All chapters failed to download");
+
+  // A chapter that failed twice keeps its place in the book as a short notice
+  // linking to the source. Its file name differs from the spool name so a
+  // resumed job never mistakes the notice for a downloaded chapter.
+  const chapters = await mapPool(results, 16, async (r, i) => {
+    if (r) return r;
+    const file = path.join(chapterDir, `${i}.missing.xhtml`);
+    const title = list[i].title || `Chapter ${i + 1}`;
+    await writeChapterFile(file, { title, content: missingChapterContent(list[i].url) });
+    return { title, file, missing: true };
+  });
 
   job.phase = "Packing EPUB";
   touch();

@@ -1,4 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
+import { guardedFetch } from "../fetch/guard.js";
 import { bodyGeneric, linksFrom, tryText } from "../fetch/generic.js";
 import { UA, getText } from "../fetch/http.js";
 
@@ -30,7 +31,7 @@ export function rot13(s) {
 export async function bodyNovelHi(url) {
   const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': UA } });
+    const r = await guardedFetch(url, { headers: { 'User-Agent': UA } });
     const html = await r.text();
     const grab = (id) =>
       html.match(new RegExp(`id="${id}"[^>]*value="([^"]+)"`))?.[1] ||
@@ -39,7 +40,7 @@ export async function bodyNovelHi(url) {
     const token = grab('chapterContentToken');
     if (path && token) {
       const ep = new URL(path, url).href + (path.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(token);
-      const r2 = await fetch(ep, { headers: { 'User-Agent': UA, Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+      const r2 = await guardedFetch(ep, { headers: { 'User-Agent': UA, Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
       const data = await r2.json().catch(() => null);
       const content = data?.data?.content;
       if (content) return `<div>${rot13(content)}</div>`;

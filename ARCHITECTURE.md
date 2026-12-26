@@ -46,6 +46,7 @@ linktoepub.com
 │   │                     Import fetch/ only, never fetcher.js (no cycles)
 │   ├── fetch/http.js     fetch/proxy/peer/stealth ladder, politeness/anti-bot
 │   │                     wall state, mapPool/pagination-complete helpers
+│   ├── fetch/guard.js    SSRF guard: public-address check on every hop
 │   ├── fetch/generic.js  config table, heuristic TOC, density/differential
 │   │                     content, shared parser helpers
 │   ├── fetch/html.js     parseHtml, sanitize, extract, boilerplate clean
@@ -86,7 +87,8 @@ URL
  └─ 4. Heuristic TOC finder         (deterministic, no AI)
  └─ 5. AI parser selectors          (cached per host, 20s race cap)
  └─ 6. Madara AJAX check            (theme signature)
- └─ content: custom body → config → density extractor → AI → boilerplate clean
+ └─ content: custom body → config → chapter containers → density → page
+             containers → AI (only if AI_CONTENT_FALLBACK=1) → boilerplate clean
  └─ fetch under all: direct → proxies → peer → stealth → Firecrawl (walled)
  └─ server fails → localWorker (14, gated) → plugin engine (browser, user IP)
  └─ anti-bot: ~10 zero-content chapters fails job; auto-close >20 at >80% fail

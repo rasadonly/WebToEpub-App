@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node src/index.js",
+    "test": "node --test test_download.js test_workPool.js test_guard.js test_content.js",
     "test:download": "node --test test_download.js"
   },
   "dependencies": {

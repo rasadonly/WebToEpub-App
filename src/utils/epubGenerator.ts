@@ -2,6 +2,14 @@ import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import { ChapterData, EpubMetadata } from '@/types';
 
+/** Body of the page that stands in for a chapter that could not be downloaded. */
+export function missingChapterContent(url: string): string {
+  const notice = '<p><em>This chapter could not be downloaded.</em></p>';
+  if (!/^https?:\/\//i.test(url)) return notice;
+  const link = escapeXml(url);
+  return `${notice}\n<p>Read it on the original site: <a href="${link}">${link}</a></p>`;
+}
+
 export async function generateEpub(
   chapters: ChapterData[],
   metadata: EpubMetadata,

@@ -1,4 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
+import { guardedFetch } from "../fetch/guard.js";
 import { dedupeByUrl, linksFrom } from "../fetch/generic.js";
 import { DEFAULT_HEADERS, PROXIES, buildUrl, getText, httpGet } from "../fetch/http.js";
 
@@ -24,7 +25,7 @@ export async function tocMadara(url) {
   if (!items.length) {
     for (const proxy of PROXIES) {
       try {
-        const res = await fetch(buildUrl(proxy, ajaxUrl), {
+        const res = await guardedFetch(buildUrl(proxy, ajaxUrl), {
           method: "POST",
           headers: { ...DEFAULT_HEADERS, "X-Requested-With": "XMLHttpRequest" },
           signal: AbortSignal.timeout(30000),
@@ -40,7 +41,7 @@ export async function tocMadara(url) {
         for (const m of frag.matchAll(/data-page="(\d+)"/g)) totalPages = Math.max(totalPages, parseInt(m[1], 10));
         for (let p = 2; p <= Math.min(totalPages, 60); p++) {
           try {
-            const r2 = await fetch(buildUrl(proxy, `${ajaxUrl}?t=${p}`), {
+            const r2 = await guardedFetch(buildUrl(proxy, `${ajaxUrl}?t=${p}`), {
               method: "POST",
               headers: { ...DEFAULT_HEADERS, "X-Requested-With": "XMLHttpRequest" },
               signal: AbortSignal.timeout(30000),
@@ -67,7 +68,7 @@ export async function tocMadara(url) {
       const postId = html.match(/manga_id["'\s:=]+(\d+)/)?.[1] || html.match(/postid-(\d+)/)?.[1];
       if (postId) {
         try {
-          const res = await fetch(`${origin}/wp-admin/admin-ajax.php`, {
+          const res = await guardedFetch(`${origin}/wp-admin/admin-ajax.php`, {
             method: "POST",
             headers: {
               ...DEFAULT_HEADERS,

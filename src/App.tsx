@@ -1,7 +1,6 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter, Routes, Route, Link, useLocation, useNavigate } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -15,15 +14,12 @@ import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 
 // Lazy-load secondary pages so homepage bundle stays small
-// Lazy-load secondary pages so homepage bundle stays small
 const SitesPage = lazy(() => import("./pages/SitesPage"));
 const GuidePage = lazy(() => import("./pages/GuidePage"));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
 const ConverterPage = lazy(() => import("./pages/ConverterPage"));
 const WebToEpubPage = lazy(() => import("./pages/WebToEpubPage"));
 const AlternativesPage = lazy(() => import("./pages/AlternativesPage"));
-
-const queryClient = new QueryClient();
 
 /** Dispatch a custom event that ConversionForm listens for */
 const openModal = (name: string) =>
@@ -105,39 +101,37 @@ function NavBar() {
 }
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <HashRouter>
-        <NavBar />
-        <GlobalModals />
-        <ChunkBoundary>
-        <Suspense fallback={
-          <div className="flex items-center justify-center min-h-[60vh]">
-            <div className="w-6 h-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-          </div>
-        }>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/converter" element={<ConverterPage />} />
-            <Route path="/web-to-epub" element={<WebToEpubPage />} />
-            <Route path="/alternatives" element={<AlternativesPage />} />
-            <Route path="/sites" element={<SitesPage />} />
-            <Route path="/guide" element={<GuidePage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
-            {/* Deep links: the forum modal auto-opens at the right board (see GlobalModals) */}
-            <Route path="/rankings" element={<Index />} />
-            <Route path="/requests" element={<Index />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
-        </ChunkBoundary>
-        <Footer />
-      </HashRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <TooltipProvider>
+    <Toaster />
+    <Sonner />
+    <HashRouter>
+      <NavBar />
+      <GlobalModals />
+      <ChunkBoundary>
+      <Suspense fallback={
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="w-6 h-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+        </div>
+      }>
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/converter" element={<ConverterPage />} />
+          <Route path="/web-to-epub" element={<WebToEpubPage />} />
+          <Route path="/alternatives" element={<AlternativesPage />} />
+          <Route path="/sites" element={<SitesPage />} />
+          <Route path="/guide" element={<GuidePage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          {/* Deep links: the forum modal auto-opens at the right board (see GlobalModals) */}
+          <Route path="/rankings" element={<Index />} />
+          <Route path="/requests" element={<Index />} />
+          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+      </ChunkBoundary>
+      <Footer />
+    </HashRouter>
+  </TooltipProvider>
 );
 
 export default App;
