@@ -1,5 +1,6 @@
 // mvlempyr catalogue search (Step 9, 26 Dec 2026).
-// Moved verbatim from fetcher.js; pure move, no logic change.
+import { cachedCatalogue, wordMatcher } from "./_shared.js";
+
 // --- MVLEmpyr search (mvlempyr.io): the catalogue API has no working
 // server-side search (the `search` param always returns empty — titles
 // live in a meta field WordPress search cannot see), so fetch the whole
@@ -11,17 +12,7 @@ const MVLEMPYR_API = "https://chap.heliosarchive.online/wp-json/wp/v2/mvl-novels
 
 const MVLEMPYR_ORIGIN = "https://www.mvlempyr.io";
 
-let mvlempyrCatalogue = null;
-
-let mvlempyrCatalogueAt = 0;
-
-const MVLEMPYR_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-
-async function mvlempyrCatalogueLoad() {
-  const now = Date.now();
-  if (mvlempyrCatalogue && now - mvlempyrCatalogueAt < MVLEMPYR_CACHE_TTL_MS) {
-    return mvlempyrCatalogue;
-  }
+const mvlempyrCatalogue = cachedCatalogue(async () => {
   const PER = 2000;
   const r1 = await fetch(`${MVLEMPYR_API}?per_page=1`, {
     headers: { Accept: "application/json" },
@@ -37,8 +28,8 @@ async function mvlempyrCatalogueLoad() {
         headers: { Accept: "application/json" },
         signal: AbortSignal.timeout(60000),
       })
-        .then((r) => (r.ok ? r.json() : []))
-        .catch(() => [])
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null)
     )
   );
   const list = chunks
@@ -52,20 +43,16 @@ async function mvlempyrCatalogueLoad() {
     }))
     .filter((n) => n.name && n.slug);
   if (!list.length) throw new Error("MVLEmpyr catalogue is empty");
-  mvlempyrCatalogue = list;
-  mvlempyrCatalogueAt = now;
-  return list;
-}
+  return { list, complete: chunks.every(Boolean) };
+});
 
 export async function searchMvlempyr(query, limit = 10) {
-  const q = String(query || "").trim().toLowerCase();
-  if (!q) return [];
-  const list = await mvlempyrCatalogueLoad();
-  const parts = q.split(/\s+/).filter(Boolean);
+  if (!String(query || "").trim()) return [];
+  const list = await mvlempyrCatalogue();
+  const matches = wordMatcher(query);
   const out = [];
   for (const n of list) {
-    const hay = `${n.name} ${n.author}`.toLowerCase();
-    if (!parts.every((p) => hay.includes(p))) continue;
+    if (!matches(`${n.name} ${n.author}`)) continue;
     out.push({
       title: n.name,
       url: `${MVLEMPYR_ORIGIN}/novel/${n.slug}`,

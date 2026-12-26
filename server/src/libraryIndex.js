@@ -86,6 +86,11 @@ export function refreshLibraryIndex() {
   return refreshing;
 }
 
+/** Take a deleted file out of the list at once; the next refresh confirms it. */
+export function dropFromLibraryIndex(file) {
+  if (index) index = { ...index, f: index.f.filter(([p]) => p !== file) };
+}
+
 export async function getLibraryIndex() {
   if (!index) return refreshLibraryIndex();
   if (Date.now() - index.at > REFRESH_MS) refreshLibraryIndex();

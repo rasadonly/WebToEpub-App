@@ -66,7 +66,7 @@ export function GlobalModals() {
     <ChunkBoundary>
     <Suspense fallback={null}>
       {supportedOpen && <SupportedSites open={supportedOpen} onOpenChange={setSupportedOpen} hideTrigger />}
-      {adminOpen && <AdminPanel open={adminOpen} onOpenChange={setAdminOpen} hideTrigger />}
+      {adminOpen && <AdminPanel open={adminOpen} onOpenChange={setAdminOpen} />}
       {libraryOpen && <LibraryModal open={libraryOpen} onClose={() => setLibraryOpen(false)} />}
       {epubReaderOpen && <EpubReaderModal open={epubReaderOpen} onClose={() => setEpubReaderOpen(false)} />}
       {liveReaderOpen && <LiveReaderModal open={liveReaderOpen} url={liveReaderUrl} onClose={() => setLiveReaderOpen(false)} />}

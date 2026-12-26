@@ -1,10 +1,12 @@
 name: Deploy to GitHub Pages
 
 # Publishes linktoepub.com. Only the main branch of rasadonly/WebToEpub-App may
-# deploy: copies of the repo and other branches skip both jobs.
+# deploy: copies of the repo and other branches skip those jobs. Pull requests
+# run the tests only, and nothing is published unless every test passes.
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -13,11 +15,42 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  test-server:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20 # the version production runs
+          cache: npm
+      - run: npm ci
+      - run: npm test
+        working-directory: server
+
+  test-site:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # runs the TypeScript tests directly
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p tsconfig.app.json
+      - run: npm run lint
+      - run: node --test src/utils/*.test.mjs
+      - run: node scripts/validate-registry.mjs
+
   build:
+    needs: [test-server, test-site]
     if: github.repository == 'rasadonly/WebToEpub-App' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:

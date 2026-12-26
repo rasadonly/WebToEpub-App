@@ -30,7 +30,7 @@ linktoepub.com
 │       ├── parsers/*.js         320 files, 432 domains (39 generated wrappers,
 │       │                        rest hand-written; family/base files stay)
 │       ├── ParserFactory.js     picks parser by domain
-│       ├── SiteSearchEngine.js  engine search, 86 working hosts
+│       ├── SiteSearchEngine.js  engine search, 67 hosts
 │       └── LiveReaderUI.js      standalone reader (plugin parsers only)
 │
 ├── BACKEND (Node, Heroku primary)                      server/src/
@@ -129,13 +129,13 @@ primary's jobs. Deploy guard above still applies first.
 ## Search / Live reader
 
 ```
-Search:  35 server searches (server/src/search/<site>.js) + 86 engine hosts,
+Search:  35 server searches (server/src/search/<site>.js) + 67 engine hosts,
          merged in ConversionForm via generated SERVER_SEARCHES table;
          no match → generic engine search; nonsense query → empty
 Add a search site: new server/src/search/<slug>.js + one SEARCH_SITES line
   in server/src/search/index.js, then build-registry + sync-registry +
   validate-registry (routes, backend.ts wrappers, serverSearches.ts all
-  generated from registry search.sites). Engine 86 stays hand-verified in
+  generated from registry search.sites). Engine 67 stays hand-verified in
   SiteSearchEngine.js — not generated.
 Live reader (modal): server TOC/chapter (30s) → plugin engine fallback
 Live reader (standalone page): plugin parsers only, no server
@@ -215,7 +215,7 @@ Conversion site:
 Search site: `server/src/search/<slug>.js` + one SEARCH_SITES line in
 `server/src/search/index.js`, then build+sync+validate (routes/wrappers
 generated). Verify real query + nonsense `zzzzqqqqxxyy` returns empty.
-Engine search (86) is hand-verified in SiteSearchEngine.js, not generated.
+Engine search (67) is hand-verified in SiteSearchEngine.js, not generated.
 
 Live reader: modal uses server conversion path automatically;
 standalone page uses plugin parser list (generated). No separate

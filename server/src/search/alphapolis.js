@@ -13,7 +13,7 @@ export async function searchAlphapolis(query, limit = 10) {
   let html;
   try {
     html = await smartGetText(
-      `https://alphapolis.co.jp/search?query=${encodeURIComponent(q)}`,
+      `https://www.alphapolis.co.jp/search?category=novel&query=${encodeURIComponent(q)}`,
       7000,
       17000
     );
