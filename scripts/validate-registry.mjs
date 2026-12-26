@@ -67,8 +67,14 @@ const sites = registry.sites ?? {};
 const siteConfigs = readJson("server/src/siteConfigs.json");
 const proxyServer = readJson("server/src/proxyMap.json");
 const proxyFrontend = readJson("src/utils/proxyMap.json");
-// Step 7: plumbing moved to fetch/http.js; extraction reads both so facts are identical.
-const fetcher = read("server/src/fetch/generic.js") + "\n" + read("server/src/fetch/http.js") + "\n" + read("server/src/fetcher.js");
+// Steps 7-8: plumbing in fetch/, custom parsers in parsers/, dispatch in
+// fetcher.js (last, so dispatch-table slices are unchanged). Extraction
+// reads all so derived facts are identical to the pre-split monolith.
+const parserModules = existsSync(join(ROOT, "server/src/parsers"))
+  ? readdirSync(join(ROOT, "server/src/parsers")).filter((f) => f.endsWith(".js")).sort()
+      .map((f) => read(`server/src/parsers/${f}`)).join("\n")
+  : "";
+const fetcher = read("server/src/fetch/generic.js") + "\n" + read("server/src/fetch/http.js") + "\n" + parserModules + "\n" + read("server/src/fetcher.js");
 const indexJs = read("server/src/index.js");
 const backendTs = read("src/utils/backend.ts");
 const supportedHostsTs = read("src/utils/supportedHosts.ts");

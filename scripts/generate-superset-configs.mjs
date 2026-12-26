@@ -11,7 +11,7 @@
  * entry here does NOT promote a domain to supported.
  * webnovel.com is refused: premium site removed 22 Dec 2026 by user rule.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPluginSelectorIndex, selectorsForDomain } from "./lib/plugin-selectors.mjs";
@@ -27,7 +27,12 @@ if (domains.includes("webnovel.com")) {
 
 const cfgPath = join(ROOT, "server/src/siteConfigs.json");
 const cfg = JSON.parse(readFileSync(cfgPath, "utf8"));
-const fetcher = readFileSync(join(ROOT, "server/src/fetch/generic.js"), "utf8") + "\n" + readFileSync(join(ROOT, "server/src/fetch/http.js"), "utf8") + "\n" + readFileSync(join(ROOT, "server/src/fetcher.js"), "utf8"); // Step 7 plumbing split
+// Steps 7-8 split: fetch/ + parsers/ + fetcher.js dispatch (last).
+const parserModules = existsSync(join(ROOT, "server/src/parsers"))
+  ? readdirSync(join(ROOT, "server/src/parsers")).filter((f) => f.endsWith(".js")).sort()
+      .map((f) => readFileSync(join(ROOT, "server/src/parsers", f), "utf8")).join("\n")
+  : "";
+const fetcher = readFileSync(join(ROOT, "server/src/fetch/generic.js"), "utf8") + "\n" + readFileSync(join(ROOT, "server/src/fetch/http.js"), "utf8") + "\n" + parserModules + "\n" + readFileSync(join(ROOT, "server/src/fetcher.js"), "utf8");
 const custom = extractCustomHandlers(fetcher);
 const idx = loadPluginSelectorIndex(ROOT);
 
