@@ -10,7 +10,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { ExternalLink, Globe, Loader2, RefreshCw } from 'lucide-react';
-import { engineListSupportedHosts } from '@/utils/webtoepub/bridge';
+import { SUPPORTED_HOSTS } from '@/utils/supportedHosts';
 import { HEROKU_ONLY_HOSTS } from '@/utils/backend';
 import {
   SiteHealth,
@@ -42,8 +42,7 @@ function StatusDot({ status }: { status: SiteStatus }) {
 }
 
 export function SupportedSites({ open, onOpenChange, hideTrigger }: { open?: boolean; onOpenChange?: (o: boolean) => void; hideTrigger?: boolean } = {}) {
-  const [hosts, setHosts] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
+  const hosts = SUPPORTED_HOSTS;
   const [opened, setOpened] = useState(false);
   const [health, setHealth] = useState<Record<string, SiteHealth>>(() => loadCache());
   const [checking, setChecking] = useState(false);
@@ -51,15 +50,6 @@ export function SupportedSites({ open, onOpenChange, hideTrigger }: { open?: boo
   const stopRef = useRef(false);
 
   const isOpen = open ?? opened;
-
-  useEffect(() => {
-    if (!isOpen || hosts.length > 0) return;
-    setLoading(true);
-    engineListSupportedHosts()
-      .then(list => setHosts(list.sort()))
-      .catch(() => setHosts([]))
-      .finally(() => setLoading(false));
-  }, [isOpen, hosts.length]);
 
   // Pull statuses saved by previous visitors — no re-checking needed.
   useEffect(() => {
@@ -169,16 +159,6 @@ export function SupportedSites({ open, onOpenChange, hideTrigger }: { open?: boo
               )}
             </div>
           </div>
-        )}
-
-        {loading && (
-          <p className="text-sm text-muted-foreground">Loading the engine…</p>
-        )}
-
-        {!loading && hosts.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            Site list will appear here after the engine loads. Try again in a moment.
-          </p>
         )}
 
         {hosts.length > 0 && (

@@ -26,6 +26,8 @@ const LiveReaderModal = lazy(() => import('./LiveReaderModal').then(m => ({ defa
 const openModal = (name: string) => window.dispatchEvent(new CustomEvent('open-modal', { detail: name }));
 
 interface ConversionFormProps {
+  /** Off on pages that already have their own headline. */
+  showHeading?: boolean;
   onSubmit: (data: ConversionFormData) => void;
   isConverting: boolean;
   hasFetchedChapters?: boolean;
@@ -46,7 +48,7 @@ export interface ConversionFormData {
   editableUrls: boolean;
 }
 
-export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapters }: ConversionFormProps) {
+export default function ConversionForm({ showHeading = true, onSubmit, isConverting, hasFetchedChapters }: ConversionFormProps) {
   const { toast } = useToast();
 
   const [tocUrl, setTocUrl] = useState('');
@@ -520,7 +522,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                       <button
                         type="button"
                         onClick={() => setSourceFilter('all')}
-                        className={`shrink-0 rounded-full px-3 py-0.5 text-xs font-semibold transition-all ${sourceFilter === 'all' ? 'bg-primary text-primary-foreground shadow-2xs' : 'bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+                        className={`shrink-0 rounded-full px-3 py-0.5 text-xs font-semibold transition-all ${sourceFilter === 'all' ? 'bg-primary text-primary-foreground' : 'bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted'}`}
                       >
                         All ({searchResults.length})
                       </button>
@@ -529,7 +531,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                           key={src}
                           type="button"
                           onClick={() => setSourceFilter(src)}
-                          className={`shrink-0 rounded-full px-3 py-0.5 text-xs font-semibold transition-all ${sourceFilter === src ? 'bg-primary text-primary-foreground shadow-2xs' : 'bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+                          className={`shrink-0 rounded-full px-3 py-0.5 text-xs font-semibold transition-all ${sourceFilter === src ? 'bg-primary text-primary-foreground' : 'bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted'}`}
                         >
                           {src} ({count})
                         </button>
@@ -607,7 +609,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                               editableUrls,
                             });
                           }}
-                          className="h-8 sm:h-9 px-3 text-xs font-bold gap-1.5 shadow-2xs hover:bg-primary hover:text-primary-foreground transition-all"
+                          className="h-8 sm:h-9 px-3 text-xs font-bold gap-1.5 hover:bg-primary hover:text-primary-foreground transition-all"
                         >
                           <Download className="w-3.5 h-3.5 shrink-0" />
                           <span>EPUB</span>
@@ -655,23 +657,25 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
       </Suspense>
       <form onSubmit={handleSubmit} className="space-y-10">
         {/* Search-engine style hero */}
-        <div className="flex flex-col items-center justify-center gap-5 sm:gap-8 pt-4 sm:pt-10">
+        <div className={`flex flex-col items-center justify-center gap-5 sm:gap-8 ${showHeading ? 'pt-4 sm:pt-10' : ''}`}>
           {/* Wordmark */}
-          <div className="text-center space-y-2 sm:space-y-3 px-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/60 px-3 py-1 text-xs text-muted-foreground">
-              <Sparkles className="w-3.5 h-3.5 text-primary" />
-              Web novels, beautifully bound
+          {showHeading && (
+            <div className="text-center space-y-2 sm:space-y-3 px-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/60 px-3 py-1 text-xs text-muted-foreground">
+                <Sparkles className="w-3.5 h-3.5 text-primary" />
+                Web novels, beautifully bound
+              </div>
+              <h1 className="font-display text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight leading-none">
+                <span className="text-foreground">Link</span>
+                <span className="text-primary">To</span>
+                <span className="text-foreground">Epub</span>
+                <span className="text-primary">.</span>
+              </h1>
+              <p className="text-muted-foreground text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+                Paste a link to a novel to turn it into an EPUB, or type its name to search.
+              </p>
             </div>
-            <h1 className="font-display text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight leading-none">
-              <span className="text-foreground">Link</span>
-              <span className="text-primary">To</span>
-              <span className="text-foreground">Epub</span>
-              <span className="text-primary">.</span>
-            </h1>
-            <p className="text-muted-foreground text-sm max-w-lg mx-auto leading-relaxed">
-              Paste a TOC or chapter URL to convert, or type a novel name to search.
-            </p>
-          </div>
+          )}
 
           {/* Search Bar - Compact Google-style pill */}
           <div className="w-full max-w-2xl sm:max-w-3xl px-2 sm:px-4">
@@ -687,13 +691,15 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                 spellCheck={false}
                 value={tocUrl}
                 onChange={(e) => { setTocUrl(e.target.value); setLncrawlNoContent(false); }}
-                placeholder="Paste TOC URL or search a novel…"
-                className="h-11 sm:h-13 pl-11 sm:pl-13 pr-24 sm:pr-28 text-sm sm:text-base rounded-full border-0 bg-transparent shadow-none focus-visible:ring-0 text-foreground placeholder:text-muted-foreground"
+                placeholder="Paste a link or novel name"
+                aria-label="Novel link or name"
+                className="h-12 sm:h-14 pl-11 sm:pl-14 pr-16 sm:pr-32 text-base md:text-base rounded-full border-0 bg-transparent shadow-none focus-visible:ring-0 text-foreground placeholder:text-muted-foreground"
               />
               <Button
                 type="submit"
                 disabled={isConverting || isSearching || trimmed.length === 0}
-                className="absolute right-1.5 h-8 sm:h-10 rounded-full px-4 sm:px-5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm gap-1.5 shadow-sm transition-all"
+                aria-label={isSearching ? 'Searching' : isConverting ? 'Working' : hasQuery ? 'Search' : 'Fetch'}
+                className="absolute right-1.5 sm:right-2 h-9 sm:h-10 rounded-full px-4 sm:px-5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm gap-1.5 shadow-sm transition-all"
               >
                 {isConverting || isSearching ? (
                   <>
@@ -708,8 +714,8 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                 )}
               </Button>
             </div>
-            <div className="mt-2.5 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-xs text-muted-foreground">
-              {hasUrl && (
+            {hasUrl && (
+              <div className="mt-3 flex justify-center text-sm text-muted-foreground">
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
@@ -728,8 +734,8 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                     <ExternalLink className="w-3.5 h-3.5" /> Visit site
                   </a>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
 
             {/* This site is having trouble — it runs on Heroku. */}
             {hasUrl && hostNeedsHeroku(trimmed) && (
@@ -742,7 +748,7 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
             )}
 
             {/* How to use */}
-            {!isSearching && searchResults.length === 0 && !isConverting && (
+            {!hasUrl && !isSearching && searchResults.length === 0 && !isConverting && (
               <div className="mt-6 grid gap-3 sm:grid-cols-3 text-left">
                 {[
                   { n: '1', t: 'Paste or search', d: 'Drop a table-of-contents or chapter link, or type a novel name to search supported sites.' },
@@ -751,13 +757,13 @@ export default function ConversionForm({ onSubmit, isConverting, hasFetchedChapt
                 ].map((s) => (
                   <div
                     key={s.n}
-                    className="rounded-xl border border-border/80 bg-card/60 p-3.5 shadow-2xs hover:border-primary/40 hover:shadow-xs transition-all duration-200 group"
+                    className="rounded-xl border border-border bg-card p-4"
                   >
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                         {s.n}
                       </span>
-                      <span className="text-xs font-bold text-foreground">{s.t}</span>
+                      <span className="text-sm font-semibold text-foreground">{s.t}</span>
                     </div>
                     <p className="text-sm leading-relaxed text-muted-foreground">{s.d}</p>
                   </div>

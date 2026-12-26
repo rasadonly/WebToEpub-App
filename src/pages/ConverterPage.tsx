@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { SUPPORTED_SITE_COUNT } from '@/utils/supportedHosts';
 import { trackPageView } from '@/utils/analytics';
 import { Button } from '@/components/ui/button';
 import { BookOpen, Zap, Shield, Sparkles, Check, X, Smartphone, Globe, Monitor } from 'lucide-react';
@@ -46,7 +47,7 @@ export default function ConverterPage() {
       },
       'featureList': [
         'Automatic Web Novel TOC Parsing',
-        '404 Supported Serial Sites',
+        `${SUPPORTED_SITE_COUNT} Supported Serial Sites`,
         'Cloudflare Anti-Bot Bypass',
         'Mobile Phone Compatibility (iOS & Android)',
         'Ad and Watermark Removal',
@@ -81,6 +82,7 @@ export default function ConverterPage() {
 
           {/* Interactive Conversion Form */}
           <ConversionForm
+            showHeading={false}
             onSubmit={fetchChapters}
             isConverting={isConverting}
             hasFetchedChapters={!!(chapterList && chapterList.length > 0)}
@@ -108,7 +110,7 @@ export default function ConverterPage() {
           <h2 className="text-2xl font-bold text-foreground">Why LinkToEpub is the Best EPUB Converter</h2>
           <p className="text-muted-foreground leading-relaxed">
             Most generic document converters break web novel formatting, strip chapter headings, or fail on Cloudflare-protected novel sites. 
-            <strong>LinkToEpub</strong> is engineered specifically for web fiction, parsing table-of-contents structures from <strong>404 major novel platforms</strong>.
+            <strong>LinkToEpub</strong> is engineered specifically for web fiction, parsing table-of-contents structures from <strong>{SUPPORTED_SITE_COUNT} major novel platforms</strong>.
           </p>
 
           <div className="grid sm:grid-cols-3 gap-6 pt-4">
@@ -124,8 +126,8 @@ export default function ConverterPage() {
             </div>
             <div className="space-y-2 p-4 bg-background/50 rounded-lg border border-border/50">
               <Shield className="w-6 h-6 text-primary" />
-              <h3 className="font-bold text-foreground">100% Free &amp; Private</h3>
-              <p className="text-xs text-muted-foreground">No registration, no user tracking, and no paywalls. Converted books belong to you.</p>
+              <h3 className="font-bold text-foreground">100% Free</h3>
+              <p className="text-xs text-muted-foreground">No registration, no email, and no paywalls. Finished books also join the public Community Library.</p>
             </div>
           </div>
         </section>
@@ -147,7 +149,7 @@ export default function ConverterPage() {
                 <Globe className="w-4 h-4 text-primary" /> 1. LinkToEpub (Specialized Web Novel EPUB Converter)
               </h3>
               <p>
-                <strong>LinkToEpub</strong> is built specifically for online serialized fiction. Unlike standard document tools, it accepts a single table-of-contents URL from over <strong>404 supported novel sites</strong> (including NovelFull, NovelFire, ScribbleHub, and FreeWebNovel) and automatically extracts every single chapter into a structured EPUB ebook. It features Cloudflare anti-bot proxy routing, automatic ad and watermark removal, and full mobile support on iOS (iPhone/iPad) and Android without installing plugins or apps.
+                <strong>LinkToEpub</strong> is built specifically for online serialized fiction. Unlike standard document tools, it accepts a single table-of-contents URL from over <strong>{SUPPORTED_SITE_COUNT} supported novel sites</strong> (including NovelFull, NovelFire, ScribbleHub, and FreeWebNovel) and automatically extracts every single chapter into a structured EPUB ebook. It features Cloudflare anti-bot proxy routing, automatic ad and watermark removal, and full mobile support on iOS (iPhone/iPad) and Android without installing plugins or apps.
               </p>
             </div>
 
@@ -174,7 +176,7 @@ export default function ConverterPage() {
           <div className="pt-2">
             <h3 className="font-bold text-foreground mb-3 text-base">Detailed Feature Matrix</h3>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs sm:text-sm text-left text-muted-foreground border-collapse">
+              <table className="w-full min-w-[48rem] text-xs sm:text-sm text-left text-muted-foreground border-collapse">
                 <thead className="bg-background text-foreground uppercase text-[11px] tracking-wider border-b border-border">
                   <tr>
                     <th className="py-3 px-3">Feature</th>
@@ -186,39 +188,39 @@ export default function ConverterPage() {
                 <tbody className="divide-y divide-border">
                   <tr>
                     <td className="py-3 px-3 font-medium text-foreground">Web Serial TOC Crawling</td>
-                    <td className="py-3 px-3 text-primary font-bold flex items-center gap-1"><Check className="w-4 h-4 text-emerald-500" /> Automatic (404 Sites)</td>
-                    <td className="py-3 px-3 text-red-400 flex items-center gap-1"><X className="w-4 h-4" /> Single File Only</td>
-                    <td className="py-3 px-3 text-emerald-400 flex items-center gap-1"><Check className="w-4 h-4" /> Supported via Extension</td>
+                    <td className="py-3 px-3 text-primary font-bold"><Check className="inline w-4 h-4 mr-1 align-text-bottom text-emerald-500" /> Automatic ({SUPPORTED_SITE_COUNT} Sites)</td>
+                    <td className="py-3 px-3 text-red-600"><X className="inline w-4 h-4 mr-1 align-text-bottom" /> Single File Only</td>
+                    <td className="py-3 px-3 text-emerald-700"><Check className="inline w-4 h-4 mr-1 align-text-bottom" /> Supported via Extension</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-3 font-medium text-foreground">Mobile Phone Support</td>
-                    <td className="py-3 px-3 text-primary font-bold flex items-center gap-1"><Check className="w-4 h-4 text-emerald-500" /> 100% Mobile Browser (iOS/Android)</td>
-                    <td className="py-3 px-3 text-emerald-400 flex items-center gap-1"><Check className="w-4 h-4" /> Mobile Web</td>
-                    <td className="py-3 px-3 text-red-400 flex items-center gap-1"><X className="w-4 h-4" /> Desktop Only (No Mobile)</td>
+                    <td className="py-3 px-3 text-primary font-bold"><Check className="inline w-4 h-4 mr-1 align-text-bottom text-emerald-500" /> 100% Mobile Browser (iOS/Android)</td>
+                    <td className="py-3 px-3 text-emerald-700"><Check className="inline w-4 h-4 mr-1 align-text-bottom" /> Mobile Web</td>
+                    <td className="py-3 px-3 text-red-600"><X className="inline w-4 h-4 mr-1 align-text-bottom" /> Desktop Only (No Mobile)</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-3 font-medium text-foreground">Cloudflare &amp; Anti-Bot Proxy Bypass</td>
-                    <td className="py-3 px-3 text-primary font-bold flex items-center gap-1"><Check className="w-4 h-4 text-emerald-500" /> Multi-Egress Proxy Fallback</td>
-                    <td className="py-3 px-3 text-red-400 flex items-center gap-1"><X className="w-4 h-4" /> Blocked by Cloudflare</td>
-                    <td className="py-3 px-3 text-amber-400 flex items-center gap-1 font-normal">Depends on Local Browser Session</td>
+                    <td className="py-3 px-3 text-primary font-bold"><Check className="inline w-4 h-4 mr-1 align-text-bottom text-emerald-500" /> Multi-Egress Proxy Fallback</td>
+                    <td className="py-3 px-3 text-red-600"><X className="inline w-4 h-4 mr-1 align-text-bottom" /> Blocked by Cloudflare</td>
+                    <td className="py-3 px-3 text-amber-700 font-normal">Depends on Local Browser Session</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-3 font-medium text-foreground">Background Cloud Conversion</td>
-                    <td className="py-3 px-3 text-primary font-bold flex items-center gap-1"><Check className="w-4 h-4 text-emerald-500" /> Yes (6-Hour Server Job Storage)</td>
-                    <td className="py-3 px-3 text-red-400 flex items-center gap-1"><X className="w-4 h-4" /> No</td>
-                    <td className="py-3 px-3 text-red-400 flex items-center gap-1"><X className="w-4 h-4" /> Stops when tab/PC closes</td>
+                    <td className="py-3 px-3 text-primary font-bold"><Check className="inline w-4 h-4 mr-1 align-text-bottom text-emerald-500" /> Yes (6-Hour Server Job Storage)</td>
+                    <td className="py-3 px-3 text-red-600"><X className="inline w-4 h-4 mr-1 align-text-bottom" /> No</td>
+                    <td className="py-3 px-3 text-red-600"><X className="inline w-4 h-4 mr-1 align-text-bottom" /> Stops when tab/PC closes</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-3 font-medium text-foreground">Ad &amp; Watermark Removal</td>
-                    <td className="py-3 px-3 text-primary font-bold flex items-center gap-1"><Check className="w-4 h-4 text-emerald-500" /> Smart Regex &amp; DOM Sanitization</td>
-                    <td className="py-3 px-3 text-red-400 flex items-center gap-1"><X className="w-4 h-4" /> Retains Web Clutter</td>
-                    <td className="py-3 px-3 text-amber-400 flex items-center gap-1 font-normal">Basic Selector Rules</td>
+                    <td className="py-3 px-3 text-primary font-bold"><Check className="inline w-4 h-4 mr-1 align-text-bottom text-emerald-500" /> Smart Regex &amp; DOM Sanitization</td>
+                    <td className="py-3 px-3 text-red-600"><X className="inline w-4 h-4 mr-1 align-text-bottom" /> Retains Web Clutter</td>
+                    <td className="py-3 px-3 text-amber-700 font-normal">Basic Selector Rules</td>
                   </tr>
                   <tr>
                     <td className="py-3 px-3 font-medium text-foreground">Zero Installation Needed</td>
-                    <td className="py-3 px-3 text-primary font-bold flex items-center gap-1"><Check className="w-4 h-4 text-emerald-500" /> Instant Web App</td>
-                    <td className="py-3 px-3 text-emerald-400 flex items-center gap-1"><Check className="w-4 h-4" /> Instant Web App</td>
-                    <td className="py-3 px-3 text-red-400 flex items-center gap-1"><X className="w-4 h-4" /> Requires Extension/Software</td>
+                    <td className="py-3 px-3 text-primary font-bold"><Check className="inline w-4 h-4 mr-1 align-text-bottom text-emerald-500" /> Instant Web App</td>
+                    <td className="py-3 px-3 text-emerald-700"><Check className="inline w-4 h-4 mr-1 align-text-bottom" /> Instant Web App</td>
+                    <td className="py-3 px-3 text-red-600"><X className="inline w-4 h-4 mr-1 align-text-bottom" /> Requires Extension/Software</td>
                   </tr>
                 </tbody>
               </table>
@@ -277,7 +279,7 @@ export default function ConverterPage() {
             <span>·</span>
             <Link to="/alternatives" className="text-primary hover:underline">WebToEpub Alternative</Link>
             <span>·</span>
-            <Link to="/sites" className="text-primary hover:underline">404 Supported Sites</Link>
+            <Link to="/sites" className="text-primary hover:underline">{SUPPORTED_SITE_COUNT} Supported Sites</Link>
             <span>·</span>
             <Link to="/guide" className="text-primary hover:underline">EPUB Conversion Guide</Link>
           </div>

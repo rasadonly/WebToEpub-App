@@ -1,31 +1,25 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { trackPageView } from '@/utils/analytics';
-import { engineListSupportedHosts } from '@/utils/webtoepub/bridge';
-import { SUPPORTED_HOST_SET } from '@/utils/supportedHosts';
+import { SUPPORTED_HOSTS, SUPPORTED_SITE_COUNT } from '@/utils/supportedHosts';
 
 const FEATURED: { domain: string; note: string }[] = [
-  { domain: 'allnovelfull.com', note: 'Xianxia, cultivation, Chinese translations' },
+  { domain: 'novelfull.com', note: 'Xianxia, cultivation, Chinese translations' },
+  { domain: 'scribblehub.com', note: 'Original web fiction and fan translations' },
   { domain: 'novelcool.com', note: 'Huge collection of light novels and web novels' },
 ];
 
 export default function SitesPage() {
-  const [hosts, setHosts] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    document.title = 'Supported Sites — 404 Novel Platforms | LinkToEpub';
+    document.title = `Supported Sites — ${SUPPORTED_SITE_COUNT} Novel Platforms | LinkToEpub`;
     trackPageView('/sites');
-    engineListSupportedHosts()
-      .then(list => setHosts(list.filter(h => SUPPORTED_HOST_SET.has(h.replace(/^www\./, ''))).sort()))
-      .catch(() => setHosts([]))
-      .finally(() => setLoading(false));
   }, []);
 
   const filtered = search.trim()
-    ? hosts.filter(h => h.includes(search.trim().toLowerCase()))
-    : hosts;
+    ? SUPPORTED_HOSTS.filter(h => h.includes(search.trim().toLowerCase()))
+    : SUPPORTED_HOSTS;
 
   return (
     <div className="min-h-screen bg-gradient-hero">
@@ -38,7 +32,7 @@ export default function SitesPage() {
 
         <h1 className="text-3xl font-bold mb-2">Supported Sites</h1>
         <p className="text-muted-foreground mb-8">
-          {hosts.length ? hosts.length : '404'} sites work out of the box. Just paste the novel's main page URL — not a chapter link.
+          {SUPPORTED_SITE_COUNT} sites are supported. Just paste the novel's main page URL — not a chapter link.
           If your site isn't in the list, paste it anyway. The AI fallback picks up most novel sites automatically.
         </p>
 
@@ -65,16 +59,13 @@ export default function SitesPage() {
         <h2 className="text-lg font-semibold mb-3">Full list</h2>
         <input
           type="search"
+          aria-label="Search supported sites"
           placeholder="Search… e.g. novelbin"
           value={search}
           onChange={e => setSearch(e.target.value)}
           className="w-full mb-3 px-4 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
 
-        {loading ? (
-          <p className="text-sm text-muted-foreground py-6 text-center">Loading…</p>
-        ) : (
-          <>
             <p className="text-xs text-muted-foreground mb-3">
               {filtered.length} sites{search ? ` matching "${search}"` : ''}
             </p>
@@ -92,8 +83,6 @@ export default function SitesPage() {
                 </a>
               ))}
             </div>
-          </>
-        )}
 
         <div className="mt-10 text-center">
           <Link to="/" className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors">
