@@ -8,7 +8,7 @@ class IndowebnovelParser extends Parser {
     }
 
     async getChapterUrls(dom) {
-        let menu = dom.querySelector("div.lightnovel-episode");
+        let menu = dom.querySelector("ul.series-chapterlists") || dom.querySelector("div.lightnovel-episode");
         return util.hyperlinksToChapterList(menu)
             .map(this.adjustChapterTitle)
             .reverse();
@@ -25,8 +25,12 @@ class IndowebnovelParser extends Parser {
     }
 
     findContent(dom) {
-        return [...dom.querySelectorAll("div")]
-            .filter(d => d.className === "123")[0];
+        // Site redesigned (verified 26 Dec 2026): prose is in div#content;
+        // old div.123 / div.entry-content kept as fallbacks.
+        return dom.querySelector("div#content") ||
+            dom.querySelector("div.entry-content") ||
+            [...dom.querySelectorAll("div")]
+                .filter(d => d.className === "123")[0];
     }
 
     extractTitleImpl(dom) {

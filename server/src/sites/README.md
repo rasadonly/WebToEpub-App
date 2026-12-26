@@ -120,3 +120,46 @@ shintranslations.com. The other 6 stay hand-written, deferred with
 reasons in `conversion.pluginSpecDeferred` (fetch/pagination/transform
 logic: chosentwofanfic, mydramanovel, novelsquare, teenfic, wuxia.city,
 yeduge). Validator check 11 enforces spec/wrapper agreement.
+
+## Batch 2a+2b — base-aware overlap, localWorker, indowebnovel (26 Dec 2026)
+
+2a (`scripts/lib/plugin-overlap.mjs`, shared by build + validate):
+config/plugin overlap now includes base classes — `extends` chain plus
+static references to known parser classes (UnlimitedNovelFailuresParser
+extends Parser but calls `WordpressBaseParser.findContentElement`).
+Per-selector `matchedIn`: subclass / base / derived-subclass /
+derived-base / none; divergence = zero content-selector agreement.
+The 4 WordPress false divergents (cclawtranslations, dasuitl, nyantl,
+unlimitednovelfailures) classify partial-overlap with full content
+overlap; divergent 5 -> 1 (indowebnovel.id), then 0 after 2b.
+Duplicate counts recomputed in `_meta.counts.duplicateCounts` and
+per-domain `conversion.duplicateClass`: single-plugin 250,
+generic-only 144, custom-superset 119, single-custom 65,
+exact-duplicate 56, partial-overlap 24, divergent 0, single-config 1.
+(Exact rose from 26: derived toc forms `"<container> a"` now count.)
+
+localWorker extraction fixed: siteKey() rules parsed (15 keys);
+partial patterns `novelfire.`/`novgo.` resolve via frontendConfig
+domains, so localWorker domains 12 -> 14 (novelfire.net, novgo.net
+added, with `conversion.localWorkerKey`). Sibling hosts the partial
+patterns would also match at runtime (novelfire.com, novgo.me,
+novelfull family, ln.hako.vn) are deliberately NOT promoted — Batch 4
+generation decides. hako.vn + tianyabooks.com carry
+`soleBrowserFallback` + `neverDelete` (localWorker, no plugin parser).
+
+Masked-8 (lncrawl.bitanon.dev, mvlempyr.com, neobook.org, noveli.to,
+novelversetranslations.com, snoutandco.ca, wetriedtls.com,
+zirusmusings.net): recorded only this batch — custom-superset with
+stale/generic config layer (`configPluginOverlap` none/partial);
+never delete their plugin copies (sole browser fallback) or custom.
+
+2b indowebnovel.id chapter test (live, 26 Dec 2026): BOTH copies were
+stale after a site redesign — chapter page has no `div.entry-content`
+(config) and no `div.123` (plugin); prose is in `div#content`
+(64 paragraphs, ~13.3k chars raw), TOC is `ul.series-chapterlists`
+(no `div.lightnovel-episode`). Both copies fixed minimally, old
+selectors kept as fallbacks: siteConfigs toc
+`ul.series-chapterlists a` + content `div#content`; plugin
+getChapterUrls/findContent same selectors. Local server smoke:
+TOC stream 3,067 chapters ascending (Shadow Slave), chapter content
+7,115 chars real prose, `/api/sites` 239.

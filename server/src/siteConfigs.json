@@ -400,9 +400,11 @@
   "indowebnovel.id": {
     "parser": "IndowebnovelParser",
     "toc": [
+      "ul.series-chapterlists a",
       "div.lightnovel-episode a"
     ],
     "content": [
+      "div#content",
       "div.entry-content"
     ]
   },

@@ -18,6 +18,7 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { extractCustomHandlers } from "./lib/custom-handlers.mjs";
 import { extractPluginSpec, renderWrapper, GENERATED_MARKER } from "./lib/plugin-spec.mjs";
+import { loadPluginClasses, configPluginOverlap, duplicateClass, extractLocalWorker } from "./lib/plugin-overlap.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -127,9 +128,11 @@ function fnBody(src, name) {
   return src.slice(i, next < 0 ? undefined : next);
 }
 const searchFnBodies = new Map(searchFns.map((f) => [f, fnBody(fetcher, f)]));
-const localWorkerHostPatterns = sorted(new Set(
-  [...localWorkerTs.matchAll(/hostname\.includes\("([^"]+)"\)/g)].map((m) => m[1])));
-const localWorkerDomains = localWorkerHostPatterns.filter((s) => /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(s));
+// Batch 2a: siteKey() rules; partial patterns resolve via frontendConfig.
+const localWorker = extractLocalWorker(localWorkerTs, frontendConfigDomains);
+const localWorkerHostPatterns = localWorker.hostPatterns;
+const localWorkerDomains = localWorker.domains;
+const { classes: pluginClasses, sources: pluginSources } = loadPluginClasses(ROOT);
 
 // ---- check 1: domain universe (union of every system) ----
 const universe = new Set([
@@ -229,6 +232,9 @@ for (const domain of sorted(universe)) {
     "conversion.customFetcher": custom,
     "conversion.pluginDeadSite": plugin?.dead ?? false,
     "conversion.localWorker": S.localWorker.has(domain),
+    "conversion.localWorkerKey": localWorker.keyByDomain.get(domain) ?? null,
+    "conversion.soleBrowserFallback": S.localWorker.has(domain) && pluginFiles.length === 0,
+    "conversion.neverDelete": S.localWorker.has(domain) && pluginFiles.length === 0,
     "conversion.frontendSiteConfig": S.frontendConfig.has(domain),
     "search.engine": S.engine.has(domain),
     "liveReader.serverFirst": S.supported.has(domain),
@@ -241,6 +247,14 @@ for (const domain of sorted(universe)) {
   }
   if (!eq(e.conversion?.custom ?? null, customRecord))
     fail("custom", `${domain}: conversion.custom registry=${JSON.stringify(e.conversion?.custom)} reality=${JSON.stringify(customRecord)}`);
+  const wantOverlap = configPluginOverlap(pluginClasses, pluginSources, pluginFiles,
+    config ? siteConfigs[domain] : null);
+  if (!eq(e.conversion?.configPluginOverlap ?? null, wantOverlap))
+    fail("overlap", `${domain}: configPluginOverlap registry=${JSON.stringify(e.conversion?.configPluginOverlap)} reality=${JSON.stringify(wantOverlap)}`);
+  const wantClass = duplicateClass({ custom, config, plugin: pluginFiles.length > 0,
+    localWorker: S.localWorker.has(domain), overlap: wantOverlap });
+  if (e.conversion?.duplicateClass !== wantClass)
+    fail("overlap", `${domain}: duplicateClass registry=${e.conversion?.duplicateClass} reality=${wantClass}`);
   if (!eq(e.conversion?.siteConfig ?? null, siteConfigs[domain] ?? null))
     fail("domain", `${domain}: conversion.siteConfig differs from siteConfigs.json`);
   if (!eq(sorted(e.conversion?.pluginParserFiles ?? []), pluginFiles))
@@ -266,10 +280,54 @@ const counts = {
   proxyMapFrontendKeys: Object.keys(proxyFrontend).length,
   popupParserScripts: popupScripts.length, liveReaderParserScripts: liveReaderScripts.length,
   firecrawlHosts: firecrawlHosts.length, localWorkerDomains: localWorkerDomains.length,
+  localWorkerKeys: localWorker.keys.length,
   customHandlerDomains: Object.values(sites).filter((s) => s.conversion?.customFetcher).length,
 };
 if (!eq(registry._meta?.counts?.customInventory ?? null, customHandlers.inventory))
   fail("custom", `_meta.counts.customInventory registry=${JSON.stringify(registry._meta?.counts?.customInventory)} reality=${JSON.stringify(customHandlers.inventory)}`);
+{
+  const wantDup = {};
+  for (const e of Object.values(sites)) {
+    const k = e.conversion?.duplicateClass;
+    wantDup[k] = (wantDup[k] ?? 0) + 1;
+  }
+  if (!eq(registry._meta?.counts?.duplicateCounts ?? null, wantDup))
+    fail("overlap", `_meta.counts.duplicateCounts registry=${JSON.stringify(registry._meta?.counts?.duplicateCounts)} reality=${JSON.stringify(wantDup)}`);
+  if (!eq(registry.fallbackLayers?.localWorkerKeys ?? null, localWorker.keys))
+    fail("localWorker", "fallbackLayers.localWorkerKeys drifted");
+  if (!eq(registry.fallbackLayers?.localWorkerRules ?? null, localWorker.rules))
+    fail("localWorker", "fallbackLayers.localWorkerRules drifted");
+  if (!eq(registry.fallbackLayers?.localWorkerHostPatterns ?? null, localWorkerHostPatterns))
+    fail("localWorker", "fallbackLayers.localWorkerHostPatterns drifted");
+  // Batch 2a spot assertions: base-class false divergents resolved,
+  // indowebnovel sole divergent, localWorker 14 incl. novelfire/novgo,
+  // hako/tianya sole browser fallback.
+  // Batch 2b: indowebnovel.id was the sole divergent domain; both copies
+  // fixed to live-verified selectors (div#content / ul.series-chapterlists),
+  // so the divergent set is now empty.
+  const divergent = Object.values(sites)
+    .filter((e) => e.conversion?.duplicateClass === "divergent").map((e) => e.domain);
+  if (!eq(divergent, []))
+    fail("overlap", `divergent set must be empty after Batch 2b, got ${JSON.stringify(divergent)}`);
+  const indo = sites["indowebnovel.id"]?.conversion;
+  if (indo?.configPluginOverlap?.contentOverall === "none" ||
+      !indo?.siteConfig?.content?.includes("div#content"))
+    fail("overlap", `indowebnovel.id: expected div#content config + content overlap, got ${JSON.stringify(indo?.configPluginOverlap)}`);
+  for (const d of ["cclawtranslations.home.blog", "dasuitl.com", "nyantl.wordpress.com",
+                   "unlimitednovelfailures.mangamatters.com"]) {
+    const o = sites[d]?.conversion?.configPluginOverlap;
+    if (!o?.inheritedClasses?.includes("WordpressBaseParser") || o.contentOverall !== "full")
+      fail("overlap", `${d}: expected WordpressBaseParser inheritance + full content overlap, got ${JSON.stringify(o)}`);
+  }
+  for (const [d, key] of [["novelfire.net", "novelfire"], ["novgo.net", "novgo"],
+                          ["hako.vn", "hako"], ["tianyabooks.com", "tianya"]]) {
+    if (sites[d]?.conversion?.localWorkerKey !== key)
+      fail("localWorker", `${d}: localWorkerKey must be ${key}, registry=${sites[d]?.conversion?.localWorkerKey}`);
+  }
+  for (const d of ["hako.vn", "tianyabooks.com"])
+    if (!sites[d]?.conversion?.soleBrowserFallback || !sites[d]?.conversion?.neverDelete)
+      fail("localWorker", `${d}: must be soleBrowserFallback + neverDelete`);
+}
 // Independent spot assertions (guard against shared extraction bugs):
 for (const [domain, key, tocFn, bodyFn] of [
   ["alicesw.com", "alicesw", "tocAlicesw", "bodyAlicesw"],

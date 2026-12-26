@@ -1,0 +1,165 @@
+/**
+ * plugin-overlap.mjs — Batch 2a (26 Dec 2026): base-class-aware overlap
+ * between server siteConfig selectors and plugin parser files, plus
+ * localWorker siteKey extraction. Shared by build-registry.mjs and
+ * validate-registry.mjs so both derive identical facts.
+ *
+ * Why: the first overlap test searched only the subclass file, so the
+ * four WordPress-base domains (cclawtranslations, dasuitl, nyantl,
+ * unlimitednovelfailures) looked "divergent" while their config
+ * selectors are verbatim WordpressBaseParser.findContentElement().
+ * Inheritance here = `extends` chain + static references to known
+ * parser classes (e.g. UnlimitedNovelFailuresParser extends Parser but
+ * calls WordpressBaseParser.findContentElement(dom)).
+ */
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+const PARSERS_DIR = "public/webtoepub/plugin/js/parsers";
+
+/**
+ * Build class -> {file, base, src} for every plugin parser class plus
+ * the root Parser class (public/webtoepub/plugin/js/Parser.js).
+ */
+export function loadPluginClasses(root) {
+  const read = (p) => readFileSync(join(root, p), "utf8");
+  const classes = new Map();
+  const files = readdirSync(join(root, PARSERS_DIR)).filter((f) => f.endsWith(".js"));
+  const sources = new Map(files.map((f) => [f, read(join(PARSERS_DIR, f))]));
+  sources.set("../Parser.js", read("public/webtoepub/plugin/js/Parser.js"));
+  for (const [file, src] of sources) {
+    for (const m of src.matchAll(/class\s+(\w+)(?:\s+extends\s+(\w+))?\s*\{/g)) {
+      // First definition wins; generated wrappers define one class each.
+      if (!classes.has(m[1])) classes.set(m[1], { file, base: m[2] ?? null, src });
+    }
+  }
+  return { classes, sources };
+}
+
+/** Classes a parser file depends on: its own classes' extends chain
+ *  plus static references (KnownClass.method) anywhere in the file,
+ *  transitively. Returns sorted class names excluding the file's own. */
+export function inheritedClasses(classes, fileSrc) {
+  const own = new Set(
+    [...fileSrc.matchAll(/class\s+(\w+)(?:\s+extends\s+(\w+))?\s*\{/g)].map((m) => m[1])
+  );
+  const queue = [];
+  for (const m of fileSrc.matchAll(/class\s+\w+\s+extends\s+(\w+)\s*\{/g)) queue.push(m[1]);
+  for (const m of fileSrc.matchAll(/\b([A-Z]\w*Parser)\s*\./g)) queue.push(m[1]);
+  const seen = new Set();
+  while (queue.length) {
+    const name = queue.pop();
+    if (own.has(name) || seen.has(name) || !classes.has(name)) continue;
+    seen.add(name);
+    const entry = classes.get(name);
+    if (entry.base) queue.push(entry.base);
+    for (const m of entry.src.matchAll(/\b([A-Z]\w*Parser)\s*\./g)) queue.push(m[1]);
+  }
+  return [...seen].sort();
+}
+
+/**
+ * Classify config-selector overlap against plugin source incl. bases.
+ * Per selector: "subclass" (verbatim in own file), "base" (verbatim in
+ * an inherited class file), "derived-base" (toc form "<base content
+ * selector> a" where the base builds chapter lists from content
+ * hyperlinks, e.g. WordpressBaseParser.getChapterUrls), or "none".
+ * Overall: full | partial | none | null (no config or no plugin).
+ */
+export function configPluginOverlap(classes, sources, pluginFiles, config) {
+  if (!config || !pluginFiles.length) return null;
+  const ownSrc = pluginFiles.map((f) => sources.get(f) ?? "").join("\n");
+  return overlapFromSources(classes, ownSrc, config);
+}
+
+export function overlapFromSources(classes, ownSrc, config) {
+  if (!config) return null;
+  const inherited = inheritedClasses(classes, ownSrc);
+  const baseSrc = inherited.map((n) => classes.get(n).src).join("\n");
+  const baseBuildsTocFromContent = baseSrc.includes("hyperlinksToChapterList");
+  const classify = (sel) => {
+    if (ownSrc.includes(sel)) return "subclass";
+    if (baseSrc.includes(sel)) return "base";
+    if (sel.endsWith(" a") && ownSrc.includes("hyperlinksToChapterList") &&
+        ownSrc.includes(sel.slice(0, -2))) return "derived-subclass";
+    if (sel.endsWith(" a") && baseBuildsTocFromContent &&
+        baseSrc.includes(sel.slice(0, -2))) return "derived-base";
+    return "none";
+  };
+  const toc = (config.toc ?? []).map((sel) => ({ sel, matchedIn: classify(sel) }));
+  const content = (config.content ?? []).map((sel) => ({ sel, matchedIn: classify(sel) }));
+  const all = [...toc, ...content];
+  const hits = all.filter((x) => x.matchedIn !== "none").length;
+  const contentHits = content.filter((x) => x.matchedIn !== "none").length;
+  return {
+    inheritedClasses: inherited,
+    toc, content,
+    // Content-selector agreement is the divergence signal: toc "… a"
+    // forms routinely differ in spelling while agreeing in substance
+    // (indowebnovel toc agrees, content does not — Batch 2b).
+    contentOverall: !content.length ? "none"
+      : contentHits === content.length ? "full"
+      : contentHits === 0 ? "none" : "partial",
+    overall: !all.length ? "none" : hits === all.length ? "full"
+      : hits === 0 ? "none" : "partial",
+  };
+}
+
+/**
+ * Duplicate classification (research 26 Dec, recomputed Batch 2a).
+ * custom + any other system = custom-superset; config+plugin split by
+ * base-aware overlap; otherwise single-system / generic.
+ */
+export function duplicateClass({ custom, config, plugin, localWorker, overlap }) {
+  const others = [config, plugin, localWorker].filter(Boolean).length;
+  if (custom) return others ? "custom-superset" : "single-custom";
+  if (config && plugin) {
+    return overlap?.overall === "full" ? "exact-duplicate"
+      : overlap?.contentOverall === "none" ? "divergent" : "partial-overlap";
+  }
+  if (plugin) return "single-plugin";
+  if (config) return "single-config";
+  if (localWorker) return "single-local-worker";
+  return "generic-only";
+}
+
+/**
+ * localWorker siteKey() extraction (Batch 2a fix).
+ * Old extraction took only full-hostname hostname.includes() patterns
+ * (12 domains), missing novelfire.net + novgo.net, whose siteKey rules
+ * are partial patterns ("novelfire.", "novgo."). Resolve partial
+ * patterns against the frontendConfig domain list (the gate that
+ * actually enables localWorker TOC fallback): a frontendConfig domain
+ * matching a partial pattern is a localWorker domain. Result: 14.
+ * Sibling hosts the partial patterns would also match at runtime
+ * (novelfire.com, novgo.me, novelfull family, ln.hako.vn, ...) are
+ * NOT promoted here — Batch 4 generation decides that explicitly;
+ * the raw rules are recorded so nothing is hidden.
+ */
+export function extractLocalWorker(localWorkerTs, frontendConfigDomains) {
+  const siteKeyBody = localWorkerTs.slice(localWorkerTs.indexOf("export function siteKey"));
+  const body = siteKeyBody.slice(0, siteKeyBody.indexOf("\n}"));
+  const rules = [];
+  for (const m of body.matchAll(/if \((.+?)\) return "([^"]+)";/g)) {
+    const patterns = [...m[1].matchAll(/hostname\.includes\("([^"]+)"\)/g)].map((x) => x[1]);
+    rules.push({ patterns, key: m[2] });
+  }
+  const hostPatterns = [...new Set(rules.flatMap((r) => r.patterns))].sort();
+  const isFull = (s) => /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(s);
+  const keyByDomain = new Map();
+  for (const rule of rules)
+    for (const p of rule.patterns)
+      if (isFull(p)) keyByDomain.set(p, rule.key);
+  for (const domain of frontendConfigDomains) {
+    if (keyByDomain.has(domain)) continue;
+    const rule = rules.find((r) => r.patterns.some((p) => !isFull(p) && domain.includes(p)));
+    if (rule) keyByDomain.set(domain, rule.key);
+  }
+  return {
+    rules,
+    keys: [...new Set(rules.map((r) => r.key))].sort(),
+    hostPatterns,
+    domains: [...keyByDomain.keys()].sort(),
+    keyByDomain,
+  };
+}

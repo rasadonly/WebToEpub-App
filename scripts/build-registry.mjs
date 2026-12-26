@@ -16,6 +16,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { extractCustomHandlers } from "./lib/custom-handlers.mjs";
 import { extractPluginSpec, GENERATED_MARKER } from "./lib/plugin-spec.mjs";
+import { loadPluginClasses, configPluginOverlap, duplicateClass, extractLocalWorker } from "./lib/plugin-overlap.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -129,15 +130,11 @@ function fnBody(src, name) {
 }
 const searchFnBodies = new Map(searchFns.map((f) => [f, fnBody(fetcher, f)]));
 
-// localWorker: hostname.includes("domain") dispatch + case labels
-const localWorkerHostPatterns = sorted(
-  new Set([...localWorkerTs.matchAll(/hostname\.includes\("([^"]+)"\)/g)].map((m) => m[1]))
-);
-// only full hostnames become domain entries; partial patterns ("novelfull",
-// "novgo.") match families and are recorded under fallbackLayers instead.
-const localWorkerDomains = localWorkerHostPatterns.filter((s) =>
-  /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(s)
-);
+// localWorker: siteKey() rules (Batch 2a fix — partial patterns
+// "novelfire."/"novgo." resolve via frontendConfig domains; 12 -> 14).
+const localWorker = extractLocalWorker(localWorkerTs, frontendConfigDomains);
+const localWorkerHostPatterns = localWorker.hostPatterns;
+const localWorkerDomains = localWorker.domains;
 
 // ---------- build one entry per domain (union of every system) ----------
 const allDomains = new Set([
@@ -177,6 +174,8 @@ const S = {
 // toc/body switches, body selectors, meta handlers, throttle/CF tables).
 // The old flag (head/major/backend lists only) missed e.g. alicesw.com.
 const customHandlers = extractCustomHandlers(fetcher);
+// Batch 2a: base-class-aware config/plugin overlap + duplicate class.
+const { classes: pluginClasses, sources: pluginSources } = loadPluginClasses(ROOT);
 
 // Batch 1 Phase B: exact-duplicate candidates = config + plugin, NO custom
 // handler, single-domain plugin file, every config selector verbatim in the
@@ -238,7 +237,18 @@ for (const domain of sorted(allDomains)) {
       pluginParserFiles: pluginFiles,
       pluginDeadSite: plugin?.dead ?? false,
       localWorker: S.localWorker.has(domain),
+      localWorkerKey: localWorker.keyByDomain.get(domain) ?? null,
+      // localWorker with no plugin parser = sole browser fallback
+      // (hako.vn, tianyabooks.com) — never delete (research 26 Dec).
+      soleBrowserFallback: S.localWorker.has(domain) && pluginFiles.length === 0,
+      neverDelete: S.localWorker.has(domain) && pluginFiles.length === 0,
       frontendSiteConfig: S.frontendConfig.has(domain),
+      configPluginOverlap: configPluginOverlap(pluginClasses, pluginSources, pluginFiles, config ? siteConfigs[domain] : null),
+      duplicateClass: duplicateClass({
+        custom, config, plugin: pluginFiles.length > 0,
+        localWorker: S.localWorker.has(domain),
+        overlap: configPluginOverlap(pluginClasses, pluginSources, pluginFiles, config ? siteConfigs[domain] : null),
+      }),
     },
     search: {
       engine: S.engineSearch.has(domain),
@@ -287,6 +297,11 @@ const registry = {
       liveReaderParserScripts: liveReaderScripts.length,
       firecrawlHosts: firecrawlHosts.length,
       localWorkerDomains: localWorkerDomains.length,
+      localWorkerKeys: localWorker.keys.length,
+      duplicateCounts: Object.values(sites).reduce((acc, s) => {
+        acc[s.conversion.duplicateClass] = (acc[s.conversion.duplicateClass] ?? 0) + 1;
+        return acc;
+      }, {}),
       customHandlerDomains: Object.values(sites).filter((s) => s.conversion.customFetcher).length,
       generatedWrappers: Object.values(sites).filter((s) => s.conversion.generatedWrapper).length,
       customInventory: customHandlers.inventory,
@@ -297,6 +312,8 @@ const registry = {
     generic: "DefaultParser.js + fetcher generic extraction",
     localWorker: "src/utils/localWorker.ts (browser direct parsers)",
     localWorkerHostPatterns,
+    localWorkerKeys: localWorker.keys,
+    localWorkerRules: localWorker.rules,
     patternParsers,
     manualSelect: manualSelect.sort((a, b) => a.name.localeCompare(b.name)),
     parserFilesWithoutDomainRegistration: parserFiles.filter(
