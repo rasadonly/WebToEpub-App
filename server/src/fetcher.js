@@ -11,7 +11,7 @@ import { parseHtml, unwrapProxyUrl, absoluteUrl, stripInside, sanitizeHtml, spli
 export { parseHtml, unwrapProxyUrl };
 import { UA, DEFAULT_HEADERS, PROXIES, buildUrl, sleep, throttle, blockedHosts, looksLikeChallenge, httpGet, getText, smartGetText, getJson, jarCookieHeader, jarStore, peerFetchHtmlLocal, httpPostText, warmJar, peerPostHtml, stealthGet, stealthAvailable, decodeBodyText } from "./fetch/http.js";
 export { smartGetText, jarCookieHeader, jarStore, peerFetchHtmlLocal, httpPostText, warmJar, peerPostHtml, stealthGet, stealthAvailable, decodeBodyText };
-import { detectChapterSelectors, bodyByDensity, bodyGeneric, lookupSiteConfig, supportedDomains, collectTocLinks, tocPageUrls, tocSetScore, sortChapterLinks, heuristicTocLinks } from "./fetch/generic.js";
+import { detectChapterSelectors, bodyByDensity, bodyGeneric, lookupSiteConfig, supportedDomains, collectTocLinks, tocPageUrls, tocSetScore, sortChapterLinks, heuristicTocLinks, CHAPTERISH_RE } from "./fetch/generic.js";
 export { detectChapterSelectors, lookupSiteConfig, supportedDomains };
 
 

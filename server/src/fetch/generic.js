@@ -468,7 +468,7 @@ export function tocPageUrls(doc, pageUrl) {
 // heuristic. These run with no AI at all, so an unknown site still converts
 // when the AI providers are down.
 // ---------------------------------------------------------------------------
-const CHAPTERISH_RE = /(chapter|chap|episode|ep|part|ch)[-_/ ]?\d+|\/c\d+[-_/]|\d+\.html?$/i;
+export const CHAPTERISH_RE = /(chapter|chap|episode|ep|part|ch)[-_/ ]?\d+|\/c\d+[-_/]|\d+\.html?$/i;
 
 // Site-utility links (log in, create account, edit, history, permanent
 // link, mobile view...) form same-shaped clusters on article-style pages
