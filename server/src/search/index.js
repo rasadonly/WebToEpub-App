@@ -43,6 +43,7 @@ import { searchStoriesofarda } from "./storiesofarda.js";
 import { searchReadonlymind } from "./readonlymind.js";
 import { searchAdultfanfiction } from "./adultfanfiction.js";
 import { searchMasseffect2 } from "./masseffect2.js";
+import { searchBookList } from "./booklist.js";
 
 export const SEARCH_SITES = [
   { slug: "lncrawl", domain: "lncrawl.bitanon.dev", fn: searchLncrawl },
@@ -80,4 +81,6 @@ export const SEARCH_SITES = [
   { slug: "readonlymind", domain: "readonlymind.com", fn: searchReadonlymind },
   { slug: "adultfanfiction", domain: "adult-fanfiction.org", fn: searchAdultfanfiction },
   { slug: "masseffect2", domain: "masseffect2.in", fn: searchMasseffect2 },
+  // Many small sites in one: their books are in bookList.json.
+  { slug: "booklist", domain: "translation sites", fn: searchBookList },
 ];

@@ -99,7 +99,11 @@ export async function tocBlogPage(url) {
   if (ARCHIVE.test(pathname) || pathname.startsWith("/search/")) return []; // shows only the latest posts
   const html = await getText(url);
   if (!/wp-content|wp-includes|\bblogger\b|wordpress/i.test(html)) return [];
-  const doc = parseHtml(html);
+  return chaptersInText(parseHtml(html), url);
+}
+
+/** The chapters linked from the text of a parsed contents page. */
+export function chaptersInText(doc, url) {
   if (doc.querySelector(THEME_LIST)) return [];
   for (const el of doc.querySelectorAll(AROUND_TEXT)) el.remove();
   for (const text of PAGE_TEXT) {

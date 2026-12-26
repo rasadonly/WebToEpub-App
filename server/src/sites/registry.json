@@ -11,9 +11,9 @@
    "pluginRegisteredDomains": 432,
    "pluginDeadSiteDomains": 11,
    "engineSearchHosts": 65,
-   "serverSearchFns": 36,
-   "searchRoutes": 35,
-   "searchWrappers": 36,
+   "serverSearchFns": 37,
+   "searchRoutes": 36,
+   "searchWrappers": 37,
    "proxyMapServerKeys": 440,
    "proxyMapFrontendKeys": 440,
    "popupParserScripts": 320,
@@ -335,6 +335,7 @@
    "searchAlphapolis",
    "searchAlthistory",
    "searchAsianovel",
+   "searchBookList",
    "searchChireads",
    "searchDasuitl",
    "searchFictionalley",
@@ -372,6 +373,7 @@
    "/api/alphapolis/search",
    "/api/althistory/search",
    "/api/asianovel/search",
+   "/api/booklist/search",
    "/api/chireads/search",
    "/api/dasuitl/search",
    "/api/fictionalley/search",
@@ -440,7 +442,8 @@
    "searchStoriesofardaBooks",
    "searchReadonlymindBooks",
    "searchAdultfanfictionBooks",
-   "searchMasseffect2Books"
+   "searchMasseffect2Books",
+   "searchBookListBooks"
   ],
   "sites": [
    {
@@ -687,6 +690,13 @@
     "fn": "searchMasseffect2",
     "wrapper": "searchMasseffect2Books",
     "route": "/api/masseffect2/search"
+   },
+   {
+    "slug": "booklist",
+    "domain": "translation sites",
+    "fn": "searchBookList",
+    "wrapper": "searchBookListBooks",
+    "route": "/api/booklist/search"
    }
   ]
  },
