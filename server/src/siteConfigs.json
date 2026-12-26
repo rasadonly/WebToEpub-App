@@ -1861,5 +1861,173 @@
       "#chapter-content",
       "div.chapter-content"
     ]
+  },
+  "all-novelfull.net": {
+    "parser": "NovelfullParser",
+    "toc": [
+      "ul.list-chapter a"
+    ],
+    "content": [
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content",
+      ".chapter-c",
+      "#chapterContent"
+    ]
+  },
+  "allnovelfull.app": {
+    "parser": "NovelfullParser",
+    "toc": [
+      "ul.list-chapter a"
+    ],
+    "content": [
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content",
+      ".chapter-c",
+      "#chapterContent"
+    ]
+  },
+  "allnovelfull.com": {
+    "parser": "NovelfullParser",
+    "toc": [
+      "ul.list-chapter a"
+    ],
+    "content": [
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content",
+      ".chapter-c",
+      "#chapterContent"
+    ]
+  },
+  "allnovelfull.net": {
+    "parser": "NovelfullParser",
+    "toc": [
+      "ul.list-chapter a"
+    ],
+    "content": [
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content",
+      ".chapter-c",
+      "#chapterContent"
+    ]
+  },
+  "allnovelfull.org": {
+    "parser": "NovelfullParser",
+    "toc": [
+      "ul.list-chapter a"
+    ],
+    "content": [
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content",
+      ".chapter-c",
+      "#chapterContent"
+    ]
+  },
+  "boxnovelfull.com": {
+    "parser": "NovelfullParser",
+    "toc": [
+      "ul.list-chapter a"
+    ],
+    "content": [
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content",
+      ".chapter-c",
+      "#chapterContent"
+    ]
+  },
+  "matchanovels.com": {
+    "parser": "MatchanovelsParser",
+    "toc": [],
+    "content": [
+      ".mn-lector"
+    ]
+  },
+  "novelceo.com": {
+    "parser": "NovelceoParser",
+    "toc": [],
+    "content": [
+      "div.chr-c",
+      "#chr-content",
+      ".chapter-content",
+      "#chapter-content",
+      "div.chapter-content",
+      ".chapter-c"
+    ]
+  },
+  "novelfire.docsachhay.net": {
+    "parser": "LightNovelWorldParser",
+    "toc": [
+      "ul.chapter-list a"
+    ],
+    "content": [
+      "div.chapter-content",
+      "div#content"
+    ]
+  },
+  "readlightnovel.today": {
+    "parser": "ReadLightNovelParser",
+    "toc": [
+      "div.chapters a"
+    ],
+    "content": []
+  },
+  "readnovelfull.me": {
+    "parser": "NovelfullParser",
+    "toc": [
+      "ul.list-chapter a"
+    ],
+    "content": [
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content",
+      ".chapter-c",
+      "#chapterContent"
+    ]
+  },
+  "readnovelfull.org": {
+    "parser": "ReadnovelfullorgParser",
+    "toc": [
+      "ul.chapter-list a"
+    ],
+    "content": [
+      ".content-inner",
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content"
+    ]
+  },
+  "topnovelfull.com": {
+    "parser": "NovelfullParser",
+    "toc": [
+      "ul.list-chapter a"
+    ],
+    "content": [
+      "#chr-content",
+      "#chapter-content",
+      "div.chapter-content",
+      ".chapter-c",
+      "#chapterContent"
+    ]
+  },
+  "wattpad.com.vn": {
+    "parser": "WattpadVNParser",
+    "toc": [],
+    "content": [
+      ".truyen"
+    ]
+  },
+  "zenithtls.com": {
+    "parser": "ZenithtlsParser",
+    "toc": [],
+    "content": [
+      ".chapter__content",
+      ".entry-content",
+      "article"
+    ]
   }
 }

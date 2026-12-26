@@ -212,3 +212,22 @@ style/class annotate preprocess. 4 more generated wrappers (39
 total): indowebnovel, nobadnovel, taffygirl13, wanderinginn.
 Remaining exact: 24 family/multi (registry-unified), 16 single
 deferred (fetch/pagination/transform logic, reasons in registry).
+
+S1 config regeneration (26 Dec 2026): supported set separated from
+siteConfigs keys first — supportedDomains.json generated from registry
+supported flags (identical 239 set proven), fetcher no longer spreads
+SITE_CONFIGS, validator fails if separation breaks. Config fallbacks
+then regenerated for the 55 custom-superset weak-config domains
+(scripts/generate-superset-configs.mjs + lib/plugin-selectors.mjs:
+plugin selectors base-aware + custom bodySelector, unioned with
+existing, never removing selectors). Result: 23 new config entries
+(169 -> 192), 12 existing updated, rest already-real or API-only.
+DEFERRED (no selectors to extract, custom/API path is the parser):
+novelarrow, novelight, sites.google, wattpad, jadescrolls, konkon
+(API/constructed content); lncrawl/noveli/snoutandco generic
+article/main config kept as honest fallback (SPA/API sites);
+hako.vn no plugin parser (custom+localWorker sole, never-delete);
+webnovel.com EXCLUDED — premium site removed 22 Dec by user rule,
+generator refuses it. Unsupported domains gaining config entries
+(e.g. allnovelfull family) stay unsupported: config is fallback
+only, supported flag unchanged at 239.
