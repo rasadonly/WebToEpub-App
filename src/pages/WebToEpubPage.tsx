@@ -149,7 +149,7 @@ export default function WebToEpubPage() {
             <span>·</span>
             <Link to="/alternatives" className="text-primary hover:underline">WebToEpub Alternative</Link>
             <span>·</span>
-            <Link to="/sites" className="text-primary hover:underline">240 Supported Sites</Link>
+            <Link to="/sites" className="text-primary hover:underline">239 Supported Sites</Link>
             <span>·</span>
             <Link to="/guide" className="text-primary hover:underline">EPUB Conversion Guide</Link>
           </div>

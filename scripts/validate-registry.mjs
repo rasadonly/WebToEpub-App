@@ -255,6 +255,38 @@ const counts = {
 };
 for (const [k, v] of Object.entries(counts)) checkCount("counts", `_meta.counts.${k}`, registry._meta?.counts?.[k], v);
 
+// ---- check 9: Step 4 generated frontend lists match registry ----
+// scripts/sync-registry.mjs generates these from registry.json; any hand
+// edit or stale count must fail here. Fix: node scripts/sync-registry.mjs
+{
+  const registrySupported = sorted(
+    Object.values(sites).filter((s) => s.supported).map((s) => s.domain));
+  if (!supportedHostsTs.startsWith("// GENERATED from server/src/sites/registry.json"))
+    fail("generated", "supportedHosts.ts: missing GENERATED header (hand-edited?)");
+  const countConst = supportedHostsTs.match(/export const SUPPORTED_SITE_COUNT = (\d+);/);
+  if (!countConst) fail("generated", "supportedHosts.ts: SUPPORTED_SITE_COUNT constant missing");
+  else checkCount("generated", "SUPPORTED_SITE_COUNT vs registry supported",
+    Number(countConst[1]), registrySupported.length);
+  if (!eq(supportedHosts, registrySupported))
+    fail("generated", "supportedHosts.ts: host list/order differs from registry supported set (sorted)");
+  const sitesHtml = read("public/sites.html");
+  const listed = [...sitesHtml.matchAll(/(?:\/convert\?site=|\/convert\/)([^"/]+)/g)].map((m) => m[1]);
+  checkSet("generated", "sites.html list vs registry supported", registrySupported, listed);
+  const COUNT_FILES = [
+    "public/alternatives.html", "public/convert.html", "public/converter.html",
+    "public/guide.html", "public/sites.html", "public/web-to-epub.html",
+    "src/pages/AlternativesPage.tsx", "src/pages/ConverterPage.tsx",
+    "src/pages/WebToEpubPage.tsx", "src/utils/backend.ts",
+  ];
+  const claimRe = /(?<!over )\b(\d{3})(?:-site\b|\s+(?:(?:supported|major|novel|serial|pre-configured|web)\s+)*(?:sites?|platforms?|parsers?)\b|\s+list\b)/gi;
+  for (const file of COUNT_FILES) {
+    for (const m of read(file).matchAll(claimRe)) {
+      if (Number(m[1]) !== registrySupported.length)
+        fail("generated", `${file}: stale supported-site count "${m[0]}" (registry: ${registrySupported.length})`);
+    }
+  }
+}
+
 // ---- check 8 (optional): Step 1 baseline completeness ----
 const bIdx = process.argv.indexOf("--baseline");
 if (bIdx >= 0) {

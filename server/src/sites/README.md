@@ -1,16 +1,26 @@
-# Site registry (Steps 2–3 — not read by the app yet)
+# Site registry (Steps 2–4 — not read by the app yet)
 
 `registry.json` is the single per-domain registry being built by the
 10-step parser-registry refactor (plan:
 `~/workspace/proactivity/parser-registry-26dec/step-plan.md`).
-Step 2 seeded it mechanically; **no runtime code reads it yet**, so it
-cannot change behavior. Later steps generate lists from it (Step 4/5),
-validate it (Step 3), and split parsers per site (Step 8/9).
+Step 2 seeded it mechanically; **no runtime code reads it yet**.
+Step 4 generates frontend lists from it (below); later steps generate
+plugin lists (Step 5) and split parsers per site (Step 8/9).
 
-Regenerate (deterministic, idempotent):
+Regenerate registry (deterministic, idempotent):
 
 ```sh
 node scripts/build-registry.mjs
+```
+
+Generate frontend lists from registry (Step 4) — writes
+`src/utils/supportedHosts.ts` (239 hosts + `SUPPORTED_SITE_COUNT`),
+the `public/sites.html` list, and supported-site count text in
+frontend pages/static HTML. Generated files carry a GENERATED header;
+never hand-edit them:
+
+```sh
+node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
 ```
 
 Validate — **run before every deploy**, like the design guard. It

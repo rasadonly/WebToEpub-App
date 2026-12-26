@@ -1,7 +1,10 @@
-// The verified-working supported hosts (backend supportedDomains() set).
-// Synced with server supportedDomains() 22 Dec 2026 (239 hosts;
-// webnovel.com removed as premium). Regenerate from the server list
-// when sites are added/removed — do not hand-edit counts.
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs
+// — do not edit by hand. Change the registry, then re-run:
+//   node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
+// The verified-working supported hosts (backend supportedDomains() set,
+// 239 hosts; webnovel.com excluded as premium).
+export const SUPPORTED_SITE_COUNT = 239;
+
 export const SUPPORTED_HOSTS: string[] = [
   "69shuba.com",
   "adult-fanfiction.org",
