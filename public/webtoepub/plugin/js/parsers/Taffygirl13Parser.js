@@ -1,5 +1,10 @@
 "use strict";
 
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for taffygirl13.wordpress.com: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
+
 parserFactory.register("taffygirl13.wordpress.com", () => new Taffygirl13Parser());
 
 class Taffygirl13Parser extends WordpressBaseParser {
@@ -15,7 +20,6 @@ class Taffygirl13Parser extends WordpressBaseParser {
         if (tables.length == 0) {
             return super.getChapterUrls(dom);
         }
-
         let chapters = [];
         for (let table of tables) {
             let rhs = [];

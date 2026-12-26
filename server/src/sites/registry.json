@@ -31,7 +31,7 @@
     "single-config": 1
    },
    "customHandlerDomains": 184,
-   "generatedWrappers": 35,
+   "generatedWrappers": 39,
    "customInventory": {
     "siteKeyRules": 92,
     "majorSiteRules": 72,
@@ -3112,7 +3112,6 @@
     "custom": null,
     "pluginSpec": null,
     "pluginSpecDeferred": [
-     "method constructor: not a simple pattern",
      "method getChapterUrls: not a simple pattern",
      "method extractSubject: not a simple pattern",
      "method findCoverImageUrl: not a simple pattern",
@@ -11001,14 +11000,48 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
-    "pluginSpec": null,
-    "pluginSpecDeferred": [
-     "method getChapterUrls: not a simple pattern",
-     "method adjustChapterTitle: not a simple pattern",
-     "method findContent: not a simple pattern",
-     "no toc spec",
-     "no content spec"
-    ],
+    "pluginSpec": {
+     "className": "IndowebnovelParser",
+     "domain": "indowebnovel.id",
+     "toc": {
+      "menuSelectors": [
+       "ul.series-chapterlists",
+       "div.lightnovel-episode"
+      ],
+      "adjustTitle": {
+       "stripPattern": "\\r\\n|\\r|\\n|Bahasa Indonesia",
+       "marker": "Chapter"
+      },
+      "reverse": true
+     },
+     "content": {
+      "selectors": [
+       "div#content",
+       "div.entry-content"
+      ],
+      "classNameFallback": {
+       "tag": "div",
+       "className": "123"
+      }
+     },
+     "title": {
+      "selector": "h1.entry-title",
+      "textContent": false
+     },
+     "chapterTitle": {
+      "selector": "h1.entry-title",
+      "textContent": false
+     },
+     "cover": {
+      "selector": "div.lightnovel-thumb"
+     },
+     "infoNodes": {
+      "selector": ".lightnovel-info, .lightnovel-synopsis",
+      "slice": null
+     },
+     "cleanInfoRemove": "script"
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "IndowebnovelParser",
      "toc": [
@@ -17974,7 +18007,6 @@
     "custom": null,
     "pluginSpec": null,
     "pluginSpecDeferred": [
-     "method constructor: not a simple pattern",
      "method getChapterUrls: not a simple pattern",
      "method hyperLinkToChapter: not a simple pattern",
      "method findContent: not a simple pattern",
@@ -18813,12 +18845,38 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
-    "pluginSpec": null,
-    "pluginSpecDeferred": [
-     "method constructor: not a simple pattern",
-     "method getChapterUrls: not a simple pattern",
-     "no toc spec"
-    ],
+    "pluginSpec": {
+     "className": "NobadnovelParser",
+     "domain": "nobadnovel.com",
+     "minimumThrottle": 500,
+     "toc": {
+      "fetchMenuSelector": "#table"
+     },
+     "content": {
+      "selectors": [
+       "div.text-base"
+      ]
+     },
+     "title": {
+      "selector": "title",
+      "textContent": false
+     },
+     "description": {
+      "selector": "div.content"
+     },
+     "chapterTitle": {
+      "selector": "h1",
+      "textContent": false
+     },
+     "cover": {
+      "imgSelector": "img.object-cover"
+     },
+     "infoNodes": {
+      "selector": "div.content",
+      "slice": null
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "NobadnovelParser",
      "toc": [
@@ -29824,7 +29882,8 @@
     "pluginSpecDeferred": [
      "base class ImageCollector not supported",
      "method isImageWrapperElement: not a simple pattern",
-     "method constructor: not a simple pattern"
+     "method constructor: not a simple pattern",
+     "method removeNextAndPreviousChapterHyperlinks: not a simple pattern"
     ],
     "siteConfig": {
      "parser": "ShikkakutranslationsParser",
@@ -31853,10 +31912,26 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
-    "pluginSpec": null,
-    "pluginSpecDeferred": [
-     "method getChapterUrls: not a simple pattern"
-    ],
+    "pluginSpec": {
+     "className": "Taffygirl13Parser",
+     "domain": "taffygirl13.wordpress.com",
+     "baseClass": "WordpressBaseParser",
+     "toc": {
+      "tableSelector": "div.entry-content figure table",
+      "rowSelector": "tr",
+      "cellSelector": "td a"
+     },
+     "content": {
+      "inherited": true,
+      "selectors": [
+       "div.entry-content",
+       "div.post-content",
+       "ul.wp-block-post-template",
+       ".wp-block-cover__inner-container"
+      ]
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "Taffygirl13Parser",
      "toc": [
@@ -34855,11 +34930,38 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
-    "pluginSpec": null,
-    "pluginSpecDeferred": [
-     "method findChapterTitle: not a simple pattern",
-     "method preprocessRawDom: not a simple pattern"
-    ],
+    "pluginSpec": {
+     "className": "WanderinginnParser",
+     "domain": "wanderinginn.com",
+     "baseClass": "WordpressBaseParser",
+     "toc": {
+      "selector": "#table-of-contents a:not(.book-title-num, .volume-book-card)",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div#reader-content"
+      ]
+     },
+     "chapterTitle": {
+      "selector": "h2.elementor-heading-title",
+      "firstNotText": "loading..."
+     },
+     "title": {
+      "constant": "The Wandering Inn"
+     },
+     "author": {
+      "constant": "pirateaba"
+     },
+     "removeNextPrevSelector": "a[href*='https://wanderinginn.com/']",
+     "preprocessAnnotate": {
+      "styleSelector": ".mrsha-write",
+      "style": "font-style: italic;",
+      "classSelector": "span[style*='color:']",
+      "className": "ibooks-dark-theme-use-custom-text-color"
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "WanderinginnParser",
      "toc": [

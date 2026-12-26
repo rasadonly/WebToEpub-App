@@ -1,7 +1,9 @@
-/*
-  Parses files on www.nobadnovel.com
-*/
 "use strict";
+
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for nobadnovel.com: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
 
 parserFactory.register("nobadnovel.com", () => new NobadnovelParser());
 
@@ -25,10 +27,6 @@ class NobadnovelParser extends Parser {
         return dom.querySelector("title");
     }
 
-    extractDescription(dom) {
-        return dom.querySelector("div.content").textContent.trim();
-    }
-
     findChapterTitle(dom) {
         return dom.querySelector("h1");
     }
@@ -39,5 +37,9 @@ class NobadnovelParser extends Parser {
 
     getInformationEpubItemChildNodes(dom) {
         return [...dom.querySelectorAll("div.content")];
+    }
+
+    extractDescription(dom) {
+        return dom.querySelector("div.content").textContent.trim();
     }
 }

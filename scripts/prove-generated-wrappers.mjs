@@ -61,6 +61,17 @@ function fixtureHtml(spec) {
     // toc links live inside content element (inherited WP / contentMenu)
     const sel = spec.content.superFallbackSelector ?? spec.content.selectors[0];
     chunks.push(synthSelector(sel, anchors + `<p>Real chapter prose here.</p>`));
+  } else if (spec.toc.fetchMenuSelector) {
+    chunks.push(synthSelector(spec.toc.fetchMenuSelector, anchors));
+  } else if (spec.toc.menuSelectors) {
+    const as = [1, 2, 3].map((n) =>
+      `<a href="https://example.com/chapter-${n}">Series Bahasa Indonesia Chapter ${n}</a>`).join("");
+    chunks.push(synthSelector(spec.toc.menuSelectors[0], as));
+  } else if (spec.toc.tableSelector) {
+    const rows = [1, 2].map((r) =>
+      `<${spec.toc.rowSelector}><td><a href="https://example.com/chapter-${r}a">Chapter ${r}A</a></td>` +
+      `<td><a href="https://example.com/chapter-${r}b">Chapter ${r}B</a></td></${spec.toc.rowSelector}>`).join("");
+    chunks.push(synthSelector(spec.toc.tableSelector, rows));
   } else if (spec.toc.menuNextSiblingSelector) {
     chunks.push(synthSelector(spec.toc.menuNextSiblingSelector, "Menu") + `<div>${anchors}</div>`);
   } else if (spec.toc.titleSelector) {
@@ -90,12 +101,17 @@ function fixtureHtml(spec) {
   for (const sel of contentSels)
     chunks.push(synthSelector(sel, `<p>Real chapter prose here.</p>` +
       (spec.content.removeInside ? synthSelector(spec.content.removeInside, "JUNKINSIDE") : "") +
+      (spec.preprocessAnnotate ? synthSelector(spec.preprocessAnnotate.styleSelector, "Styled") +
+        `<span style="color: red">Colored</span>` : "") +
       (spec.preprocessFootnotes ? synthSelector(spec.preprocessFootnotes.removeSelector, "JUNKFOOT") +
         synthSelector(spec.preprocessFootnotes.footnoteSelector, "Footnote") : "") +
       (spec.removeUnwanted ? synthSelector(spec.removeUnwanted.selector, "JUNK") : "") +
       (spec.authorNotes ? synthSelector(spec.authorNotes.selector, "Author note") : "")));
   if (spec.title?.selector) chunks.push(synthSelector(spec.title.selector, "The Book Title"));
-  if (spec.chapterTitle?.selector) chunks.push(synthSelector(spec.chapterTitle.selector, "Chapter One Title"));
+  if (spec.chapterTitle?.firstNotText) {
+    chunks.push(synthSelector(spec.chapterTitle.selector, spec.chapterTitle.firstNotText));
+    chunks.push(synthSelector(spec.chapterTitle.selector, "Chapter One Title"));
+  } else if (spec.chapterTitle?.selector) chunks.push(synthSelector(spec.chapterTitle.selector, "Chapter One Title"));
   if (spec.author?.labelSelector) chunks.push(synthSelector(spec.author.labelSelector, `${spec.author.labelIncludes} <a href="https://example.com/a">Jane Author</a>`));
   else if (spec.author?.selector) chunks.push(synthSelector(spec.author.selector, spec.author.replace ? `${spec.author.replace[0]}Jane Author` : "Jane Author"));
   if (spec.cover?.imgSelector) chunks.push(synthSelector(spec.cover.imgSelector, "", ` src="https://example.com/cover.jpg"`));
@@ -156,7 +172,7 @@ function loadParser(src, className) {
     },
     util: sandboxUtil,
     HttpClient: { wrapFetch: async (url, options) => ({
-      responseXML: `fetched:${url}:${options?.makeTextDecoder ? options.makeTextDecoder().encoding : "none"}`,
+      responseXML: sandbox.__tocDoc ?? `fetched:${url}:${options?.makeTextDecoder ? options.makeTextDecoder().encoding : "none"}`,
     }) },
     TextDecoder,
     document: { getElementById: () => ({ hidden: true }) },
@@ -183,10 +199,12 @@ for (const [domain, entry] of eligible) {
   const html = fixtureHtml(spec);
   const results = {};
   for (const [label, src] of [["hand", handSrc], ["generated", genSrc]]) {
-    const { cls, registrations } = loadParser(src, spec.className);
+    const { cls, registrations, sandbox } = loadParser(src, spec.className);
+    sandbox.__tocDoc = parseHTML(html).document;
     const parser = new cls();
     const dom = parseHTML(html).document;
     const out = {};
+    if (spec.minimumThrottle) out.minimumThrottle = parser.minimumThrottle;
     out.registered = registrations.map(([d]) => d);
     out.toc = (await parser.getChapterUrls(dom)).map((c) => [c.sourceUrl, c.title?.trim()]);
     const dom2 = parseHTML(html).document;
@@ -205,10 +223,11 @@ for (const [domain, entry] of eligible) {
       parser.removeUnwantedElementsFromContentElement(content);
       out.afterRemove = text(content) + "|super=" + (content.dataset.superRemoved ?? "0");
     }
-    if (spec.preprocessRemove || spec.authorNotes || spec.preprocessFootnotes) {
+    if (spec.preprocessRemove || spec.authorNotes || spec.preprocessFootnotes || spec.preprocessAnnotate) {
       const d = parseHTML(html).document;
       parser.preprocessRawDom(d);
-      out.afterPreprocess = text(d.body) + "|fn=" + (parser.findContent(d)?.dataset.footnotesMoved ?? "-");
+      out.afterPreprocess = text(d.body) + "|fn=" + (parser.findContent(d)?.dataset.footnotesMoved ?? "-") +
+        "|html=" + d.body.innerHTML.replace(/\s+/g, " ");
     }
     if (spec.parentMoveSelector) {
       const d = parseHTML(`<!DOCTYPE html><body><p><a href="https://example.com/c1">C1</a></p></body>`).document;

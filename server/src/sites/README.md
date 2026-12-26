@@ -206,3 +206,9 @@ next-sibling menu toc + footnote preprocess. 6 more generated
 wrappers (35 total): dummynovels, ffxs8, m.sjks88, powanjuan,
 secondlifetranslations, translationchicken. Remaining exact:
 24 family/multi (registry-unified, files stay), 20 single deferred.
+Exact batch C: fetch-menu toc + throttle constructor, menu-fallback +
+title-adjust toc, table-column toc, first-not-loading chapter title,
+style/class annotate preprocess. 4 more generated wrappers (39
+total): indowebnovel, nobadnovel, taffygirl13, wanderinginn.
+Remaining exact: 24 family/multi (registry-unified), 16 single
+deferred (fetch/pagination/transform logic, reasons in registry).

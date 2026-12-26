@@ -1,5 +1,10 @@
 "use strict";
 
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for indowebnovel.id: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
+
 parserFactory.register("indowebnovel.id", () => new IndowebnovelParser());
 
 class IndowebnovelParser extends Parser {
@@ -25,12 +30,9 @@ class IndowebnovelParser extends Parser {
     }
 
     findContent(dom) {
-        // Site redesigned (verified 26 Dec 2026): prose is in div#content;
-        // old div.123 / div.entry-content kept as fallbacks.
-        return dom.querySelector("div#content") ||
-            dom.querySelector("div.entry-content") ||
-            [...dom.querySelectorAll("div")]
-                .filter(d => d.className === "123")[0];
+        return dom.querySelector("div#content")
+            || dom.querySelector("div.entry-content")
+            || [...dom.querySelectorAll("div")].filter(d => d.className === "123")[0];
     }
 
     extractTitleImpl(dom) {

@@ -44,7 +44,7 @@ function parseMethods(src) {
 /** Normalize a method body for pattern matching: collapse whitespace,
  *  join string concatenations "a" + "b" -> "ab". */
 function norm(body) {
-  let s = body.replace(/\s+/g, " ").trim();
+  let s = body.replace(/(^|\n)\s*\/\/[^\n]*/g, " ").replace(/\s+/g, " ").trim();
   s = s.replace(/"([^"]*)"\s*\+\s*"([^"]*)"/g, (_, a, b) => `"${a}${b}"`);
   return s;
 }
@@ -70,9 +70,12 @@ export function extractPluginSpec(src, domain) {
     const b = norm(method.body);
     const bad = () => reasons.push(`method ${method.name}: not a simple pattern`);
     switch (method.name) {
-      case "constructor":
-        if (b !== "super();") bad();
+      case "constructor": {
+        if (b === "super();") break;
+        const m = b.match(/^super\(\); this\.minimumThrottle = (\d+);$/);
+        if (m) spec.minimumThrottle = +m[1]; else bad();
         break;
+      }
       case "getChapterUrls": {
         let m = b.match(/^return \[\.\.\.dom\.querySelectorAll\("([^"]+)"\)\](\s*\.reverse\(\))?\s*\.map\(\(?(\w+)\)? => util\.hyperLinkToChapter\(\3\)\)(\s*\.reverse\(\))?;$/);
         if (m) { spec.toc = { selector: m[1], reverse: !!(m[2] || m[4]) }; break; }
@@ -88,10 +91,25 @@ export function extractPluginSpec(src, domain) {
         // anchors with title from child element text
         m = b.match(/^return \[\.\.\.dom\.querySelectorAll\("([^"]+)"\)\] \.map\(link => \(\{ sourceUrl: link\.href, title: link\.querySelector\("([^"]+)"\)\.innerText\.trim\(\), \}\)\);$/);
         if (m) { spec.toc = { selector: m[1], titleSelector: m[2] }; break; }
+        // fetch toc page then menu list (nobadnovel)
+        m = b.match(/^let (\w+) = \(await HttpClient\.wrapFetch\(dom\.baseURI\)\)\.responseXML; let (\w+) = \1\.querySelector\("([^"]+)"\); return util\.hyperlinksToChapterList\(\2\);$/);
+        if (m) { spec.toc = { fetchMenuSelector: m[3] }; break; }
+        // menu selector fallback + title adjustment + reverse (indowebnovel)
+        m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\) \|\| dom\.querySelector\("([^"]+)"\); return util\.hyperlinksToChapterList\(\1\) \.map\(this\.adjustChapterTitle\) \.reverse\(\);$/);
+        if (m) { spec.toc = { menuSelectors: [m[2], m[3]], adjustTitle: true, reverse: true }; break; }
+        // table-column toc with super fallback (taffygirl13)
+        m = b.match(/^let tables = \[\.\.\.dom\.querySelectorAll\("([^"]+)"\)\] \.map\(table => \[\.\.\.table\.querySelectorAll\("([^"]+)"\)\] \.map\(row => \[\.\.\.row\.querySelectorAll\("([^"]+)"\)\]\) \); if \(tables\.length == 0\) \{ return super\.getChapterUrls\(dom\); \} let chapters = \[\]; for \(let table of tables\) \{ let rhs = \[\]; for \(let row of table\) \{ chapters\.push\(row\[0\]\); if \(row\.length == 2\) \{ rhs\.push\(row\[1\]\); \} \} chapters = chapters\.concat\(rhs\); \} return chapters\.map\(a => util\.hyperLinkToChapter\(a\)\);$/);
+        if (m) { spec.toc = { tableSelector: m[1], rowSelector: m[2], cellSelector: m[3] }; break; }
         // toc = links inside findContent()
         m = b.match(/^let (\w+) = this\.findContent\(dom\); return (?:Promise\.resolve\()?util\.hyperlinksToChapterList\(\1\)\)?;$/);
         if (m) { spec.toc = { contentMenu: true }; break; }
         bad(); break;
+      }
+      case "adjustChapterTitle": {
+        const m = b.match(/^let title = chapter\.title\.replace\(\/(.+)\/g, ""\); let index = title\.indexOf\("([^"]+)"\); if \(0 < index\) \{ title = title\.substring\(index\); \} chapter\.title = title\.trim\(\); return chapter;$/);
+        if (m && spec.toc?.adjustTitle) spec.toc.adjustTitle = { stripPattern: m[1], marker: m[2] };
+        else bad();
+        break;
       }
       case "buildChapterList":
         if (!spec.toc?.containerSelector) bad();
@@ -105,6 +123,9 @@ export function extractPluginSpec(src, domain) {
         // selector content with junk elements removed in place
         m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\); let (\w+) = \1\.querySelectorAll\("([^"]+)"\); ?for \(let element of \3\) \{ element\.remove\(\); \} return \1;$/);
         if (m) { spec.content = { selectors: [m[2]], removeInside: m[4] }; break; }
+        // selector chain + className-equality fallback (indowebnovel div.123)
+        m = b.match(/^return dom\.querySelector\("([^"]+)"\) \|\| dom\.querySelector\("([^"]+)"\) \|\| \[\.\.\.dom\.querySelectorAll\("([^"]+)"\)\] \.filter\(d => d\.className === "([^"]+)"\)\[0\];$/);
+        if (m) { spec.content = { selectors: [m[1], m[2]], classNameFallback: { tag: m[3], className: m[4] } }; break; }
         // content with featured element moved to front
         m = b.match(/^let (\w+) = dom\.querySelector\("([^"]+)"\); let (\w+) = dom\.querySelector\("([^"]+)"\); if \(\3 !== null\) \{ \3\.remove\(\); \1\.insertBefore\(\3, \1\.children\[0\]\); \} return \1;$/);
         if (m) { spec.content = { selectors: [m[2]], featureSelector: m[4] }; break; }
@@ -116,6 +137,8 @@ export function extractPluginSpec(src, domain) {
         let m = b.match(/^return dom\.querySelector\("([^"]+)"\)(\.textContent)?;$/);
         if (m) { spec[field] = { selector: m[1], textContent: !!m[2] }; break; }
         if (b === "return dom.title;") { spec[field] = { domTitle: true }; break; }
+        m = b.match(/^const (\w+) = dom\.querySelectorAll\("([^"]+)"\); for \(const (\w+) of \1\) \{ if \(\3\.textContent\.trim\(\) !== "([^"]+)"\) \{ return \3; \} \} return null;$/);
+        if (m) { spec[field] = { selector: m[2], firstNotText: m[4] }; break; }
         m = b.match(/^return \[\.\.\.dom\.querySelectorAll\("([^"]+)"\)\]\.pop\(\);$/);
         if (m) { spec[field] = { selector: m[1], pop: true }; break; }
         m = b.match(/^return "([^"]*)";$/);
@@ -189,6 +212,9 @@ export function extractPluginSpec(src, domain) {
         // remove junk in content + move footnotes
         m = b.match(/^let (\w+) = this\.findContent\(webPageDom\); util\.removeChildElementsMatchingSelector\(\1, "([^"]+)"\); let (\w+) = \[\.\.\.\1\.querySelectorAll\("([^"]+)"\)\]; this\.moveFootnotes\(webPageDom, \1, \3\);$/);
         if (m) { spec.preprocessFootnotes = { removeSelector: m[2], footnoteSelector: m[4] }; break; }
+        // style + class annotation loops over content (wanderinginn)
+        m = b.match(/^const (\w+) = this\.findContent\(webPageDom\); if \(\1\) \{ for \(const (\w+) of \1\.querySelectorAll\("([^"]+)"\)\) \{ \2\.setAttribute\("style", "([^"]+)"\); \} for \(const (\w+) of \1\.querySelectorAll\("([^"]+)"\)\) \{ \5\.classList\.add\("([^"]+)"\); \} \}$/);
+        if (m) { spec.preprocessAnnotate = { styleSelector: m[3], style: m[4], classSelector: m[6], className: m[7] }; break; }
         bad(); break;
       }
       case "populateUIImpl":
@@ -253,10 +279,38 @@ export function renderWrapper(spec) {
   L.push(`parserFactory.register(${q(spec.domain)}, () => new ${spec.className}());`);
   L.push("");
   L.push(`class ${spec.className} extends ${spec.baseClass ?? "Parser"} {`);
-  L.push("    constructor() {", "        super();", "    }", "");
+  L.push("    constructor() {", "        super();");
+  if (spec.minimumThrottle) L.push(`        this.minimumThrottle = ${spec.minimumThrottle};`);
+  L.push("    }", "");
   // toc
   if (spec.toc.inherited) {
     // getChapterUrls inherited from WordpressBaseParser — no override.
+  } else if (spec.toc.fetchMenuSelector) {
+    L.push("    async getChapterUrls(dom) {");
+    L.push("        let tocHtml = (await HttpClient.wrapFetch(dom.baseURI)).responseXML;");
+    L.push(`        let table = tocHtml.querySelector(${q(spec.toc.fetchMenuSelector)});`);
+    L.push("        return util.hyperlinksToChapterList(table);", "    }", "");
+  } else if (spec.toc.menuSelectors) {
+    L.push("    async getChapterUrls(dom) {");
+    L.push(`        let menu = dom.querySelector(${q(spec.toc.menuSelectors[0])}) || dom.querySelector(${q(spec.toc.menuSelectors[1])});`);
+    L.push("        return util.hyperlinksToChapterList(menu)");
+    L.push("            .map(this.adjustChapterTitle)", "            .reverse();", "    }", "");
+    L.push("    adjustChapterTitle(chapter) {");
+    L.push(`        let title = chapter.title.replace(/${spec.toc.adjustTitle.stripPattern}/g, "");`);
+    L.push(`        let index = title.indexOf(${q(spec.toc.adjustTitle.marker)});`);
+    L.push("        if (0 < index) {", "            title = title.substring(index);", "        }");
+    L.push("        chapter.title = title.trim();", "        return chapter;", "    }", "");
+  } else if (spec.toc.tableSelector) {
+    L.push("    async getChapterUrls(dom) {");
+    L.push(`        let tables = [...dom.querySelectorAll(${q(spec.toc.tableSelector)})]`);
+    L.push(`            .map(table => [...table.querySelectorAll(${q(spec.toc.rowSelector)})]`);
+    L.push(`                .map(row => [...row.querySelectorAll(${q(spec.toc.cellSelector)})])`, "            );");
+    L.push("        if (tables.length == 0) {", "            return super.getChapterUrls(dom);", "        }");
+    L.push("        let chapters = [];", "        for (let table of tables) {", "            let rhs = [];");
+    L.push("            for (let row of table) {", "                chapters.push(row[0]);");
+    L.push("                if (row.length == 2) {", "                    rhs.push(row[1]);", "                }", "            }");
+    L.push("            chapters = chapters.concat(rhs);", "        }");
+    L.push("        return chapters.map(a => util.hyperLinkToChapter(a));", "    }", "");
   } else if (spec.toc.menuNextSiblingSelector) {
     L.push("    async getChapterUrls(dom) {");
     L.push(`        let menu = dom.querySelector(${q(spec.toc.menuNextSiblingSelector)}).nextElementSibling;`);
@@ -318,7 +372,10 @@ export function renderWrapper(spec) {
     L.push("        return temp;", "    }", "");
   } else {
     L.push("    findContent(dom) {");
-    L.push("        return " + spec.content.selectors.map((s) => `dom.querySelector(${q(s)})`).join("\n            || ") + ";");
+    L.push("        return " + spec.content.selectors.map((s) => `dom.querySelector(${q(s)})`).join("\n            || ") +
+      (spec.content.classNameFallback
+        ? `\n            || [...dom.querySelectorAll(${q(spec.content.classNameFallback.tag)})].filter(d => d.className === ${q(spec.content.classNameFallback.className)})[0]`
+        : "") + ";");
     L.push("    }", "");
   }
   const simple = (name, field) => {
@@ -326,6 +383,12 @@ export function renderWrapper(spec) {
     L.push(`    ${name}(dom) {`);
     if (spec[field].domTitle) L.push("        return dom.title;");
     else if (spec[field].constant !== undefined) L.push(`        return ${q(spec[field].constant)};`);
+    else if (spec[field].firstNotText) {
+      L.push(`        const titles = dom.querySelectorAll(${q(spec[field].selector)});`);
+      L.push("        for (const title of titles) {");
+      L.push(`            if (title.textContent.trim() !== ${q(spec[field].firstNotText)}) {`);
+      L.push("                return title;", "            }", "        }", "        return null;");
+    }
     else if (spec[field].pop) L.push(`        return [...dom.querySelectorAll(${q(spec[field].selector)})].pop();`);
     else L.push(`        return dom.querySelector(${q(spec[field].selector)})${spec[field].textContent ? ".textContent" : ""};`);
     L.push("    }", "");
@@ -450,6 +513,16 @@ export function renderWrapper(spec) {
     L.push(`        util.removeChildElementsMatchingSelector(content, ${q(spec.preprocessFootnotes.removeSelector)});`);
     L.push(`        let footnotes = [...content.querySelectorAll(${q(spec.preprocessFootnotes.footnoteSelector)})];`);
     L.push("        this.moveFootnotes(webPageDom, content, footnotes);", "    }", "");
+  }
+  if (spec.preprocessAnnotate) {
+    const a = spec.preprocessAnnotate;
+    L.push("    preprocessRawDom(webPageDom) {");
+    L.push("        const content = this.findContent(webPageDom);");
+    L.push("        if (content) {");
+    L.push(`            for (const element of content.querySelectorAll(${q(a.styleSelector)})) {`);
+    L.push(`                element.setAttribute("style", ${q(a.style)});`, "            }");
+    L.push(`            for (const span of content.querySelectorAll(${q(a.classSelector)})) {`);
+    L.push(`                span.classList.add(${q(a.className)});`, "            }", "        }", "    }", "");
   }
   if (spec.fetchChapter) {
     L.push("    async fetchChapter(url) {");
