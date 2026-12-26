@@ -1,0 +1,31 @@
+// Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
+import { retryTocPage, smartGetText } from "../fetch/http.js";
+import { regexLinks } from "../parsers/_shared.js";
+
+// --- Wuxia.click (WuxiaWorld.eu-family software): the book page paginates
+// its chapter list inline at ?page=N (~100 per page); chapters live at
+// /chapter/{slug}-{n}.
+export async function tocWuxiaClick(startUrl) {
+  const u = new URL(startUrl);
+  const slug = u.pathname.split('/').filter(Boolean).pop();
+  if (!slug) return [];
+  const base = `${u.origin}/novel/${slug}`;
+  const byNum = new Map();
+  const collect = (html) => {
+    for (const item of regexLinks(html, u.origin, /\/chapter\//)) {
+      const n = parseInt(item.url.match(/-(\d+)\/?$/)?.[1] || '0', 10);
+      if (n && item.url.includes(`/chapter/${slug}-`)) byNum.set(n, item);
+    }
+  };
+  const first = await smartGetText(base);
+  collect(first);
+  let maxPage = 1;
+  for (const m of first.matchAll(/[?&]page=(\d+)/g)) maxPage = Math.max(maxPage, parseInt(m[1], 10));
+  for (let p = 2; p <= Math.min(maxPage, 80); p++) {
+    let html;
+    html = await retryTocPage(() => smartGetText(`${base}?page=${p}`), byNum.size);
+    if (!html) break;
+    collect(html);
+  }
+  return [...byNum.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+}
