@@ -12318,7 +12318,10 @@
      "parser": "KakuyomuParser",
      "toc": [],
      "content": [
-      "div.widget-episode"
+      "div.widget-episode",
+      ".widget-episodeBody",
+      ".js-episode-body",
+      "article.widget-episodeBody"
      ]
     },
     "pluginParserFiles": [
@@ -12339,10 +12342,22 @@
       {
        "sel": "div.widget-episode",
        "matchedIn": "subclass"
+      },
+      {
+       "sel": ".widget-episodeBody",
+       "matchedIn": "none"
+      },
+      {
+       "sel": ".js-episode-body",
+       "matchedIn": "none"
+      },
+      {
+       "sel": "article.widget-episodeBody",
+       "matchedIn": "none"
       }
      ],
-     "contentOverall": "full",
-     "overall": "full"
+     "contentOverall": "partial",
+     "overall": "partial"
     },
     "duplicateClass": "custom-superset"
    },
@@ -25440,7 +25455,7 @@
     "siteConfig": {
      "parser": "PtwxzParser",
      "toc": [
-      "#content table tbody tr td table caption a a",
+      "#content table tbody tr td table caption a",
       "div.centent a"
      ],
      "content": [
@@ -25463,8 +25478,8 @@
      ],
      "toc": [
       {
-       "sel": "#content table tbody tr td table caption a a",
-       "matchedIn": "derived-subclass"
+       "sel": "#content table tbody tr td table caption a",
+       "matchedIn": "subclass"
       },
       {
        "sel": "div.centent a",
@@ -30222,11 +30237,13 @@
       "#content a"
      ],
      "content": [
-      "article",
       "div.entry-content",
       "div.post-content",
       "ul.wp-block-post-template",
-      ".wp-block-cover__inner-container"
+      ".wp-block-cover__inner-container",
+      "article .entry-content",
+      ".entry-content",
+      "article"
      ]
     },
     "pluginParserFiles": [
@@ -30263,10 +30280,6 @@
      ],
      "content": [
       {
-       "sel": "article",
-       "matchedIn": "subclass"
-      },
-      {
        "sel": "div.entry-content",
        "matchedIn": "base"
       },
@@ -30281,6 +30294,18 @@
       {
        "sel": ".wp-block-cover__inner-container",
        "matchedIn": "base"
+      },
+      {
+       "sel": "article .entry-content",
+       "matchedIn": "server-fallback"
+      },
+      {
+       "sel": ".entry-content",
+       "matchedIn": "base"
+      },
+      {
+       "sel": "article",
+       "matchedIn": "subclass"
       }
      ],
      "contentOverall": "full",
@@ -31654,6 +31679,9 @@
       "div#index-list a"
      ],
      "content": [
+      "#chapter_body",
+      ".chapter-text",
+      "div#story",
       "article"
      ]
     },
@@ -31677,6 +31705,18 @@
       }
      ],
      "content": [
+      {
+       "sel": "#chapter_body",
+       "matchedIn": "server-fallback"
+      },
+      {
+       "sel": ".chapter-text",
+       "matchedIn": "server-fallback"
+      },
+      {
+       "sel": "div#story",
+       "matchedIn": "server-fallback"
+      },
       {
        "sel": "article",
        "matchedIn": "subclass"
@@ -36630,7 +36670,9 @@
       "#chapterlist a"
      ],
      "content": [
+      "#chr-content",
       "#chapter-content",
+      "div.chapter-content",
       ".chapter-content"
      ]
     },
@@ -37406,7 +37448,9 @@
      "parser": "WuxiaworldeuParser",
      "toc": [],
      "content": [
-      "#chapterText"
+      "#chapterText",
+      "#chapter-content",
+      ".reader-text"
      ]
     },
     "pluginParserFiles": [
@@ -37427,10 +37471,18 @@
       {
        "sel": "#chapterText",
        "matchedIn": "subclass"
+      },
+      {
+       "sel": "#chapter-content",
+       "matchedIn": "none"
+      },
+      {
+       "sel": ".reader-text",
+       "matchedIn": "none"
       }
      ],
-     "contentOverall": "full",
-     "overall": "full"
+     "contentOverall": "partial",
+     "overall": "partial"
     },
     "duplicateClass": "custom-superset"
    },
@@ -37808,7 +37860,8 @@
      "parser": "FanFictionParser",
      "toc": [],
      "content": [
-      "div.storytext"
+      "div.storytext",
+      "#storytext"
      ]
     },
     "pluginParserFiles": [
@@ -37829,10 +37882,14 @@
       {
        "sel": "div.storytext",
        "matchedIn": "subclass"
+      },
+      {
+       "sel": "#storytext",
+       "matchedIn": "none"
       }
      ],
-     "contentOverall": "full",
-     "overall": "full"
+     "contentOverall": "partial",
+     "overall": "partial"
     },
     "duplicateClass": "custom-superset"
    },
@@ -37876,7 +37933,8 @@
      "parser": "FanFictionParser",
      "toc": [],
      "content": [
-      "div.storytext"
+      "div.storytext",
+      "#storytext"
      ]
     },
     "pluginParserFiles": [
@@ -37897,10 +37955,14 @@
       {
        "sel": "div.storytext",
        "matchedIn": "subclass"
+      },
+      {
+       "sel": "#storytext",
+       "matchedIn": "none"
       }
      ],
-     "contentOverall": "full",
-     "overall": "full"
+     "contentOverall": "partial",
+     "overall": "partial"
     },
     "duplicateClass": "custom-superset"
    },

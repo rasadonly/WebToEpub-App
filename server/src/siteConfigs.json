@@ -506,7 +506,10 @@
     "parser": "KakuyomuParser",
     "toc": [],
     "content": [
-      "div.widget-episode"
+      "div.widget-episode",
+      ".widget-episodeBody",
+      ".js-episode-body",
+      "article.widget-episodeBody"
     ]
   },
   "karistudio.com": {
@@ -1046,7 +1049,7 @@
   "piaotia.com": {
     "parser": "PtwxzParser",
     "toc": [
-      "#content table tbody tr td table caption a a",
+      "#content table tbody tr td table caption a",
       "div.centent a"
     ],
     "content": [
@@ -1303,11 +1306,13 @@
       "#content a"
     ],
     "content": [
-      "article",
       "div.entry-content",
       "div.post-content",
       "ul.wp-block-post-template",
-      ".wp-block-cover__inner-container"
+      ".wp-block-cover__inner-container",
+      "article .entry-content",
+      ".entry-content",
+      "article"
     ]
   },
   "skydemonorder.com": {
@@ -1369,6 +1374,9 @@
       "div#index-list a"
     ],
     "content": [
+      "#chapter_body",
+      ".chapter-text",
+      "div#story",
       "article"
     ]
   },
@@ -1623,7 +1631,9 @@
       "#chapterlist a"
     ],
     "content": [
+      "#chr-content",
       "#chapter-content",
+      "div.chapter-content",
       ".chapter-content"
     ]
   },
@@ -1652,7 +1662,9 @@
     "parser": "WuxiaworldeuParser",
     "toc": [],
     "content": [
-      "#chapterText"
+      "#chapterText",
+      "#chapter-content",
+      ".reader-text"
     ]
   },
   "wuxiaworld.site": {
@@ -1675,14 +1687,16 @@
     "parser": "FanFictionParser",
     "toc": [],
     "content": [
-      "div.storytext"
+      "div.storytext",
+      "#storytext"
     ]
   },
   "www.fictionpress.com": {
     "parser": "FanFictionParser",
     "toc": [],
     "content": [
-      "div.storytext"
+      "div.storytext",
+      "#storytext"
     ]
   },
   "xbanxia.cc": {

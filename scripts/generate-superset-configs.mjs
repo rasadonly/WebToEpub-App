@@ -67,12 +67,12 @@ for (const domain of domains) {
   const toc = cleanToc([
     ...(existing?.toc || []),
     ...(plugin?.toc || []),
-  ]).slice(0, 6);
+  ]).slice(0, 8);
   const content = cleanContent([
     ...(plugin?.content || []),
     ...bodySels,
     ...(existing?.content || []),
-  ]).slice(0, 6);
+  ]).slice(0, 8);
   if (!toc.length && !content.length) {
     console.log(`${domain}: DEFERRED no selectors (plugin=${plugin?.parser || "none"} apiOnly=${plugin?.apiOnly ?? "?"})`);
     continue;
