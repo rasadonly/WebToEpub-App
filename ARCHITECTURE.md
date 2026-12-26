@@ -14,6 +14,8 @@ linktoepub.com
 │   ├── components/
 │   │   ├── ConversionForm.tsx   search UI + convert + live-reader entry
 │   │   ├── LiveReaderModal.tsx  server-first, plugin-engine fallback, TTS
+│   │   ├── EpubReaderModal.tsx  opens EPUB files (epub.js), TTS
+│   │   ├── reader/              shared by both: controls, settings, read-aloud
 │   │   └── ForumModal.tsx       Supabase forum
 │   └── utils/
 │       ├── backend.ts           server API wrappers (jobs, toc, search)
