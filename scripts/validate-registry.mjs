@@ -1,0 +1,284 @@
+#!/usr/bin/env node
+/**
+ * validate-registry.mjs — Step 3 of the parser-registry refactor (26 Dec 2026).
+ *
+ * Fails (exit 1, naming the exact domain/file that drifted) if
+ * server/src/sites/registry.json disagrees with reality. Facts are
+ * RE-DERIVED here from the source files — this is not "re-run the seed
+ * and diff"; each system is checked field by field so a failure says
+ * which domain/file/list drifted and in which direction.
+ *
+ * Run before every deploy (like the design guard):
+ *   node scripts/validate-registry.mjs
+ * Optional Step 1 baseline completeness check:
+ *   node scripts/validate-registry.mjs --baseline ~/workspace/proactivity/parser-registry-26dec/baseline.json
+ *
+ * Tooling only: reads files, writes nothing, app does not import it.
+ */
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p) => readFileSync(join(ROOT, p), "utf8");
+const readJson = (p) => JSON.parse(read(p));
+const sorted = (a) => [...a].sort();
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+const errors = [];
+const fail = (check, detail) => errors.push(`[${check}] ${detail}`);
+/** Compare two sets; report exact missing/extra members. */
+function checkSet(check, label, expected, actual) {
+  const exp = new Set(expected), act = new Set(actual);
+  for (const x of sorted(exp)) if (!act.has(x)) fail(check, `${label}: missing ${x}`);
+  for (const x of sorted(act)) if (!exp.has(x)) fail(check, `${label}: unexpected ${x}`);
+}
+function checkCount(check, label, expected, actual) {
+  if (expected !== actual) fail(check, `${label}: registry says ${expected}, reality is ${actual}`);
+}
+
+// ---- extraction helpers (same source markers as build-registry.mjs) ----
+function quotedStrings(slice) {
+  return [...slice.matchAll(/"([^"\n]+)"|'([^'\n]+)'/g)].map((m) => m[1] ?? m[2]);
+}
+function arraySlice(src, marker) {
+  const i = src.indexOf(marker);
+  if (i < 0) { fail("extract", `marker not found: ${marker}`); return "[]"; }
+  const m = src.slice(i).match(/(?:=|return)\s*(?:new Set\()?\[/);
+  if (!m) { fail("extract", `array literal not found after: ${marker}`); return "[]"; }
+  const open = i + m.index + m[0].length - 1;
+  let depth = 0;
+  for (let j = open; j < src.length; j++) {
+    if (src[j] === "[") depth++;
+    else if (src[j] === "]" && --depth === 0) return src.slice(open, j + 1);
+  }
+  fail("extract", `unterminated array after: ${marker}`);
+  return "[]";
+}
+const domainList = (src, marker) =>
+  quotedStrings(arraySlice(src, marker)).filter((s) => /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(s));
+
+// ---- re-derive reality from sources ----
+const registry = readJson("server/src/sites/registry.json");
+const sites = registry.sites ?? {};
+const siteConfigs = readJson("server/src/siteConfigs.json");
+const proxyServer = readJson("server/src/proxyMap.json");
+const proxyFrontend = readJson("src/utils/proxyMap.json");
+const fetcher = read("server/src/fetcher.js");
+const indexJs = read("server/src/index.js");
+const backendTs = read("src/utils/backend.ts");
+const supportedHostsTs = read("src/utils/supportedHosts.ts");
+const frontendSiteConfigsTs = read("src/utils/siteConfigs.ts");
+const localWorkerTs = read("src/utils/localWorker.ts");
+const siteSearchEngine = read("public/webtoepub/plugin/js/SiteSearchEngine.js");
+const firecrawlSession = read("server/src/firecrawlSession.js");
+const popupHtml = read("public/webtoepub/plugin/popup.html");
+const liveReaderHtml = read("public/webtoepub/plugin/live-reader.html");
+
+const supportedHead = domainList(fetcher, "export function supportedDomains()");
+const majorDomains = domainList(fetcher, "const MAJOR_DOMAINS = [");
+const supportedDomains = sorted(new Set([...supportedHead, ...majorDomains, ...Object.keys(siteConfigs)]));
+const supportedHosts = domainList(supportedHostsTs, "export const SUPPORTED_HOSTS");
+const backendSupported = domainList(backendTs, "export const BACKEND_SUPPORTED_HOSTS");
+const herokuOnly = domainList(backendTs, "export const HEROKU_ONLY_HOSTS");
+const engineSearchHosts = domainList(siteSearchEngine, "static WORKING_HOSTS");
+const firecrawlHosts = domainList(firecrawlSession, "const DEFAULT_HOSTS = [");
+const altareProxyHosts = (() => {
+  const m = indexJs.match(/ALTARE_PROXY_HOSTS \|\|\s*\n?\s*"([^"]+)"/);
+  return m ? m[1].split(",").map((s) => s.trim()).filter(Boolean) : [];
+})();
+const frontendConfigDomains = [...frontendSiteConfigsTs.matchAll(/domain:\s*'([^']+)'/g)].map((m) => m[1]);
+
+const parsersDir = "public/webtoepub/plugin/js/parsers";
+const parserFiles = sorted(readdirSync(join(ROOT, parsersDir)));
+const pluginByDomain = new Map();
+const manualSelect = [], patternParsers = [], filesWithRegistration = new Set();
+for (const file of parserFiles) {
+  if (!file.endsWith(".js")) continue;
+  const src = read(join(parsersDir, file));
+  for (const m of src.matchAll(/parserFactory\.(register|registerDeadSite)\(\s*"([^"]+)"/g)) {
+    filesWithRegistration.add(file);
+    const e = pluginByDomain.get(m[2]) ?? { files: new Set(), dead: false };
+    e.files.add(file);
+    if (m[1] === "registerDeadSite") e.dead = true;
+    pluginByDomain.set(m[2], e);
+  }
+  for (const m of src.matchAll(/parserFactory\.registerManualSelect\(\s*"([^"]+)"/g)) {
+    filesWithRegistration.add(file); manualSelect.push({ name: m[1], file });
+  }
+  for (const m of src.matchAll(/parserFactory\.(registerRule|registerUrlRule)\(/g)) {
+    filesWithRegistration.add(file); patternParsers.push({ file, kind: m[1] });
+  }
+}
+const popupScripts = [...popupHtml.matchAll(/parsers\/([A-Za-z0-9_.-]+\.js)/g)].map((m) => m[1]);
+const liveReaderScripts = [...liveReaderHtml.matchAll(/js\/parsers\/([A-Za-z0-9_.-]+\.js)/g)].map((m) => m[1]);
+const searchFns = [...fetcher.matchAll(/export async function (search\w+)\(/g)].map((m) => m[1]);
+const searchRoutes = sorted(new Set([
+  ...[...indexJs.matchAll(/app\.get\("(\/api\/[\w-]+\/search)"/g)].map((m) => m[1]),
+  ...[...indexJs.matchAll(/\["(\/api\/[\w-]+\/search)",\s*search\w+\]/g)].map((m) => m[1]),
+]));
+const searchWrappers = [...backendTs.matchAll(/export async function (search\w+)\(/g)].map((m) => m[1]);
+function fnBody(src, name) {
+  const i = src.indexOf(`function ${name}(`);
+  if (i < 0) return "";
+  const next = src.indexOf("\nexport ", i + 1);
+  return src.slice(i, next < 0 ? undefined : next);
+}
+const searchFnBodies = new Map(searchFns.map((f) => [f, fnBody(fetcher, f)]));
+const localWorkerHostPatterns = sorted(new Set(
+  [...localWorkerTs.matchAll(/hostname\.includes\("([^"]+)"\)/g)].map((m) => m[1])));
+const localWorkerDomains = localWorkerHostPatterns.filter((s) => /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(s));
+
+// ---- check 1: domain universe (union of every system) ----
+const universe = new Set([
+  ...Object.keys(siteConfigs), ...supportedDomains, ...supportedHosts,
+  ...backendSupported, ...herokuOnly, ...engineSearchHosts, ...firecrawlHosts,
+  ...altareProxyHosts, ...frontendConfigDomains, ...localWorkerDomains,
+  ...Object.keys(proxyServer), ...Object.keys(proxyFrontend), ...pluginByDomain.keys(),
+]);
+checkSet("domains", "registry sites vs re-derived union", universe, Object.keys(sites));
+for (const [domain, entry] of Object.entries(sites))
+  if (entry.domain !== domain) fail("domains", `${domain}: entry.domain is ${entry.domain}`);
+
+// ---- check 2: headline lists, exact sets ----
+const regSupported = Object.values(sites).filter((s) => s.supported).map((s) => s.domain);
+checkSet("supported", "supportedDomains() vs registry supported", supportedDomains, regSupported);
+checkSet("supported", "supportedHosts.ts vs supportedDomains()", supportedDomains, supportedHosts);
+checkSet("supported", "registry flags.inSupportedHostsTs vs supportedHosts.ts",
+  supportedHosts, Object.values(sites).filter((s) => s.flags?.inSupportedHostsTs).map((s) => s.domain));
+checkSet("siteConfigs", "siteConfigs.json keys vs registry siteConfig entries",
+  Object.keys(siteConfigs),
+  Object.values(sites).filter((s) => s.conversion?.siteConfig).map((s) => s.domain));
+checkSet("search", "engine WORKING_HOSTS vs registry search.engine", engineSearchHosts,
+  Object.values(sites).filter((s) => s.search?.engine).map((s) => s.domain));
+checkSet("flags", "Firecrawl DEFAULT_HOSTS vs registry flags.firecrawl", firecrawlHosts,
+  Object.values(sites).filter((s) => s.flags?.firecrawl).map((s) => s.domain));
+checkSet("flags", "HEROKU_ONLY vs registry flags.herokuOnly", herokuOnly,
+  Object.values(sites).filter((s) => s.flags?.herokuOnly).map((s) => s.domain));
+checkSet("flags", "BACKEND_SUPPORTED vs registry flags.backendSupported", backendSupported,
+  Object.values(sites).filter((s) => s.flags?.backendSupported).map((s) => s.domain));
+checkSet("flags", "ALTARE_PROXY vs registry flags.altareProxy", altareProxyHosts,
+  Object.values(sites).filter((s) => s.flags?.altareProxy).map((s) => s.domain));
+
+// ---- check 3: plugin parser files + registrations ----
+checkSet("plugin", "parser files on disk vs registry pluginParserFiles",
+  parserFiles, registry.pluginParserFiles ?? []);
+const regPluginDomains = Object.values(sites)
+  .filter((s) => s.conversion?.pluginParserFiles?.length).map((s) => s.domain);
+checkSet("plugin", "registered domains vs registry pluginParserFiles entries",
+  [...pluginByDomain.keys()], regPluginDomains);
+// Known pre-existing drift (Step 5 generates both lists): popup.html
+// references WebNovelFreeParser.js, which is not on disk. Anything else
+// missing/extra still fails.
+const KNOWN_POPUP_MISSING_ON_DISK = ["WebNovelFreeParser.js"];
+checkSet("plugin", "popup.html scripts vs parser files on disk",
+  [...parserFiles.filter((f) => f.endsWith(".js")), ...KNOWN_POPUP_MISSING_ON_DISK], popupScripts);
+for (const f of liveReaderScripts)
+  if (!parserFiles.includes(f)) fail("plugin", `live-reader.html references missing file ${f}`);
+if (!eq(sorted(registry.fallbackLayers?.parserFilesWithoutDomainRegistration ?? []),
+        parserFiles.filter((f) => !filesWithRegistration.has(f))))
+  fail("plugin", "fallbackLayers.parserFilesWithoutDomainRegistration drifted");
+checkCount("plugin", "patternParsers", registry.fallbackLayers?.patternParsers?.length, patternParsers.length);
+checkCount("plugin", "manualSelect", registry.fallbackLayers?.manualSelect?.length, manualSelect.length);
+
+// ---- check 4: search inventories 35/35/35 ----
+checkSet("search", "fetcher search fns vs registry search.serverFns", searchFns, registry.search?.serverFns ?? []);
+checkSet("search", "index search routes vs registry search.routes", searchRoutes, registry.search?.routes ?? []);
+checkSet("search", "backend search wrappers vs registry search.wrappers", searchWrappers, registry.search?.wrappers ?? []);
+
+// ---- check 5: proxyMap keys + values, both maps ----
+checkSet("proxy", "server proxyMap keys vs registry proxies.server",
+  Object.keys(proxyServer),
+  Object.values(sites).filter((s) => s.proxies?.server).map((s) => s.domain));
+checkSet("proxy", "frontend proxyMap keys vs registry proxies.frontend",
+  Object.keys(proxyFrontend),
+  Object.values(sites).filter((s) => s.proxies?.frontend).map((s) => s.domain));
+
+// ---- check 6: per-domain fields (owner, config, plugin, search, live, proxies) ----
+const S = {
+  supported: new Set(supportedDomains), major: new Set(majorDomains),
+  head: new Set(supportedHead), backend: new Set(backendSupported),
+  engine: new Set(engineSearchHosts), frontendConfig: new Set(frontendConfigDomains),
+  localWorker: new Set(localWorkerDomains), popup: new Set(popupScripts),
+  liveReader: new Set(liveReaderScripts),
+};
+for (const domain of sorted(universe)) {
+  const e = sites[domain];
+  if (!e) continue; // already reported in check 1
+  const plugin = pluginByDomain.get(domain);
+  const pluginFiles = plugin ? sorted(plugin.files) : [];
+  const custom = S.major.has(domain) || S.head.has(domain) || S.backend.has(domain);
+  const config = domain in siteConfigs;
+  const owner = custom ? "custom-fetcher" : config ? "site-config"
+    : pluginFiles.length ? "plugin" : S.localWorker.has(domain) ? "local-worker" : "generic-fallback";
+  const want = {
+    supported: S.supported.has(domain),
+    "conversion.owner": owner,
+    "conversion.customFetcher": custom,
+    "conversion.pluginDeadSite": plugin?.dead ?? false,
+    "conversion.localWorker": S.localWorker.has(domain),
+    "conversion.frontendSiteConfig": S.frontendConfig.has(domain),
+    "search.engine": S.engine.has(domain),
+    "liveReader.serverFirst": S.supported.has(domain),
+    "liveReader.pluginInPopupList": pluginFiles.some((f) => S.popup.has(f)),
+    "liveReader.pluginInLiveReaderList": pluginFiles.some((f) => S.liveReader.has(f)),
+  };
+  for (const [path, value] of Object.entries(want)) {
+    const got = path.split(".").reduce((o, k) => o?.[k], e);
+    if (got !== value) fail("domain", `${domain}: ${path} registry=${got} reality=${value}`);
+  }
+  if (!eq(e.conversion?.siteConfig ?? null, siteConfigs[domain] ?? null))
+    fail("domain", `${domain}: conversion.siteConfig differs from siteConfigs.json`);
+  if (!eq(sorted(e.conversion?.pluginParserFiles ?? []), pluginFiles))
+    fail("domain", `${domain}: pluginParserFiles registry=${e.conversion?.pluginParserFiles} reality=${pluginFiles}`);
+  const wantFns = searchFns.filter((f) => searchFnBodies.get(f).includes(domain));
+  if (!eq(e.search?.serverFns ?? [], wantFns))
+    fail("domain", `${domain}: search.serverFns registry=${e.search?.serverFns} reality=${wantFns}`);
+  if (!eq(e.proxies?.server ?? null, proxyServer[domain] ?? null))
+    fail("domain", `${domain}: proxies.server differs from server proxyMap.json`);
+  if (!eq(e.proxies?.frontend ?? null, proxyFrontend[domain] ?? null))
+    fail("domain", `${domain}: proxies.frontend differs from frontend proxyMap.json`);
+}
+
+// ---- check 7: _meta counts ----
+const counts = {
+  domains: universe.size, supported: supportedDomains.length,
+  siteConfigs: Object.keys(siteConfigs).length, pluginParserFiles: parserFiles.length,
+  pluginRegisteredDomains: [...pluginByDomain.values()].filter((e) => !e.dead).length,
+  pluginDeadSiteDomains: [...pluginByDomain.values()].filter((e) => e.dead).length,
+  engineSearchHosts: engineSearchHosts.length, serverSearchFns: searchFns.length,
+  searchRoutes: searchRoutes.length, searchWrappers: searchWrappers.length,
+  proxyMapServerKeys: Object.keys(proxyServer).length,
+  proxyMapFrontendKeys: Object.keys(proxyFrontend).length,
+  popupParserScripts: popupScripts.length, liveReaderParserScripts: liveReaderScripts.length,
+  firecrawlHosts: firecrawlHosts.length, localWorkerDomains: localWorkerDomains.length,
+};
+for (const [k, v] of Object.entries(counts)) checkCount("counts", `_meta.counts.${k}`, registry._meta?.counts?.[k], v);
+
+// ---- check 8 (optional): Step 1 baseline completeness ----
+const bIdx = process.argv.indexOf("--baseline");
+if (bIdx >= 0) {
+  const path = process.argv[bIdx + 1]?.replace(/^~/, process.env.HOME);
+  if (!path || !existsSync(path)) fail("baseline", `baseline file not found: ${path}`);
+  else {
+    const baseline = JSON.parse(readFileSync(path, "utf8"));
+    for (const d of baseline._union_domains ?? [])
+      if (!sites[d]) fail("baseline", `baseline union domain missing from registry: ${d}`);
+    for (const f of baseline.plugin_parser_files ?? [])
+      if (!parserFiles.includes(f)) fail("baseline", `baseline parser file missing on disk: ${f}`);
+    checkSet("baseline", "baseline supported_domains vs reality", baseline.supported_domains ?? [], supportedDomains);
+  }
+}
+
+if (errors.length) {
+  console.error(`REGISTRY VALIDATION FAILED — ${errors.length} drift(s):`);
+  for (const e of errors.slice(0, 100)) console.error("  " + e);
+  if (errors.length > 100) console.error(`  …and ${errors.length - 100} more`);
+  console.error("Fix the source system or re-run: node scripts/build-registry.mjs");
+  process.exit(1);
+}
+console.log(`Registry OK: ${counts.domains} domains, ${counts.supported} supported, ` +
+  `${counts.pluginParserFiles} plugin files, ${counts.siteConfigs} configs, ` +
+  `search ${counts.engineSearchHosts} engine + ${counts.serverSearchFns}/${counts.searchRoutes}/${counts.searchWrappers} server, ` +
+  `proxyMap ${counts.proxyMapServerKeys}/${counts.proxyMapFrontendKeys}, ` +
+  `popup ${counts.popupParserScripts} / live-reader ${counts.liveReaderParserScripts}, firecrawl ${counts.firecrawlHosts}. No drift.`);

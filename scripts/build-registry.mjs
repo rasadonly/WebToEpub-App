@@ -30,7 +30,11 @@ function quotedStrings(slice) {
 function arraySlice(src, marker) {
   const i = src.indexOf(marker);
   if (i < 0) throw new Error(`marker not found: ${marker}`);
-  const open = src.indexOf("[", i);
+  // skip type annotations like `string[]`: the array literal follows `= [`
+  // or `new Set([`.
+  const m = src.slice(i).match(/(?:=|return)\s*(?:new Set\()?\[/);
+  if (!m) throw new Error(`array literal not found after: ${marker}`);
+  const open = i + m.index + m[0].length - 1;
   let depth = 0;
   for (let j = open; j < src.length; j++) {
     if (src[j] === "[") depth++;

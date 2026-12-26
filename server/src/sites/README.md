@@ -1,4 +1,4 @@
-# Site registry (Step 2 seed — not read by the app yet)
+# Site registry (Steps 2–3 — not read by the app yet)
 
 `registry.json` is the single per-domain registry being built by the
 10-step parser-registry refactor (plan:
@@ -13,6 +13,19 @@ Regenerate (deterministic, idempotent):
 node scripts/build-registry.mjs
 ```
 
+Validate — **run before every deploy**, like the design guard. It
+re-derives every fact from the source files and fails (exit 1, naming
+the exact domain/file) on any drift between registry and reality:
+parser files/registrations, siteConfigs, supported 239 set, search
+86 + 35/35/35, proxyMap 440/440, popup 321 / live-reader 314 lists,
+Firecrawl flags, per-domain fields, counts.
+
+```sh
+node scripts/validate-registry.mjs
+# optional Step 1 baseline completeness:
+node scripts/validate-registry.mjs --baseline ~/workspace/proactivity/parser-registry-26dec/baseline.json
+```
+
 Do not hand-edit `registry.json` — edit the source system it was seeded
 from, or (from Step 4 on) the registry entry + re-run sync/validate.
 
@@ -20,7 +33,7 @@ from, or (from Step 4 on) the registry entry + re-run sync/validate.
 
 Top level: `_meta` (generator + counts), `fallbackLayers`, `search`
 (server fn/route/wrapper inventories), `pluginParserFiles` (all 321),
-`sites` (one entry per domain, 654).
+`sites` (one entry per domain, 659).
 
 Per site entry:
 
@@ -55,7 +68,15 @@ and parser files with no domain registration.
   the 643 union via other systems) **+ 11** `registerDeadSite`
   domains. `registerManualSelect` names are not domains;
   `registerRule`/`registerUrlRule` are pattern parsers.
-- Registry domains **654** = baseline union 643 + 10 dead-site domains
-  not in any other system + `hako.vn` (localWorker full hostname).
-  Zero baseline domains missing; every parser file, config, search
-  fn/route/wrapper represented.
+- Registry domains **659** = baseline union 643 + 10 dead-site domains
+  not in any other system + `hako.vn` (localWorker full hostname) + 5
+  backend/heroku-only hosts (`mochistar.org`, `novelfire.com`,
+  `novelfire.io`, `novgo.com`, `syosetu.com`). Zero baseline domains
+  missing; every parser file, config, search fn/route/wrapper
+  represented.
+- Step 3 validator caught a seed bug: `string[]` type annotations made
+  array extraction return empty for supportedHosts/BACKEND_SUPPORTED/
+  HEROKU_ONLY, so those flags seeded all-false. Extraction fixed in
+  both scripts and registry regenerated (flags now 239/21/5 true).
+- Known drift, documented in validator: popup.html references
+  `WebNovelFreeParser.js`, not on disk (Step 5 generates both lists).
