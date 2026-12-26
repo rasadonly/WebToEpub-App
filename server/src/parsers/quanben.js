@@ -1,4 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
+import { guardedFetch } from "../fetch/guard.js";
 import { bodyGeneric } from "../fetch/generic.js";
 import { extractWithSelector, parseHtml } from "../fetch/html.js";
 import { UA } from "../fetch/http.js";
@@ -13,7 +14,7 @@ export async function tocQuanben(startUrl) {
   const u = new URL(startUrl);
   const slug = u.pathname.match(/\/n\/([a-z0-9-]+)/i)?.[1];
   if (!slug) return [];
-  const r = await fetch(`${u.origin}/n/${slug}/list.html`, { headers: { 'User-Agent': UA } });
+  const r = await guardedFetch(`${u.origin}/n/${slug}/list.html`, { headers: { 'User-Agent': UA } });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const html = await r.text();
   const titled = new Map();
@@ -31,7 +32,7 @@ export async function tocQuanben(startUrl) {
 export async function bodyQuanben(url) {
   const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': UA } });
+    const r = await guardedFetch(url, { headers: { 'User-Agent': UA } });
     if (r.ok) {
       const html = await r.text();
       const out = extractWithSelector(parseHtml(html), 'div#content, div.articlebody');

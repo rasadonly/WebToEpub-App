@@ -1,4 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
+import { guardedFetch } from "../fetch/guard.js";
 import { DEFAULT_HEADERS } from "../fetch/http.js";
 
 // --- Sonako wiki (sonako.fandom.com / sonako.wikia.com): series pages are
@@ -12,7 +13,7 @@ export async function tocSonako(startUrl) {
   const series = decodeURIComponent(u.pathname.split('/wiki/')[1] || '').replace(/_/g, ' ').trim();
   if (!series) return [];
   const api = async (params) => {
-    const r = await fetch(`${origin}/api.php?${params}`, { headers: { ...DEFAULT_HEADERS, Accept: 'application/json' } });
+    const r = await guardedFetch(`${origin}/api.php?${params}`, { headers: { ...DEFAULT_HEADERS, Accept: 'application/json' } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json();
   };

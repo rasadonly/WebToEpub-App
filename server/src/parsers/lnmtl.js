@@ -1,4 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
+import { guardedFetch } from "../fetch/guard.js";
 import { dedupeByUrl } from "../fetch/generic.js";
 import { UA, retryTocPage } from "../fetch/http.js";
 
@@ -9,7 +10,7 @@ export async function tocLnmtl(startUrl) {
   // LNMTL rejects the proxy routes (401/deadline) but serves direct fetches.
   const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
   const direct = async (u, json = false) => {
-    const r = await fetch(u, { headers: { 'User-Agent': UA, ...(json ? { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } : {}) } });
+    const r = await guardedFetch(u, { headers: { 'User-Agent': UA, ...(json ? { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } : {}) } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.text();
   };

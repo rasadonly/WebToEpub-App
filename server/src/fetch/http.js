@@ -2,6 +2,7 @@
 // Moved verbatim from fetcher.js (Step 7, pure move; only proxyMap path adjusted).
 import fs from "node:fs";
 import { recordFetch } from "../telemetry.js";
+import { assertPublicUrl, guardedFetch } from "./guard.js";
 
 export const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36";
@@ -274,7 +275,7 @@ export async function httpPostText(url, body, contentType = "application/x-www-f
       };
       const jar = jarCookieHeader(host);
       if (jar) headers["Cookie"] = jar;
-      const r = await fetch(url, { method: "POST", headers, body, redirect: "follow", signal: ctrl.signal });
+      const r = await guardedFetch(url, { method: "POST", headers, body, signal: ctrl.signal });
       jarStore(host, r);
       const { text } = await decodeBodyText(r);
       if (looksLikeChallenge(text)) {
@@ -313,9 +314,8 @@ export async function warmJar(url) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 10000);
     try {
-      const r = await fetch(url, {
+      const r = await guardedFetch(url, {
         headers: { ...DEFAULT_HEADERS, "User-Agent": UA_POOL[0], Accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
-        redirect: "follow",
         signal: ctrl.signal,
       });
       jarStore(host, r);
@@ -551,6 +551,7 @@ export async function decodeBodyText(r) {
 }
 
 export async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
+  await assertPublicUrl(url); // covers the stealth and peer routes too
   const parsed = new URL(url);
   const host = parsed.hostname;
   const origin = parsed.origin;
@@ -634,10 +635,9 @@ export async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
             const jar = jarCookieHeader(host);
             if (jar) headers["Cookie"] = jar;
           }
-          const r = await fetch(buildUrl(proxy, url), {
+          const r = await guardedFetch(buildUrl(proxy, url), {
             headers,
             signal: ctrl.signal,
-            redirect: "follow",
           });
           responded++;
           if (!proxy) jarStore(host, r);
@@ -706,6 +706,7 @@ export async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
             if (r.status === 404 && !proxy) throw lastErr;
           }
         } catch (e) {
+          if (e?.addressNotAllowed) throw e;
           if (e?.status === 404 && !proxy) throw e;
           if (!proxy) blockedHosts.add(host);
           lastErr = e;

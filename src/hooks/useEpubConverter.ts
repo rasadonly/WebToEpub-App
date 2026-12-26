@@ -9,7 +9,6 @@ import {
   EngineChapter,
 } from '@/utils/webtoepub/bridge';
 import { fetchChapterLinksLive, fetchChaptersFull, ChapterLink, siteKey } from '@/utils/localWorker';
-import { generateEpub } from '@/utils/epubGenerator';
 import { ChapterData } from '@/types';
 import { getSiteConfig } from '@/utils/siteConfigs';
 import {
@@ -354,6 +353,8 @@ export function useEpubConverter() {
 
         if (hasDirectParser) {
           // Known site: pre-fetch 10 in parallel with our own parsers, then pack with JSZip.
+          // Load the packer before downloading, so a failed load costs nothing.
+          const { generateEpub, missingChapterContent } = await import('@/utils/epubGenerator');
           const total = orderedChapters.length;
           updateProgress({
             status: 'processing-chapters',
@@ -389,7 +390,7 @@ export function useEpubConverter() {
 
           const chapterDataList: ChapterData[] = orderedChapters.map((c, i) => ({
             title: c.title,
-            content: htmlContents[i] || `<p>Chapter content unavailable.</p>`,
+            content: htmlContents[i] || missingChapterContent(c.url),
             url: c.url,
             index: i,
           }));

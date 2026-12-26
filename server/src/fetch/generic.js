@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import { getText, smartGetText } from "./http.js";
 import { parseHtml, absoluteUrl, stripInside, sanitizeHtml, extractWithSelector } from "./html.js";
-import { aiContentSelectors, aiEnabled } from "../aiParser.js";
+import { aiContentSelectors } from "../aiParser.js";
 
 /** Last-resort heuristic: the block element with the most paragraph text. */
 // ---------------------------------------------------------------------------
@@ -150,6 +150,9 @@ export function bodyByDensity(doc) {
   let best = null;
   let bestScore = 0;
   const scored = [];
+  // Removed before scoring: a wrapper around the chapter and a long comment
+  // section would otherwise outscore the chapter itself.
+  doc.querySelectorAll(NOT_CHAPTER).forEach((el) => { if (el !== doc.body) el.remove(); });
   const nodes = doc.querySelectorAll("div, article, section, main, td");
   nodes.forEach((el) => {
     const paras = el.querySelectorAll("p, br").length;
@@ -176,10 +179,51 @@ export function bodyByDensity(doc) {
   return sanitizeHtml(best.innerHTML);
 }
 
+// Page furniture that can hold more text than a short chapter.
+const NOT_CHAPTER = "nav, aside, footer, #comments, .comments, .comments-area, .comment-list, #disqus_thread";
+
+// Containers that only ever hold the chapter itself.
+const CHAPTER_CONTAINERS = [
+  "#storytext", ".storytext", "#chapter-content", ".chapter-content", "#chr-content",
+  "#mw-content-text", "div.entry-content", "div.post-content", "div.reading-content",
+];
+// Page-level containers: usually the chapter plus menus or comments.
+const PAGE_CONTAINERS = ["main", "article", "#content", ".content"];
+
+const htmlTextLength = (html) => String(html || "").replace(/<[^>]+>/g, "").trim().length;
+
+/**
+ * Picks the chapter out of a page without AI: the caller's and site-config
+ * selectors, known chapter containers, the densest text block, then page-level
+ * containers. `solid` is false when only a scrap of text was found.
+ */
+export function pickChapter(doc, siteSelectors = []) {
+  let weak = "";
+  const firstSolid = (selectors) => {
+    for (const sel of selectors) {
+      const html = extractWithSelector(doc, sel);
+      const length = htmlTextLength(html);
+      if (length >= 200) return html;
+      if (!weak && length >= 20) weak = html;
+    }
+    return "";
+  };
+  let html = firstSolid(siteSelectors);
+  if (html) return { html, layer: "config", solid: true };
+  html = firstSolid(CHAPTER_CONTAINERS);
+  if (html) return { html, layer: "generic", solid: true };
+  const dense = bodyByDensity(doc);
+  if (htmlTextLength(dense) >= 200) return { html: dense, layer: "density", solid: true };
+  html = firstSolid(PAGE_CONTAINERS);
+  if (html) return { html, layer: "generic", solid: true };
+  if (weak) return { html: weak, layer: "weak", solid: false };
+  return { html: dense, layer: dense ? "density" : "failed", solid: false };
+}
+
 /**
  * Chapter body for any site without a hand-written parser: user selector first,
- * then the selectors extracted from that site's WebToEpub parser, common
- * container names, then AI-detected selectors, then a text-density heuristic.
+ * then pickChapter's fixed order. AI-detected selectors are tried only when
+ * that finds nothing solid and AI_CONTENT_FALLBACK=1 is set.
  */
 export async function bodyGeneric(url, selector, out = null) {
   const win = (layer, html) => { if (out) out.layer = layer; return html; };
@@ -191,63 +235,30 @@ export async function bodyGeneric(url, selector, out = null) {
   }
   const rawHtml = await smartGetText(url, 20000, 75000);
   const doc = parseHtml(rawHtml);
-  const candidates = [
-    ...(selector ? [selector] : []),
-    ...(config?.content || []),
-    "#chapter-content",
-    ".chapter-content",
-    "#chr-content",
-    "#mw-content-text",
-    "main",
-    "#content",
-    "div.entry-content",
-    "div.post-content",
-    "div.reading-content",
-    "article",
-    ".content",
-  ];
-  const good = (html) => html && html.replace(/<[^>]+>/g, "").trim().length >= 200;
-  let weak = "";
-  const configCount = (selector ? 1 : 0) + (config?.content?.length || 0);
-  for (let i = 0; i < candidates.length; i++) {
-    const sel = candidates[i];
-    const html = extractWithSelector(doc, sel);
-    if (good(html)) return win(i < configCount ? "config" : "generic", html);
-    if (!weak && html && html.replace(/<[^>]+>/g, "").trim().length >= 20) weak = html;
-  }
+  const picked = pickChapter(doc, [...(selector ? [selector] : []), ...(config?.content || [])]);
+  if (picked.solid || process.env.AI_CONTENT_FALLBACK !== "1") return win(picked.layer, picked.html);
 
-  // Nothing solid — let the AI work out the selectors for this host (cached),
-  // then fall back to a text-density heuristic. The AI call is raced so a
-  // hanging provider cannot stall the chapter pipeline.
+  // Raced so a hanging provider cannot stall the chapter pipeline.
   try {
     const ai = await Promise.race([
       aiContentSelectors(rawHtml, url),
       new Promise((r) => setTimeout(() => r(null), 20000)),
     ]);
-    if (ai?.content) {
-      const html = extractWithSelector(doc, ai.content);
-      if (good(html) || (!weak && html)) {
-        if (ai.remove) {
-          try {
-            const frag = parseHtml(`<div id="__ai">${html}</div>`);
-            const root = frag.querySelector("#__ai");
-            stripInside(root, ai.remove);
-            return win("ai", root.innerHTML);
-          } catch {
-            return win("ai", html);
-          }
-        }
-        if (good(html)) return win("ai", html);
-        weak = weak || html;
+    const html = ai?.content ? extractWithSelector(doc, ai.content) : "";
+    if (htmlTextLength(html) >= 200) {
+      if (!ai.remove) return win("ai", html);
+      try {
+        const root = parseHtml(`<div id="__ai">${html}</div>`).querySelector("#__ai");
+        stripInside(root, ai.remove);
+        return win("ai", root.innerHTML);
+      } catch {
+        return win("ai", html);
       }
     }
   } catch (e) {
     console.warn("[fetcher] AI content fallback failed", e?.message || e);
   }
-
-  const dense = bodyByDensity(doc);
-  if (good(dense)) return win("density", dense);
-  return win(weak ? "weak" : dense ? "density" : "failed", weak || dense || "");
+  return win(picked.layer, picked.html);
 }
 
 // ---------------- Generic site table ----------------
@@ -638,22 +649,6 @@ export function extractChapterFromHtml(rawHtml, url, key, selector) {
   }
   let config = null;
   try { config = lookupSiteConfig(new URL(url).hostname); } catch { /* ignore */ }
-  const candidates = [
-    ...(selector ? [selector] : []),
-    ...(config?.content || []),
-    "#storytext", ".storytext",
-    "#chapter-content", ".chapter-content", "#chr-content", "#mw-content-text",
-    "main", "#content", "div.entry-content", "div.post-content",
-    "div.reading-content", "article", ".content",
-  ];
-  const good = (html) => html && html.replace(/<[^>]+>/g, "").trim().length >= 200;
-  let weak = "";
-  for (const sel of candidates) {
-    const html = extractWithSelector(doc, sel);
-    if (good(html)) return html;
-    if (!weak && html && html.replace(/<[^>]+>/g, "").trim().length >= 20) weak = html;
-  }
-  const dense = bodyByDensity(doc);
-  return good(dense) ? dense : (weak || dense || "");
+  return pickChapter(doc, [...(selector ? [selector] : []), ...(config?.content || [])]).html;
 }
 

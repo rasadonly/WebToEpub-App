@@ -1,4 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
+import { guardedFetch } from "../fetch/guard.js";
 import { DEFAULT_HEADERS, smartGetText } from "../fetch/http.js";
 
 // --- WeTriedTLS (wetriedtls.com): a Next.js front over an external API at
@@ -10,14 +11,14 @@ export async function tocWeTriedTls(startUrl) {
   let seriesId = html.match(/series_id[^0-9]{0,8}(\d+)/)?.[1];
   if (!seriesId) {
     try {
-      const r = await fetch(startUrl, { headers: DEFAULT_HEADERS });
+      const r = await guardedFetch(startUrl, { headers: DEFAULT_HEADERS });
       if (r.ok) { html = await r.text(); seriesId = html.match(/series_id[^0-9]{0,8}(\d+)/)?.[1]; }
     } catch { /* fall through */ }
   }
   if (!seriesId) return [];
   const api = 'https://api.wetriedtls.com';
   const get = async (path) => {
-    const r = await fetch(`${api}${path}`, { headers: { ...DEFAULT_HEADERS, Accept: 'application/json' } });
+    const r = await guardedFetch(`${api}${path}`, { headers: { ...DEFAULT_HEADERS, Accept: 'application/json' } });
     if (!r.ok) return null;
     return r.json();
   };

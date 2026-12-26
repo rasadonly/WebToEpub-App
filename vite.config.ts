@@ -26,6 +26,11 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         manualChunks: (id) => {
+          // Tiny helpers shared by every chunk. Left alone, Rollup puts them in
+          // a heavy vendor chunk, which the homepage then has to download.
+          if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers') || id.includes('node_modules/tslib/')) {
+            return 'vendor-react';
+          }
           // Core React runtime — always needed, load first
           if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/') || id.includes('node_modules/scheduler/')) {
             return 'vendor-react';
@@ -38,17 +43,17 @@ export default defineConfig(({ mode }) => ({
           if (id.includes('node_modules/@radix-ui/') || id.includes('node_modules/lucide-react')) {
             return 'vendor-ui';
           }
-          // EPUB / ZIP — only needed when generating
-          if (id.includes('node_modules/epubjs') || id.includes('node_modules/jszip') || id.includes('node_modules/xmldom') || id.includes('node_modules/@xmldom')) {
+          // ZIP — only needed when packing (or reading) an EPUB in the browser
+          if (id.includes('node_modules/jszip')) {
+            return 'vendor-zip';
+          }
+          // EPUB reader — only needed when the reader opens
+          if (id.includes('node_modules/epubjs') || id.includes('node_modules/xmldom') || id.includes('node_modules/@xmldom')) {
             return 'vendor-epub';
           }
           // Supabase SDK — only needed for library/auth features
           if (id.includes('node_modules/@supabase/') || id.includes('node_modules/supabase')) {
             return 'vendor-supabase';
-          }
-          // React Query
-          if (id.includes('node_modules/@tanstack/')) {
-            return 'vendor-query';
           }
         },
       },

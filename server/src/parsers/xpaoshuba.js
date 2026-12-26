@@ -1,4 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
+import { guardedFetch } from "../fetch/guard.js";
 import { UA } from "../fetch/http.js";
 import { regexLinks } from "../parsers/_shared.js";
 
@@ -14,7 +15,7 @@ export async function tocXpaoshuba(startUrl) {
   // book has 250+ list pages — fetch them with a small concurrency pool.
   const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
   const direct = async (url) => {
-    const r = await fetch(url, { headers: { 'User-Agent': UA } });
+    const r = await guardedFetch(url, { headers: { 'User-Agent': UA } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.text();
   };

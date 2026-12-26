@@ -1083,7 +1083,7 @@ export async function fetchChaptersFull(
         results[index] = await fetchChapterContent(url, selector);
       } catch (e) {
         console.error(`Failed to fetch chapter at ${url}:`, e);
-        results[index] = `<!-- Error fetching chapter: ${(e as Error).message} -->`;
+        results[index] = ''; // the caller shows a missing-chapter notice
       }
       completed++;
       onProgress?.(completed, total);
