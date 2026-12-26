@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isChapterResult, rankNovels, resultKey, scoreNovel } from './novelSearch.ts';
+import { directUrl, isChapterResult, rankNovels, resultKey, scoreNovel } from './novelSearch.ts';
 
 const book = (title, url = 'https://books.example.com/b/1', author = '') => ({ title, url, author, source: 'x' });
 const titles = (query, ...list) => rankNovels(list.map((t, i) => book(t, `https://books.example.com/b/${i}`)), query).results.map(r => r.title);
@@ -55,4 +55,16 @@ test('single chapters are told apart from books', () => {
   assert.equal(chapter('Demo', '/2022/07/26/demo/'), true);
   assert.equal(chapter('Demo', '/read/demo/chapter-1'), true);
   assert.equal(chapter('Demo', '/read/demo'), false);
+});
+
+test('links through a proxy become the book\'s own address', () => {
+  const page = 'https://books.example.com/iron-lantern.html?id=2&v=a%20b';
+  const through = proxy => proxy + encodeURIComponent(page);
+  for (const proxy of ['https://p.example.app/api/proxy?url=', 'https://p.example.net/?url=', 'https://p.example.org/v1/proxy?quest=', 'https://p.example.win/raw?url=']) {
+    assert.equal(directUrl(through(proxy)), page);
+  }
+  assert.equal(directUrl('https://a.example.app/api/proxy?url=' + encodeURIComponent(through('https://b.example.net/?url='))), page);
+  assert.equal(directUrl(page), page);
+  assert.equal(directUrl('https://books.example.com/go?url=https://other.example.com'), 'https://books.example.com/go?url=https://other.example.com');
+  assert.equal(directUrl('not a link'), 'not a link');
 });

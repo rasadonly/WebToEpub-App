@@ -45,12 +45,14 @@ class SiteSearchEngine {
      *   searched by our server instead: nobadnovel.com
      *   no search we can reach: biquge.tw, trxs.cc, timotxt.com, twkan.com,
      *     novel543.com, quanben.io
+     *   left out on request (their books still convert): freewebnovel.com,
+     *     shanghaifantasy.com
      */
     static WORKING_HOSTS = new Set([
             "aerialrain.com", "akknovel.com", "asianhobbyist.com",
             "chyoa.com", "ckandawrites.online", "dummynovels.com", "exiledrebelsscanlations.com",
             "fanmtl.com",
-            "flyonthewalls.blog", "freewebnovel.com", "goldennovel.com", "gravitytales.com",
+            "flyonthewalls.blog", "goldennovel.com", "gravitytales.com",
             "hiraethtranslation.com", "hoxionia.com", "hui3r.wordpress.com",
             "indowebnovel.id", "indratranslations.com", "japtem.com", "jonaxxstories.com",
             "lazygirltranslations.com", "ln.hako.vn",
@@ -63,7 +65,7 @@ class SiteSearchEngine {
             "novgo.net", "pandanovel.co", "peachpitting.com", "peachpuff.in",
             "piaotia.com", "ranobes.com",
             "readhive.org", "readnovelfull.com", "rubymaybetranslations.com", "scribblehub.com",
-            "shanghaifantasy.com", "shintranslations.com", "snowycodex.com", "snowytranslations.com",
+            "shintranslations.com", "snowycodex.com", "snowytranslations.com",
             "sonicmtl.com", "taffygirl13.wordpress.com", "tianyabooks.com", "tigertranslations.org",
             "universalnovel.com", "unlimitednovelfailures.mangamatters.com", "velvet-reverie.org", "wanderertl130.id",
             "watashiwasugoidesu.com", "wattpad.com", "wntl.net",

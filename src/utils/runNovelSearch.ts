@@ -1,7 +1,7 @@
 // One live search over every source: our server's catalogue searches and the
 // browser engine, merged, de-duplicated and ranked while answers come in.
 import { isBackendEnabled, searchAllServerSites, type NoveliSearchResult } from './backend';
-import { rankNovels, resultKey, type NovelResult } from './novelSearch';
+import { directUrl, rankNovels, resultKey, type NovelResult } from './novelSearch';
 import { SERVER_SEARCHES } from './serverSearches';
 import { cancelSearch, engineSearch, type EngineSearchResult } from './webtoepub/bridge';
 
@@ -83,8 +83,9 @@ export async function runNovelSearch(
   const changed = () => { timer ||= window.setTimeout(() => publish(false), UPDATE_EVERY_MS); };
   const add = (list: EngineSearchResult[]) => {
     for (const r of list) {
-      const key = resultKey(r.url);
-      if (!found.has(key)) found.set(key, r);
+      const url = directUrl(r.url);
+      const key = resultKey(url);
+      if (!found.has(key)) found.set(key, { ...r, url });
     }
   };
   const onServerSite = (site: string, results: ServerResult[], done: number, total: number) => {
