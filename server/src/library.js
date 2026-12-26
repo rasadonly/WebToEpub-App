@@ -277,6 +277,45 @@ export async function saveJobState(job, spec) {
   return { path };
 }
 
+/** Save many jobs' {job, spec} states in ONE commit (2026-12-26 fix).
+ * Running-job progress used to live only on the ephemeral dyno disk:
+ * the durable copy was written at creation (queued, 0 completed) and
+ * never refreshed, so a deploy hours into a big book restored that
+ * creation-time snapshot and the stale rule errored the job instead
+ * of resuming it (Knight, 901/1027, lost in the Step 10 deploy).
+ * Progress checkpoints now flush through here — every dirty job in a
+ * single commit, so checkpointing costs ~1 commit per flush interval
+ * no matter how many jobs are running, staying inside the 128/hour
+ * HF commit cap. No 429 retry loop: the caller keeps the entries
+ * dirty and the next flush retries, so a rate-limited checkpoint
+ * never blocks for minutes. */
+export async function saveJobStatesBatch(entries) {
+  if (!libraryEnabled()) throw new Error("HUGGINGFACE_TOKEN not configured");
+  const clean = (entries || []).filter((e) => e?.job?.id);
+  if (!clean.length) return { saved: 0 };
+  const lines = [
+    JSON.stringify({
+      key: "header",
+      value: {
+        summary: `Checkpoint ${clean.length} job state(s)`,
+        description: "Running-job progress checkpoint (deploy/restart safety)",
+      },
+    }),
+    ...clean.map(({ job, spec }) =>
+      JSON.stringify({
+        key: "file",
+        value: {
+          path: `${JOB_STATE_PREFIX}${job.id}.json`,
+          content: Buffer.from(JSON.stringify({ job, spec: spec || null }), "utf8").toString("base64"),
+          encoding: "base64",
+        },
+      })
+    ),
+  ].join("\n");
+  await hfCommit(lines, `Checkpoint ${clean.length} job state(s)`, { retry: false });
+  return { saved: clean.length };
+}
+
 /** Remove one job's durable state file. Deletes are batched: forgetting a
  * job used to cost one commit each (~36/hour, a third of the 128/hour
  * cap) on pure cleanup. Paths are queued and committed together every

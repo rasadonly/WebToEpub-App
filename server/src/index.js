@@ -34,7 +34,7 @@ import { SEARCH_SITES } from "./search/index.js";
 import { newJobTelemetry, withJobTelemetry, finishJobTelemetry, telemetryTotals, recordToc } from "./telemetry.js";
 import { buildEpub, sanitizeFilename, writeChapterFile, countEpubChapters, epubTitle } from "./epub.js";
 import { createWorkPool, DEFAULT_MAX_ACTIVE_JOBS } from "./workPool.js";
-import { uploadToLibrary, uploadToLibraryWithJobState, libraryEnabled, deleteFromLibrary, downloadFromLibrary, saveJobState, deleteJobState, listJobStates } from "./library.js";
+import { uploadToLibrary, uploadToLibraryWithJobState, libraryEnabled, deleteFromLibrary, downloadFromLibrary, saveJobState, saveJobStatesBatch, deleteJobState, listJobStates } from "./library.js";
 import { sendEpub } from "./download.js";
 import { getLibraryIndex, startLibraryIndex, refreshLibraryIndex } from "./libraryIndex.js";
 
@@ -90,18 +90,118 @@ function writeLocalJobState(job) {
     .catch(() => {});
 }
 
+/** Synchronous variant for shutdown: async writes race process exit
+ * and an older in-flight write can overwrite fresher progress
+ * (observed in the 26 Dec restart proof: saved 3 vs actual 7). */
+function writeLocalJobStateSync(job) {
+  lastPersist.set(job.id, Date.now());
+  const spec = jobSpecs.get(job.id) || null;
+  const target = path.join(STATE_DIR, `${job.id}.json`);
+  const tmp = `${target}.tmp-sync`;
+  try {
+    fs.writeFileSync(tmp, JSON.stringify({ job, spec }));
+    fs.renameSync(tmp, target);
+  } catch { /* best effort on the way out */ }
+}
+
+// ── Durable progress checkpoints (2026-12-26, Knight incident) ────
+// The durable HF copy used to be written only at creation / error /
+// completion. A job hours into a big book therefore restored from
+// its creation-time snapshot (queued, 0 completed, old updatedAt)
+// after a deploy, and the stale rule errored it instead of resuming
+// — Knight died at 901/1027 in the Step 10 deploy, and done jobs
+// whose library commit failed flipped to stale-error the same way.
+// Now progress is checkpointed durably: dirty jobs are batched into
+// ONE HF commit per flush (saveJobStatesBatch), forced persists
+// (creation/error/cancel) coalesce over a couple of seconds, running
+// progress flushes every JOB_CHECKPOINT_MS, and SIGTERM flushes
+// immediately (see graceful shutdown at the bottom). A failed flush
+// keeps entries dirty for the next one; checkpointing must never
+// break a job.
+const CHECKPOINT_MS = Number(process.env.JOB_CHECKPOINT_MS || 120_000);
+const CHECKPOINT_FORCE_MS = Number(process.env.JOB_CHECKPOINT_FORCE_MS || 2_000);
+const checkpointDirty = new Map(); // jobId -> { job, spec, dueAt }
+const lastCheckpointAt = new Map(); // jobId -> ms of last durable flush
+let checkpointFlushChain = Promise.resolve();
+let checkpointTimer = null;
+let draining = false; // SIGTERM received: no new jobs, flush + exit
+
+function markCheckpoint(job, { delayMs = CHECKPOINT_MS } = {}) {
+  if (!libraryEnabled() || !job?.id) return;
+  const dueAt = Date.now() + delayMs;
+  const prev = checkpointDirty.get(job.id);
+  checkpointDirty.set(job.id, {
+    job,
+    // Keep the spec snapshot: jobSpecs is deleted when a job finishes,
+    // but a done job's checkpoint may flush after that.
+    spec: jobSpecs.get(job.id) || prev?.spec || null,
+    dueAt: prev ? Math.min(prev.dueAt, dueAt) : dueAt,
+  });
+  scheduleCheckpointFlush();
+}
+
+function scheduleCheckpointFlush() {
+  if (checkpointTimer) return;
+  let earliest = Infinity;
+  for (const e of checkpointDirty.values()) earliest = Math.min(earliest, e.dueAt);
+  if (!Number.isFinite(earliest)) return;
+  const wait = Math.max(0, Math.min(earliest - Date.now(), CHECKPOINT_MS));
+  checkpointTimer = setTimeout(() => {
+    checkpointTimer = null;
+    flushCheckpoints().catch(() => {});
+  }, wait);
+  checkpointTimer.unref?.();
+}
+
+/** Flush every due dirty job state in one batched commit. Serialized
+ * through a chain so two flushes never commit concurrently. */
+function flushCheckpoints({ forceAll = false } = {}) {
+  checkpointFlushChain = checkpointFlushChain.then(async () => {
+    if (!libraryEnabled()) return;
+    const now = Date.now();
+    const due = [];
+    for (const [id, e] of checkpointDirty) {
+      if (!jobs.has(id)) { checkpointDirty.delete(id); continue; } // forgotten: never resurrect
+      if (forceAll || e.dueAt <= now) due.push([id, e]);
+    }
+    if (!due.length) { scheduleCheckpointFlush(); return; }
+    const entries = due.map(([, e]) => {
+      e.job.checkpointAt = now;
+      // Deep snapshot at flush time so later mutation cannot leak in.
+      return JSON.parse(JSON.stringify({ job: e.job, spec: e.spec }));
+    });
+    try {
+      await saveJobStatesBatch(entries);
+      for (const [id, e] of due) {
+        // Only clear if nothing newer was marked while committing.
+        if (checkpointDirty.get(id) === e) checkpointDirty.delete(id);
+        lastCheckpointAt.set(id, now);
+      }
+    } catch (err) {
+      // Keep dirty, retry on the next interval (e.g. HF 429 cap).
+      console.warn(`[jobs] checkpoint flush failed (${due.length} job(s)), will retry: ${err.message}`);
+      for (const [, e] of due) e.dueAt = Date.now() + CHECKPOINT_MS;
+    }
+    scheduleCheckpointFlush();
+  });
+  return checkpointFlushChain;
+}
+
 function persistJob(job, force = false) {
   const now = Date.now();
-  if (!force && now - (lastPersist.get(job.id) || 0) < 3000) return;
+  if (!force && now - (lastPersist.get(job.id) || 0) < 3000) {
+    // Local write throttled, but progress must still reach the
+    // durable checkpoint queue on its own cadence.
+    if (now - (lastCheckpointAt.get(job.id) || 0) >= CHECKPOINT_MS) markCheckpoint(job, { delayMs: 0 });
+    return;
+  }
   writeLocalJobState(job);
-  // Durable copy (2026-11-19): the local STATE_DIR lives under os.tmpdir(),
-  // which Heroku wipes on every deploy/restart — so a running job's state
-  // vanished and restoreJobs() had nothing to resume. Also keep the state
-  // in the HF dataset, where it survives a restart. Only on forced persists
-  // (creation / error / completion) so a running job does not spam the HF
-  // API. Fire-and-forget: a failed remote save must never break a job.
-  if (force && libraryEnabled()) {
-    saveJobState(job, jobSpecs.get(job.id) || null).catch(() => {});
+  if (force) {
+    // Creation / error / cancel: durable within seconds, coalesced
+    // with any other forced persists into one commit.
+    markCheckpoint(job, { delayMs: CHECKPOINT_FORCE_MS });
+  } else if (now - (lastCheckpointAt.get(job.id) || 0) >= CHECKPOINT_MS) {
+    markCheckpoint(job, { delayMs: 0 });
   }
 }
 
@@ -112,6 +212,9 @@ function forgetJob(id) {
   jobs.delete(id);
   jobSpecs.delete(id);
   lastPersist.delete(id);
+  checkpointDirty.delete(id);
+  lastCheckpointAt.delete(id);
+  fs.promises.rm(path.join(OUT_DIR, `${id}-chapters`), { recursive: true, force: true }).catch(() => {});
   fs.promises.unlink(path.join(STATE_DIR, `${id}.json`)).catch(() => {});
   // Drop the durable copy too (fire-and-forget).
   if (libraryEnabled()) deleteJobState(id).catch(() => {});
@@ -1019,6 +1122,7 @@ app.get("/api/chapter", async (req, res) => {
 
 // Start a conversion job
 app.post("/api/jobs", async (req, res) => {
+  if (draining) return res.status(503).json({ error: "server is restarting — please retry in a moment" });
   const {
     tocUrl = "",
     chapters: providedChapters,
@@ -1103,6 +1207,7 @@ const PEER_BACKENDS = (process.env.PEER_BACKEND_URLS || "")
   .filter(Boolean);
 const jobQueue = [];
 function pumpJobs() {
+  if (draining) return; // queued jobs resume on the next boot from checkpoints
   while (activeJobs < MAX_ACTIVE_JOBS && jobQueue.length) {
     if (!jobs.has(jobQueue[0].job.id)) { jobQueue.shift(); continue; }
     const { job, spec } = jobQueue.shift();
@@ -1209,7 +1314,14 @@ async function runJob(job, spec) {
   } finally {
     finishJobTelemetry(job, telemetryCtx, job.status === "done" || job.status === "cancelled" ? job.status : threw ? "error" : job.status);
     clearInterval(heartbeat);
-    await fs.promises.rm(chapterDir, { recursive: true, force: true });
+    // Keep the chapter spool for error/stopped jobs: a resume on this
+    // same disk (local restart, admin retry) reuses finished chapters
+    // instead of re-downloading them. forgetJob() removes it at TTL.
+    // (On Heroku the disk is wiped anyway — the durable checkpoint is
+    // what guarantees the job itself resumes there.)
+    if (job.status === "done" || job.status === "cancelled") {
+      await fs.promises.rm(chapterDir, { recursive: true, force: true });
+    }
   }
 }
 
@@ -1611,6 +1723,13 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   job.phase = "Ready to download";
   job.updatedAt = Date.now();
   writeLocalJobState(job);
+  // Durable done-state (2026-12-26): the combined library commit below
+  // also carries the done state, but if that upload fails or the book
+  // is under the library size floor, the durable copy used to stay at
+  // creation-time "queued" and a later deploy flipped this finished
+  // job to stale-error. Queue a delayed checkpoint as the safety net;
+  // a successful library commit cancels it (no extra HF commit).
+  markCheckpoint(job, { delayMs: CHECKPOINT_MS });
   const doneJob = { ...job };
 
   // Best-effort copy to the shared Hugging Face library (never fails the job).
@@ -1641,11 +1760,20 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
         job.libraryUrl = up.url;
         job.libraryPageUrl = up.pageUrl;
         job.libraryStatus = "saved";
+        // Done state already saved by the combined commit — drop the
+        // safety-net checkpoint so it costs no extra commit. Local
+        // state still refreshes so a same-disk restart keeps the link.
+        checkpointDirty.delete(job.id);
+        writeLocalJobState(job);
       })
       .catch((e) => {
         console.error("Library upload failed:", e);
         job.libraryStatus = "failed";
         job.libraryError = e.message;
+        // Library commit did not carry the done state — checkpoint it
+        // durably now (batched, seconds) so a deploy cannot flip this
+        // finished job to stale-error.
+        markCheckpoint(job, { delayMs: CHECKPOINT_FORCE_MS });
       });
   }
 
@@ -1707,7 +1835,13 @@ async function restoreOneJob(job, spec) {
 }
 async function restoreOneJobInner(job, spec) {
   const ttl = job.kind === "raw" ? RAW_JOB_TTL_MS : JOB_TTL_MS;
-  if (Date.now() - (job.updatedAt || 0) > ttl) {
+  // Expiry is judged on the freshest timestamp we have. With durable
+  // checkpoints (2026-12-26) a running job's updatedAt/checkpointAt is
+  // at most one checkpoint interval old; legacy creation-only states
+  // fall back to createdAt so a long job is not expired mid-flight
+  // just because its progress was never checkpointed.
+  const lastSeen = Math.max(job.updatedAt || 0, job.checkpointAt || 0, job.createdAt || 0);
+  if (Date.now() - lastSeen > ttl) {
     forgetJob(job.id);
     return;
   }
@@ -1755,26 +1889,19 @@ async function restoreOneJobInner(job, spec) {
     jobs.set(job.id, job);
     return;
   }
-  // A queued/running job that never processed a chapter and whose saved
-  // state is old is stale — its creation-time save was never followed by
-  // a progress save (e.g. the save was lost to the HF commit rate
-  // limit), so the durable copy still says "queued" with 0 completed
-  // even though the book is long done or abandoned. Resuming it
-  // re-converts from chapter 0, and resuming many such jobs at once blew
-  // the heap (OOM crash loop, 24 Nov 2026). Fail it honestly instead of
-  // retrying. A genuinely fresh queued job (created minutes before the
-  // restart) still resumes.
-  if (
-    (job.status === "queued" || job.status === "running") &&
-    !job.completed &&
-    Date.now() - (job.updatedAt || 0) > 60 * 60 * 1000
-  ) {
-    job.status = "error";
-    job.error = "This job was interrupted before it made progress and its saved state is stale — please submit the book again.";
-    job.updatedAt = Date.now();
-    jobs.set(job.id, job);
-    return;
-  }
+  // Stale rule (rewritten 2026-12-26, Knight incident): the old rule
+  // errored any queued/running job with 0 completed whose state was
+  // >1h old. That assumed 0 completed meant "never progressed", but
+  // progress was never checkpointed durably, so EVERY long job looked
+  // like that after a deploy — Knight (901/1027) was errored instead
+  // of resumed, and finished jobs with a lost done-save flipped too.
+  // Now: progress checkpoints keep state fresh, done states are
+  // checkpointed even when the library commit fails, and a
+  // non-terminal job inside its TTL always resumes (the job queue
+  // bounds concurrency, which is what protects the heap — the
+  // 24 Nov 2026 OOM was unbounded simultaneous resumes, now capped by
+  // MAX_ACTIVE_JOBS + shared pools). True expiry is the TTL check at
+  // the top of this function; there is no separate stale-error.
   // Another backend may already be running this job: on 26 Nov 2026 a
   // Northflank restart resumed a job Heroku was still converting, so the
   // same book converted twice at once. Ask the peers first — if one of
@@ -1784,8 +1911,16 @@ async function restoreOneJobInner(job, spec) {
     return;
   }
   // Was queued/running (or the packed file is gone) — run it again.
+  // Chapter spool is ephemeral on Heroku, so chapters re-download;
+  // completed recounts from the spool/re-download. Preserve where it
+  // had got to so the phase/admin view shows the restart honestly
+  // instead of pretending the book started over silently.
+  const priorCompleted = job.completed || 0;
+  if (priorCompleted) job.completedBeforeRestart = priorCompleted;
   job.status = "queued";
-  job.phase = "Resuming after server restart";
+  job.phase = priorCompleted
+    ? `Resuming after server restart (was ${priorCompleted}${job.total ? `/${job.total}` : ""} chapters)`
+    : "Resuming after server restart";
   job.completed = 0;
   job.failed = 0;
   job.file = null;
@@ -2063,7 +2198,45 @@ restoreJobs();
 // Durable restore: pick up jobs whose state survived only in the HF
 // dataset (local state is wiped on a Heroku restart). Async and
 // fire-and-forget — the server starts listening regardless.
-restoreRemoteJobs().catch(() => {});
+// Peer/shadow backends must not resume the primary's jobs: set
+// DISABLE_JOB_RESTORE=1 there (Altare shadow already strips HF env).
+if (process.env.DISABLE_JOB_RESTORE === "1") {
+  console.log("[jobs] remote restore disabled (DISABLE_JOB_RESTORE=1)");
+} else {
+  restoreRemoteJobs().catch(() => {});
+}
 
-app.listen(PORT, () => console.log(`link-to-epub server listening on ${PORT}`));
+const server = app.listen(PORT, () => console.log(`link-to-epub server listening on ${PORT}`));
 startLibraryIndex();
+
+// ── Graceful shutdown (2026-12-26) ────────────────────────────────
+// Heroku sends SIGTERM on deploy/restart and SIGKILL ~30s later.
+// There was no handler, so the process died mid-job with progress
+// only on the ephemeral disk. Now: stop accepting new jobs, write
+// every job's local state, flush all durable checkpoints in one
+// batched commit, then exit. Running jobs resume on the next boot
+// from the checkpointed spec/progress instead of being lost.
+let shutdownStarted = false;
+async function gracefulShutdown(signal) {
+  if (shutdownStarted) process.exit(1);
+  shutdownStarted = true;
+  draining = true;
+  console.log(`[jobs] ${signal} received — draining, checkpointing ${jobs.size} job(s)`);
+  try { server.close(); } catch { /* ignore */ }
+  for (const job of jobs.values()) {
+    writeLocalJobStateSync(job);
+    if (job.status === "queued" || job.status === "running") markCheckpoint(job, { delayMs: 0 });
+  }
+  try {
+    await Promise.race([
+      flushCheckpoints({ forceAll: true }),
+      new Promise((r) => setTimeout(r, 20_000)),
+    ]);
+    console.log("[jobs] checkpoint flush done — exiting");
+  } catch (e) {
+    console.warn(`[jobs] checkpoint flush on shutdown failed: ${e.message}`);
+  }
+  process.exit(0);
+}
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+process.on("SIGINT", () => gracefulShutdown("SIGINT"));

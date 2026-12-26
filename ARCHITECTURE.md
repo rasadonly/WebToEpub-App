@@ -105,6 +105,23 @@ Host + layer + counts only, never URLs/titles/text. All recorders guarded
 (telemetry can never throw into a job). Browser fallback (localWorker/plugin)
 not yet reported. Live since Step 10 deploy (26 Dec 2026).
 
+## Job durability (26 Dec 2026 fix)
+
+Heroku disk is ephemeral (STATE_DIR + chapter spool under os.tmpdir(),
+wiped on deploy/restart). Durable job state lives in the HF dataset
+`job-state/<id>.json`. Progress checkpoints: dirty jobs batch into ONE
+HF commit per flush (`saveJobStatesBatch`, inside the 128/hour cap);
+forced persists (creation/error/cancel) coalesce over ~2s, running
+progress flushes every JOB_CHECKPOINT_MS (default 120s), done state is
+checkpointed even if the library commit fails, and SIGTERM drains
+(no new jobs) + flushes all checkpoints before exit. Restore: any
+non-terminal job inside its TTL resumes (queue bounds concurrency);
+stale-error rule removed — expiry is TTL only; done jobs never flip.
+Chapter spool is NOT durable (public dataset, copyright) — a resumed
+job re-downloads chapters; `completedBeforeRestart` records prior
+progress. Peers: DISABLE_JOB_RESTORE=1 so shadows never resume the
+primary's jobs. Deploy guard above still applies first.
+
 ## Search / Live reader
 
 ```
@@ -137,7 +154,12 @@ family/base/pattern files, Firecrawl-3 customs.
 - Free public no-login sites only. Webnovel removed (premium) — warning only.
 - Library content never indexed. One 300x250 ad banner max; never click own ads.
 - Heroku primary; Altare/Northflank peer/shadow only. Deploy pinned commit,
-  never HEAD; check running jobs first; design guard before frontend push.
+  never HEAD; design guard before frontend push.
+- DEPLOY GUARD (26 Dec 2026, Knight incident): deploy ONLY at zero
+  running+queued jobs — run `node scripts/deploy-guard.mjs` first, exit 0
+  required. Deploying over running jobs needs the user's explicit override
+  (`--force-override`). A deploy over 901/1027 chapters lost that job once;
+  never again.
 - Do not change scraping speed for successful sites; pacing only walled hosts.
 - Secrets env-only, never in code/chat/logs. Admin = single panel credential.
 - Supported sites 239. Adding a site = registry entry + sync + validate.
