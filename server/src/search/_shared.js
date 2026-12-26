@@ -21,7 +21,7 @@ export function cachedCatalogue(load, ttlMs = 6 * 60 * 60 * 1000) {
   };
 }
 
-const plain = (s) => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f'’‘`]/g, "").toLowerCase()
+export const plain = (s) => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f'’‘`]/g, "").toLowerCase()
   .replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").trim();
 
 /** A test for "this title has every word of the query", ignoring case,

@@ -836,6 +836,17 @@ export async function searchMasseffect2Books(
   );
   return data?.results || [];
 }
+
+/** Search translation sites catalogue on the server (generated, Step 9). */
+export async function searchBookListBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/booklist/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
 // SEARCH-WRAPPERS-END
 
 async function pingBackend(base: string, timeoutMs = 15_000): Promise<boolean> {

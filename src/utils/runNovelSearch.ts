@@ -16,12 +16,12 @@ export interface NovelSearchState {
 
 const UPDATE_EVERY_MS = 200;
 
-type ServerResult = NoveliSearchResult & { hasContent?: boolean | null };
+type ServerResult = NoveliSearchResult & { hasContent?: boolean | null; site?: string };
 
 const fromServer = (site: string, n: ServerResult): EngineSearchResult => ({
   title: n.title,
   url: n.url,
-  source: site,
+  source: n.site || site, // one saved list covers many sites
   author: n.author,
   snippet: [
     n.author,
