@@ -1,10 +1,6 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { absoluteUrl, parseHtml, plainText } from "../fetch/html.js";
-import { retryTocPage, smartGetText } from "../fetch/http.js";
-
-export const READNOVEL_CHAIN_MAX_FETCHES = 2000;
-
-export const READNOVEL_CHAIN_MAX_MS = 18_000;
+import { fetchPagesComplete, smartGetText } from "../fetch/http.js";
 
 export function readnovelNovelPrefix(url) {
   try {
@@ -17,66 +13,45 @@ export function readnovelNovelPrefix(url) {
   }
 }
 
-export function readnovelChapterNumber(chapterUrl) {
-  const m = String(chapterUrl || "").match(/\/chapter\d+-chapter-(\d+)(?:-|\.html|$)/i);
-  return m ? parseInt(m[1], 10) : null;
-}
-
+// Every list page (?p=N, 50 chapters each) repeats the newest few chapters
+// above its own run, so chapters are collected by address and ordered by the
+// site's own index (/chapter149-chapter-150.html -> 149). That index is unique;
+// the number in the name can drift from it or be missing.
 export async function tocReadNovel(tocUrl) {
   const np = readnovelNovelPrefix(tocUrl);
   if (!np)
     throw new Error("ReadNovel: could not read the novel path from the URL");
   const novelPageUrl = `${np.origin}${np.prefix}.html`;
-  const byNumber = new Map();
-  const addChapter = (url, title) => {
-    const n = readnovelChapterNumber(url);
-    if (typeof n !== "number" || byNumber.has(n)) return;
-    byNumber.set(n, {
-      url: absoluteUrl(np.origin, url),
-      title: (title || "").trim() || `Chapter ${n}`,
-      _num: n,
-    });
-  };
-  const firstHtml = await smartGetText(novelPageUrl, 15000, 45000);
-  const firstDoc = parseHtml(firstHtml);
-  for (const a of firstDoc.querySelectorAll("a[href]")) {
-    const href = a.getAttribute("href") || "";
-    if (!href.startsWith(np.prefix + "/chapter")) continue;
-    addChapter(href, a.textContent);
-  }
-  // Walk the #next_chap chain from chapter 1 to fill in the middle, skipping
-  // over runs the novel page already listed. A walk that cannot finish is an
-  // error: the gap would otherwise go unnoticed.
-  const runEnd = (n) => {
-    while (byNumber.has(n + 1)) n++;
-    return byNumber.get(n).url;
-  };
-  const startedAt = Date.now();
-  let fetches = 0;
-  let nextUrl = byNumber.has(1) ? runEnd(1) : "";
-  const seenUrls = new Set([nextUrl]);
-  while (nextUrl) {
-    if (fetches >= READNOVEL_CHAIN_MAX_FETCHES || Date.now() - startedAt > READNOVEL_CHAIN_MAX_MS)
-      throw new Error("Incomplete chapter list: this book is too long to list from this site in time");
-    const url = nextUrl;
-    const html = await retryTocPage(() => smartGetText(url, 15000, 45000), byNumber.size);
-    fetches++;
-    const href = parseHtml(html).querySelector("a#next_chap")?.getAttribute("href") || "";
-    if (!href) break;
-    nextUrl = absoluteUrl(np.origin, href);
-    if (seenUrls.has(nextUrl)) break;
-    seenUrls.add(nextUrl);
-    addChapter(nextUrl, "");
-    const n = readnovelChapterNumber(nextUrl);
-    if (byNumber.get(n)?.url === nextUrl && !seenUrls.has(runEnd(n))) {
-      nextUrl = runEnd(n);
-      seenUrls.add(nextUrl);
+  const byUrl = new Map();
+  const collect = (doc) => {
+    let found = 0;
+    for (const a of doc.querySelectorAll("ul.list-chapter a[href]")) {
+      const url = absoluteUrl(np.origin, a.getAttribute("href"));
+      if (!url.startsWith(`${np.origin}${np.prefix}/chapter`)) continue;
+      const index = url.match(/\/chapter(\d+)-/)?.[1];
+      if (!index) continue;
+      found++;
+      if (byUrl.has(url)) continue;
+      const number = url.match(/\/chapter\d+-chapter-(\d+)/)?.[1] ?? index;
+      byUrl.set(url, { url, title: plainText(a.innerHTML) || `Chapter ${number}`, index: Number(index) });
     }
-  }
-  const out = [...byNumber.values()].sort((a, b) => a._num - b._num);
-  if (!out.length)
+    return found;
+  };
+  const first = parseHtml(await smartGetText(novelPageUrl, 15000, 45000));
+  if (!collect(first))
     throw new Error("ReadNovel: no chapters found for this novel");
-  return out;
+  let lastPage = 1;
+  for (const a of first.querySelectorAll("ul.pagination a[href]")) {
+    const page = absoluteUrl(novelPageUrl, a.getAttribute("href")).match(/[?&]p=(\d+)/);
+    if (page) lastPage = Math.max(lastPage, Number(page[1]));
+  }
+  const pages = Array.from({ length: lastPage - 1 }, (_, i) => i + 2);
+  // A page without chapters is not the list (block or error page): count it as failed.
+  await fetchPagesComplete(pages, 8, async (p) =>
+    collect(parseHtml(await smartGetText(`${novelPageUrl}?p=${p}`, 15000, 45000))));
+  return [...byUrl.values()]
+    .sort((a, b) => a.index - b.index)
+    .map(({ url, title }) => ({ url, title }));
 }
 
 export async function bodyReadNovel(chapterUrl) {

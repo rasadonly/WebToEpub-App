@@ -18,11 +18,14 @@ Endpoints:
          X-Stealth-Error : failure reason (on 5xx)
 """
 
+import ipaddress
 import json
 import os
+import re
 import socket
 import sys
 import threading
+import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -66,6 +69,60 @@ def looks_like_challenge(text: str) -> bool:
     return any(m in head for m in CHALLENGE_MARKERS)
 
 
+class AddressNotAllowed(Exception):
+    """The URL, or a redirect it led to, is not a public http(s) address."""
+
+
+MAX_REDIRECTS = 20
+REDIRECT_CODES = (301, 302, 303, 307, 308)
+INTERNAL_NAME = re.compile(r"(^|\.)(localhost|local|internal)$")
+PLAIN_HOST = re.compile(r"[a-z0-9._-]+|[0-9a-f:.]+")  # name or IPv4 | IPv6
+
+
+def is_public_ip(address: str) -> bool:
+    ip = ipaddress.ip_address(address.split("%", 1)[0])
+    ip = getattr(ip, "ipv4_mapped", None) or ip
+    return ip.is_global and not ip.is_multicast
+
+
+def public_url(url: str) -> str:
+    """Returns the URL in the exact form to request, or raises
+    AddressNotAllowed. Same rules as src/fetch/guard.js: http(s) to public
+    addresses only, checked before every request (a name that resolves
+    differently a moment later is not covered). The host is reduced to plain
+    ASCII first, so the engines cannot read it differently from this check."""
+    try:
+        parts = urllib.parse.urlsplit(url.strip())
+        host = (parts.hostname or "").encode("idna").decode().lower()
+        port = parts.port
+    except (ValueError, UnicodeError):
+        raise AddressNotAllowed("invalid URL") from None
+    if parts.scheme not in ("http", "https"):
+        raise AddressNotAllowed("only http(s) URLs are supported")
+    if "@" in parts.netloc or not PLAIN_HOST.fullmatch(host):
+        raise AddressNotAllowed("invalid URL")
+    port = port or (443 if parts.scheme == "https" else 80)
+    if INTERNAL_NAME.search(host.rstrip(".")):
+        raise AddressNotAllowed("that address is not allowed")
+    try:
+        found = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError:
+        found = []  # unknown here: the request itself then fails honestly
+    if any(not is_public_ip(info[4][0]) for info in found):
+        raise AddressNotAllowed("that address is not allowed")
+    netloc = f"[{host}]" if ":" in host else host
+    if parts.port:
+        netloc += f":{parts.port}"
+    safe = "%/:=&?~#+!$,;'@()*[]|"
+    return urllib.parse.urlunsplit((
+        parts.scheme,
+        netloc,
+        urllib.parse.quote(parts.path, safe=safe) or "/",
+        urllib.parse.quote(parts.query, safe=safe),
+        "",
+    ))
+
+
 def tor_up() -> bool:
     try:
         host_port = TOR_PROXY.split("://", 1)[-1]
@@ -80,15 +137,21 @@ def try_cffi(url, timeout, proxy=None):
     if cffi_requests is None:
         raise RuntimeError("curl_cffi not installed")
     proxies = {"http": proxy, "https": proxy} if proxy else None
-    r = cffi_requests.get(
-        url,
-        impersonate=IMPERSONATE,
-        headers=HEADERS,
-        timeout=timeout,
-        proxies=proxies,
-        allow_redirects=True,
-    )
-    return r.status_code, r.text, r.headers.get("content-type", "")
+    # Redirects are followed here, not by curl, so that every hop is checked.
+    # One session keeps cookies set along the way; the timeout covers all hops.
+    deadline = time.monotonic() + timeout
+    with cffi_requests.Session(impersonate=IMPERSONATE, headers=HEADERS, proxies=proxies) as session:
+        for _ in range(MAX_REDIRECTS + 1):
+            url = public_url(url)
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise TimeoutError("timed out while following redirects")
+            r = session.get(url, timeout=left, allow_redirects=False)
+            location = r.headers.get("location")
+            if r.status_code not in REDIRECT_CODES or not location:
+                return r.status_code, r.text, r.headers.get("content-type", "")
+            url = urllib.parse.urljoin(url, location)
+    raise RuntimeError("too many redirects")
 
 
 def try_cloudscraper(url, timeout, proxy=None):
@@ -97,12 +160,23 @@ def try_cloudscraper(url, timeout, proxy=None):
     scraper = cloudscraper.create_scraper(
         browser={"browser": "chrome", "platform": "windows", "mobile": False}
     )
+    # requests sends every hop, and cloudscraper every challenge answer,
+    # through send(): checking there covers them all.
+    send = scraper.send
+
+    def checked_send(request, **kwargs):
+        public_url(request.url)
+        return send(request, **kwargs)
+
+    scraper.send = checked_send
+    scraper.max_redirects = MAX_REDIRECTS
     proxies = {"http": proxy, "https": proxy} if proxy else None
     r = scraper.get(url, headers=HEADERS, timeout=timeout, proxies=proxies)
     return r.status_code, r.text, r.headers.get("content-type", "")
 
 
 def fetch(url, tor_mode="auto", timeout=DEFAULT_TIMEOUT):
+    url = public_url(url)
     routes = [("curl_cffi", try_cffi, None), ("cloudscraper", try_cloudscraper, None)]
     if tor_mode != "0" and tor_up():
         routes += [
@@ -119,6 +193,8 @@ def fetch(url, tor_mode="auto", timeout=DEFAULT_TIMEOUT):
             if status < 400 and text and not looks_like_challenge(text):
                 return name, text, ctype
             last = f"{name}: HTTP {status}" + (" (challenge)" if looks_like_challenge(text) else "")
+        except AddressNotAllowed:
+            raise  # no other route may try it either
         except Exception as exc:  # keep trying the next route
             last = f"{name}: {exc}"
     raise RuntimeError(last)
@@ -176,6 +252,8 @@ class Handler(BaseHTTPRequestHandler):
                     "X-Stealth-Route": route,
                 },
             )
+        except AddressNotAllowed as exc:
+            self._send(400, str(exc).encode(), {"Content-Type": "text/plain", "X-Stealth-Error": "1"})
         except Exception as exc:
             self._send(
                 502,

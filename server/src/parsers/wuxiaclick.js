@@ -13,8 +13,8 @@ export async function tocWuxiaClick(startUrl) {
   const byNum = new Map();
   const collect = (html) => {
     for (const item of regexLinks(html, u.origin, /\/chapter\//)) {
-      const n = parseInt(item.url.match(/-(\d+)\/?$/)?.[1] || '0', 10);
-      if (n && item.url.includes(`/chapter/${slug}-`)) byNum.set(n, item);
+      const n = parseInt(item.url.match(/-(\d+)\/?$/)?.[1], 10);
+      if (!Number.isNaN(n) && item.url.includes(`/chapter/${slug}-`)) byNum.set(n, item);
     }
   };
   const first = await smartGetText(base);

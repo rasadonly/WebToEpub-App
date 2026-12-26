@@ -158,6 +158,8 @@ family/base/pattern files, Firecrawl-3 customs.
   fetcher.js passes "Incomplete ..." errors on and never falls back over them.
 - Every parser has `server/test/parsers/<name>.test.js` (offline, invented
   text only; `npm test` in server/ fails if one is missing).
+- The stealth helper (`server/src/stealth.py`) applies the same address rules as
+  `guard.js` to every redirect; `npm run test:stealth` in server/ (Python).
 - Free public no-login sites only. Webnovel removed (premium) — warning only.
 - Library content never indexed. One 300x250 ad banner max; never click own ads.
 - Heroku primary; Altare/Northflank peer/shadow only. Deploy pinned commit,
