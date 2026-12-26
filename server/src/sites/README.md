@@ -1,4 +1,4 @@
-# Site registry (Steps 2–5 — not read by the app yet)
+# Site registry (Steps 2–5 + Batch 1 — not read by the app yet)
 
 `registry.json` is the single per-domain registry being built by the
 10-step parser-registry refactor (plan:
@@ -97,3 +97,26 @@ and parser files with no domain registration.
   (no parser invented). Both lists now equal the 320 on-disk *.js
   parser files; the one non-JS junk file in parsers/ is excluded
   (Step 6 deletes dead files).
+
+## Batch 1 — duplicate consolidation (26 Dec 2026)
+
+Phase A (`c27e0de1`): full custom-handler extraction
+(`scripts/lib/custom-handlers.mjs`) — siteKey conditionals, MAJOR_SITES,
+toc/body dispatch switches, MAJOR_BODY_SELECTORS, fetchBookMeta,
+HOST_THROTTLE/CF_PROTECTED. Owners corrected: custom-fetcher 184
+(was 95), site-config 81, plugin 250, generic-fallback 144.
+Of the 51 research "exact duplicates", 25 actually have custom fetcher
+handlers and left the batch; 26 remained (11 family-parser domains —
+Fictioneer/Readwn/Noblemtl files stay; 15 single-domain files).
+
+Phase B: 9 of the 15 single-domain hand parsers were proven
+declarative-spec-equivalent (`scripts/lib/plugin-spec.mjs` extraction +
+`scripts/prove-generated-wrappers.mjs` fixture proof, hand vs generated
+behavior identical) and replaced by GENERATED wrappers rendered from
+`conversion.pluginSpec` by sync-registry: betwixtedbutterfly.com,
+chyoa.com, exiledrebelsscanlations.com, fimfiction.net, karistudio.com,
+lorenovels.com, peachpitting.com, rubymaybetranslations.com,
+shintranslations.com. The other 6 stay hand-written, deferred with
+reasons in `conversion.pluginSpecDeferred` (fetch/pagination/transform
+logic: chosentwofanfic, mydramanovel, novelsquare, teenfic, wuxia.city,
+yeduge). Validator check 11 enforces spec/wrapper agreement.

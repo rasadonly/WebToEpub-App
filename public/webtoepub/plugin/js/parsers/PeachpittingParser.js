@@ -1,5 +1,10 @@
 "use strict";
 
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for peachpitting.com: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
+
 parserFactory.register("peachpitting.com", () => new PeachpittingParser());
 
 class PeachpittingParser extends Parser {
@@ -20,11 +25,6 @@ class PeachpittingParser extends Parser {
         return dom.querySelector("h3.elementor-heading-title");
     }
 
-    removeUnwantedElementsFromContentElement(element) {
-        util.removeChildElementsMatchingSelector(element, ".pp-multiple-authors-wrapper");
-        super.removeUnwantedElementsFromContentElement(element);
-    }
-
     findChapterTitle(dom) {
         return dom.querySelector("div.post-title h2");
     }
@@ -35,5 +35,10 @@ class PeachpittingParser extends Parser {
 
     getInformationEpubItemChildNodes(dom) {
         return [...dom.querySelectorAll("div.elementor-text-editor")].slice(1, 2);
+    }
+
+    removeUnwantedElementsFromContentElement(element) {
+        util.removeChildElementsMatchingSelector(element, ".pp-multiple-authors-wrapper");
+        super.removeUnwantedElementsFromContentElement(element);
     }
 }

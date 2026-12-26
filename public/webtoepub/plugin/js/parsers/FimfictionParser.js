@@ -1,5 +1,10 @@
 "use strict";
 
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for fimfiction.net: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
+
 parserFactory.register("fimfiction.net", () => new FimfictionParser());
 
 class FimfictionParser extends Parser {
@@ -22,12 +27,7 @@ class FimfictionParser extends Parser {
 
     extractAuthor(dom) {
         let authorLabel = dom.querySelector("div.info-container a");
-        return (authorLabel === null) ? super.extractAuthor(dom) : authorLabel.textContent;
-    }
-
-    removeUnwantedElementsFromContentElement(element) {
-        util.removeChildElementsMatchingSelector(element, "h1.chapter-title div[style='float:right']");
-        super.removeUnwantedElementsFromContentElement(element);
+        return authorLabel?.textContent ?? super.extractAuthor(dom);
     }
 
     findCoverImageUrl(dom) {
@@ -37,7 +37,11 @@ class FimfictionParser extends Parser {
     getInformationEpubItemChildNodes(dom) {
         let likes = dom.querySelector("span.likes");
         likes.textContent = "Likes: " + likes.textContent;
-        return [...dom.querySelectorAll("span.description-text, "
-            + "div.chapters-footer div.word_count")].concat(likes);
+        return [...dom.querySelectorAll("span.description-text, div.chapters-footer div.word_count")].concat(likes);
+    }
+
+    removeUnwantedElementsFromContentElement(element) {
+        util.removeChildElementsMatchingSelector(element, "h1.chapter-title div[style='float:right']");
+        super.removeUnwantedElementsFromContentElement(element);
     }
 }

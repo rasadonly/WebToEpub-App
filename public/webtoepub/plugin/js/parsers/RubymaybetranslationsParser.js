@@ -1,5 +1,10 @@
 "use strict";
 
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for rubymaybetranslations.com: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
+
 parserFactory.register("rubymaybetranslations.com", () => new RubymaybetranslationsParser());
 
 class RubymaybetranslationsParser extends Parser {
@@ -24,19 +29,19 @@ class RubymaybetranslationsParser extends Parser {
         return dom.querySelector("h1");
     }
 
-    findParentNodeOfChapterLinkToRemoveAt(link) {
-        return util.moveIfParent(link, "p");    
-    }
-
-    findCoverImageUrl() {
+    findCoverImageUrl(dom) {
         return null;
-    }
-
-    preprocessRawDom(webPageDom) {
-        util.removeChildElementsMatchingSelector(webPageDom, "#comments");
     }
 
     getInformationEpubItemChildNodes(dom) {
         return [...dom.querySelectorAll(".entry-content > p")];
+    }
+
+    findParentNodeOfChapterLinkToRemoveAt(link) {
+        return util.moveIfParent(link, "p");
+    }
+
+    preprocessRawDom(webPageDom) {
+        util.removeChildElementsMatchingSelector(webPageDom, "#comments");
     }
 }

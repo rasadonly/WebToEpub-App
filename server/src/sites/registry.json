@@ -21,6 +21,7 @@
    "firecrawlHosts": 9,
    "localWorkerDomains": 12,
    "customHandlerDomains": 184,
+   "generatedWrappers": 9,
    "customInventory": {
     "siteKeyRules": 92,
     "majorSiteRules": 72,
@@ -2880,6 +2881,38 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "BetwixtedbutterflyParser",
+     "domain": "betwixtedbutterfly.com",
+     "toc": {
+      "selector": "div.elementor-tab-content a",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div.entry-inner"
+      ]
+     },
+     "title": {
+      "selector": "h2.elementor-heading-title",
+      "textContent": false
+     },
+     "chapterTitle": {
+      "selector": "h1.post-title",
+      "textContent": false
+     },
+     "cover": {
+      "selector": "article"
+     },
+     "infoNodes": {
+      "selector": "div.elementor-text-editor",
+      "slice": [
+       1,
+       2
+      ]
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "BetwixtedbutterflyParser",
      "toc": [
@@ -4051,6 +4084,19 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method constructor: not a simple pattern",
+     "method getChapterUrls: not a simple pattern",
+     "method loadEpubMetaInfo: not a simple pattern",
+     "method extractTitleImpl: not a simple pattern",
+     "method extractAuthor: not a simple pattern",
+     "method extractDescription: not a simple pattern",
+     "method findCoverImageUrl: not a simple pattern",
+     "method findChapterTitle: not a simple pattern",
+     "method preprocessRawDom: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "ChosentwofanficParser",
      "toc": [
@@ -4147,6 +4193,29 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "ChyoaParser",
+     "domain": "chyoa.com",
+     "toc": {
+      "selector": "div.story-map-content a.title",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div.layout-content-wrapper"
+      ]
+     },
+     "title": {
+      "selector": "story-map-header h1",
+      "textContent": false
+     },
+     "removeUnwanted": {
+      "selector": "footer, div.chyoa-adzone, div.ratings, div.links",
+      "superCall": true
+     },
+     "keepNextPrevLinks": true
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "ChyoaParser",
      "toc": [
@@ -5365,6 +5434,36 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "ExiledrebelsscanlationsParser",
+     "domain": "exiledrebelsscanlations.com",
+     "toc": {
+      "selector": "div.lcp_catlist a",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div#wtr-content",
+       "div.entry-content"
+      ]
+     },
+     "populateRemoveAuthorNotesRow": true,
+     "title": {
+      "selector": ".entry-title",
+      "textContent": false
+     },
+     "chapterTitle": {
+      "selector": ".entry-title",
+      "textContent": false
+     },
+     "cover": {
+      "selector": "article"
+     },
+     "authorNotes": {
+      "selector": "div.easy-footnote-title, ol.easy-footnotes-wrapper"
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "ExiledrebelsscanlationsParser",
      "toc": [
@@ -6517,6 +6616,39 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "FimfictionParser",
+     "domain": "fimfiction.net",
+     "toc": {
+      "selector": "ul.chapters a.chapter-title",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div#chapter"
+      ]
+     },
+     "title": {
+      "selector": "a.story_name",
+      "textContent": true
+     },
+     "author": {
+      "selector": "div.info-container a"
+     },
+     "removeUnwanted": {
+      "selector": "h1.chapter-title div[style='float:right']",
+      "superCall": true
+     },
+     "cover": {
+      "selector": "div.story_container__story_image"
+     },
+     "infoNodes": {
+      "selector": "span.description-text, div.chapters-footer div.word_count",
+      "likesSelector": "span.likes",
+      "likesPrefix": "Likes: "
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "FimfictionParser",
      "toc": [
@@ -9713,6 +9845,39 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "KariStudioParser",
+     "domain": "karistudio.com",
+     "toc": {
+      "selector": "div.novel_index a",
+      "reverse": true
+     },
+     "content": {
+      "selectors": [
+       "article.small"
+      ]
+     },
+     "title": {
+      "selector": "h1",
+      "textContent": false
+     },
+     "chapterTitle": {
+      "selector": "h1",
+      "textContent": true
+     },
+     "cover": {
+      "selector": "#novel_info_left"
+     },
+     "infoNodes": {
+      "selector": "div.desc_div p",
+      "slice": null
+     },
+     "removeUnwanted": {
+      "selector": ".confuse, #novel_nav, .post-rating-wrapper, #donation-msg, .clearfix, .navigation, #font-options-bar",
+      "superCall": true
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "KariStudioParser",
      "toc": [
@@ -11205,6 +11370,30 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "LoreNovelsParser",
+     "domain": "lorenovels.com",
+     "toc": {
+      "containerSelector": "ul.wp-block-latest-posts__list",
+      "selector": "a.wp-block-latest-posts__post-title",
+      "reverse": true,
+      "trimTitle": true
+     },
+     "content": {
+      "selectors": [
+       "div.entry-content.wp-block-post-content"
+      ]
+     },
+     "chapterTitle": {
+      "selector": "h1",
+      "textContent": false
+     },
+     "removeUnwanted": {
+      "selector": "div.wp-block-buttons",
+      "viaRemoveElements": true
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "LoreNovelsParser",
      "toc": [
@@ -14167,6 +14356,19 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method constructor: not a simple pattern",
+     "method getChapterUrls: not a simple pattern",
+     "method hyperLinkToChapter: not a simple pattern",
+     "method findContent: not a simple pattern",
+     "method fetchChapter: not a simple pattern",
+     "method isCustomError: not a simple pattern",
+     "method setCustomErrorResponse: not a simple pattern",
+     "method findCoverImageUrl: not a simple pattern",
+     "no toc spec",
+     "no content spec"
+    ],
     "siteConfig": {
      "parser": "MydramanovelParser",
      "toc": [
@@ -18292,6 +18494,18 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method getChapterUrls: not a simple pattern",
+     "method getChapterUrlsFromTocPage: not a simple pattern",
+     "method loadEpubMetaInfo: not a simple pattern",
+     "method extractTitleImpl: not a simple pattern",
+     "method extractAuthor: not a simple pattern",
+     "method extractSubject: not a simple pattern",
+     "method extractDescription: not a simple pattern",
+     "method findCoverImageUrl: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "NovelsquareParser",
      "toc": [
@@ -19804,6 +20018,42 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "PeachpittingParser",
+     "domain": "peachpitting.com",
+     "toc": {
+      "selector": "div.pt-cv-wrapper a",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div#wtr-content"
+      ]
+     },
+     "title": {
+      "selector": "h3.elementor-heading-title",
+      "textContent": false
+     },
+     "removeUnwanted": {
+      "selector": ".pp-multiple-authors-wrapper",
+      "superCall": true
+     },
+     "chapterTitle": {
+      "selector": "div.post-title h2",
+      "textContent": false
+     },
+     "cover": {
+      "selector": "div#primary"
+     },
+     "infoNodes": {
+      "selector": "div.elementor-text-editor",
+      "slice": [
+       1,
+       2
+      ]
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "PeachpittingParser",
      "toc": [
@@ -22714,6 +22964,35 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "RubymaybetranslationsParser",
+     "domain": "rubymaybetranslations.com",
+     "toc": {
+      "selector": "details a",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div.entry-content"
+      ]
+     },
+     "title": {
+      "selector": ".nv-page-title h1",
+      "textContent": false
+     },
+     "chapterTitle": {
+      "selector": "h1",
+      "textContent": false
+     },
+     "parentMoveSelector": "p",
+     "cover": null,
+     "preprocessRemove": "#comments",
+     "infoNodes": {
+      "selector": ".entry-content > p",
+      "slice": null
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "RubymaybetranslationsParser",
      "toc": [
@@ -23521,6 +23800,20 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": {
+     "className": "ShintranslationsParser",
+     "domain": "shintranslations.com",
+     "toc": {
+      "selector": "div.text-formatting a",
+      "reverse": false
+     },
+     "content": {
+      "selectors": [
+       "div.content-area"
+      ]
+     }
+    },
+    "generatedWrapper": true,
     "siteConfig": {
      "parser": "ShintranslationsParser",
      "toc": [
@@ -25386,6 +25679,13 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method getChapterUrls: not a simple pattern",
+     "method fetchChapter: not a simple pattern",
+     "method findOtherPagesOfChapter: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "TeenficParser",
      "toc": [
@@ -28392,6 +28692,12 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method getChapterUrls: not a simple pattern",
+     "method linkToChapter: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "WuxiacityParser",
      "toc": [
@@ -30161,6 +30467,16 @@
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
+    "pluginSpec": null,
+    "pluginSpecDeferred": [
+     "method getChapterUrls: not a simple pattern",
+     "method linkToChapter: not a simple pattern",
+     "method extractLanguage: not a simple pattern",
+     "method extractAuthor: not a simple pattern",
+     "method extractSubject: not a simple pattern",
+     "method extractDescription: not a simple pattern",
+     "no toc spec"
+    ],
     "siteConfig": {
      "parser": "YedugeParser",
      "toc": [

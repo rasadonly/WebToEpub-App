@@ -19,6 +19,7 @@
  * Tooling only; the app never imports this script.
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { renderWrapper } from "./lib/plugin-spec.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -216,5 +217,24 @@ write(livePath, liveHtml);
 console.log(`live-reader.html: wrote ${ordered.length} parser scripts` +
   (gainedLive.length ? ` (gained: ${gainedLive.join(", ")})` : "") +
   (dropped.length ? `; dropped not-on-disk: ${dropped.join(", ")}` : ""));
+
+// ---- 5. generated plugin wrappers (Batch 1 Phase B) ----
+// Exact-duplicate sites: registry pluginSpec is the single ultimate parser;
+// the browser plugin file is rendered from it, replacing the hand duplicate.
+let wrappers = 0;
+for (const [domain, entry] of Object.entries(registry.sites)) {
+  const spec = entry.conversion?.pluginSpec;
+  if (!spec || !entry.conversion.generatedWrapper) continue;
+  const file = entry.conversion.pluginParserFiles?.[0];
+  if (!file) throw new Error(`${domain}: pluginSpec but no plugin parser file`);
+  const path = `public/webtoepub/plugin/js/parsers/${file}`;
+  const rendered = renderWrapper(spec);
+  if (!existsSync(join(ROOT, path)) || read(path) !== rendered) {
+    write(path, rendered);
+    console.log(`${path}: generated wrapper for ${domain}`);
+  }
+  wrappers++;
+}
+console.log(`generated plugin wrappers: ${wrappers}`);
 
 console.log(`sync-registry: done (${count} supported sites)`);

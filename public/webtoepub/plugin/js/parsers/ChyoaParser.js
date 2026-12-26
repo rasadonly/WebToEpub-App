@@ -1,5 +1,10 @@
 "use strict";
 
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for chyoa.com: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
+
 parserFactory.register("chyoa.com", () => new ChyoaParser());
 
 class ChyoaParser extends Parser {
@@ -21,14 +26,11 @@ class ChyoaParser extends Parser {
     }
 
     removeUnwantedElementsFromContentElement(element) {
-        util.removeChildElementsMatchingSelector(element, "footer, div.chyoa-adzone, " 
-            + "div.ratings, div.links" );
+        util.removeChildElementsMatchingSelector(element, "footer, div.chyoa-adzone, div.ratings, div.links");
         super.removeUnwantedElementsFromContentElement(element);
     }
 
     removeNextAndPreviousChapterHyperlinks() {
-        // Don't remove next or previous links
-        // This is a "choose your own story" like site
-        // So user picks links to next chapters
+        // Don't remove next or previous links (choose-your-own-story site)
     }
 }

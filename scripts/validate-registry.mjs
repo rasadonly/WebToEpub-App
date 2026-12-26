@@ -17,6 +17,7 @@
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { extractCustomHandlers } from "./lib/custom-handlers.mjs";
+import { extractPluginSpec, renderWrapper, GENERATED_MARKER } from "./lib/plugin-spec.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -330,6 +331,47 @@ if (bIdx >= 0) {
       if (!parserFiles.includes(f)) fail("baseline", `baseline parser file missing on disk: ${f}`);
     checkSet("baseline", "baseline supported_domains vs reality", baseline.supported_domains ?? [], supportedDomains);
   }
+}
+
+// ---- check 11: Batch 1 generated plugin wrappers ----
+// Exact-duplicate candidates (config+plugin, no custom, single-domain file,
+// config selectors verbatim in plugin file) must carry a pluginSpec
+// (eligible) or pluginSpecDeferred reasons; generated files must equal
+// renderWrapper(spec) byte-for-byte; no other file may carry the marker.
+{
+  const fileDomainCount = new Map();
+  for (const e of pluginByDomain.values())
+    for (const f of e.files) fileDomainCount.set(f, (fileDomainCount.get(f) ?? 0) + 1);
+  let wrapperCount = 0;
+  for (const [domain, entry] of Object.entries(sites)) {
+    const c = entry.conversion ?? {};
+    const file = c.pluginParserFiles?.[0];
+    const src = file && parserFiles.includes(file) ? read(join(parsersDir, file)) : "";
+    const isGenerated = src.includes(GENERATED_MARKER);
+    const selectors = [...(c.siteConfig?.toc ?? []), ...(c.siteConfig?.content ?? [])];
+    const candidate = !!c.siteConfig && !c.customFetcher &&
+      c.pluginParserFiles?.length === 1 && fileDomainCount.get(file) === 1 &&
+      selectors.length > 0 && (isGenerated || selectors.every((sel) => src.includes(sel)));
+    if (c.generatedWrapper) wrapperCount++;
+    if (candidate && !("pluginSpec" in c))
+      fail("wrapper", `${domain}: exact-duplicate candidate without pluginSpec/pluginSpecDeferred`);
+    if (!candidate && ("pluginSpec" in c || c.generatedWrapper))
+      fail("wrapper", `${domain}: pluginSpec present but not an exact-duplicate candidate`);
+    if (c.pluginSpec) {
+      if (!c.generatedWrapper) fail("wrapper", `${domain}: pluginSpec without generatedWrapper flag`);
+      if (isGenerated && src !== renderWrapper(c.pluginSpec))
+        fail("wrapper", `${domain}: ${file} differs from renderWrapper(pluginSpec) — run node scripts/sync-registry.mjs`);
+      if (!isGenerated) {
+        const { spec, reasons } = extractPluginSpec(src, domain);
+        if (!eq(spec, c.pluginSpec))
+          fail("wrapper", `${domain}: pluginSpec differs from hand-file extraction (${reasons.join("; ")})`);
+      }
+    }
+    if (isGenerated && !c.pluginSpec)
+      fail("wrapper", `${domain}: ${file} has GENERATED marker but no pluginSpec`);
+  }
+  checkCount("wrapper", "_meta.counts.generatedWrappers",
+    registry._meta?.counts?.generatedWrappers, wrapperCount);
 }
 
 if (errors.length) {

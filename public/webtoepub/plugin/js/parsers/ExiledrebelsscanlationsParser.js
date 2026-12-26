@@ -1,5 +1,10 @@
 "use strict";
 
+// GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
+// One ultimate parser for exiledrebelsscanlations.com: declarative spec lives in the
+// registry entry (conversion.pluginSpec); server selectors in siteConfig.
+// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
+
 parserFactory.register("exiledrebelsscanlations.com", () => new ExiledrebelsscanlationsParser());
 
 class ExiledrebelsscanlationsParser extends Parser {
@@ -9,16 +14,12 @@ class ExiledrebelsscanlationsParser extends Parser {
 
     async getChapterUrls(dom) {
         return [...dom.querySelectorAll("div.lcp_catlist a")]
-            .map((a) => util.hyperLinkToChapter(a));
+            .map(a => util.hyperLinkToChapter(a));
     }
 
     findContent(dom) {
         return dom.querySelector("div#wtr-content")
             || dom.querySelector("div.entry-content");
-    }
-
-    populateUIImpl() {
-        document.getElementById("removeAuthorNotesRow").hidden = false; 
     }
 
     extractTitleImpl(dom) {
@@ -42,5 +43,9 @@ class ExiledrebelsscanlationsParser extends Parser {
                 content.appendChild(e);
             }
         }
+    }
+
+    populateUIImpl() {
+        document.getElementById("removeAuthorNotesRow").hidden = false;
     }
 }

@@ -13,8 +13,9 @@
  * Re-run:  node scripts/build-registry.mjs
  * Output is deterministic (sorted keys) — re-running is idempotent.
  */
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { extractCustomHandlers } from "./lib/custom-handlers.mjs";
+import { extractPluginSpec, GENERATED_MARKER } from "./lib/plugin-spec.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -177,6 +178,35 @@ const S = {
 // The old flag (head/major/backend lists only) missed e.g. alicesw.com.
 const customHandlers = extractCustomHandlers(fetcher);
 
+// Batch 1 Phase B: exact-duplicate candidates = config + plugin, NO custom
+// handler, single-domain plugin file, every config selector verbatim in the
+// plugin file. For those, extract a declarative pluginSpec (null + reasons
+// when the hand parser has non-simple logic — deferred, file stays).
+// Generated wrappers (GENERATED header) keep their spec from the existing
+// registry; sync-registry renders them, validate checks the rendering.
+const existingRegistry = existsSync(join(ROOT, "server/src/sites/registry.json"))
+  ? readJson("server/src/sites/registry.json") : { sites: {} };
+const fileDomainCount = new Map();
+for (const e of pluginByDomain.values())
+  for (const f of e.files) fileDomainCount.set(f, (fileDomainCount.get(f) ?? 0) + 1);
+function pluginSpecFor(domain, pluginFiles, customRecord, custom) {
+  const config = siteConfigs[domain];
+  if (!config || custom || pluginFiles.length !== 1) return {};
+  const file = pluginFiles[0];
+  if (fileDomainCount.get(file) !== 1) return {};
+  const src = read(join(parsersDir, file));
+  const selectors = [...(config.toc ?? []), ...(config.content ?? [])];
+  if (!selectors.length || !selectors.every((sel) => src.includes(sel))) return {};
+  if (src.includes(GENERATED_MARKER)) {
+    const prev = existingRegistry.sites?.[domain]?.conversion?.pluginSpec;
+    if (!prev) throw new Error(`${domain}: generated wrapper but no pluginSpec in existing registry`);
+    return { pluginSpec: prev, generatedWrapper: true };
+  }
+  const { spec, reasons } = extractPluginSpec(src, domain);
+  return spec ? { pluginSpec: spec, generatedWrapper: true }
+              : { pluginSpec: null, pluginSpecDeferred: reasons };
+}
+
 const sites = {};
 for (const domain of sorted(allDomains)) {
   const plugin = pluginByDomain.get(domain);
@@ -203,6 +233,7 @@ for (const domain of sorted(allDomains)) {
       owner,
       customFetcher: custom,
       custom: customRecord,
+      ...pluginSpecFor(domain, pluginFiles, customRecord, custom),
       siteConfig: config ? siteConfigs[domain] : null,
       pluginParserFiles: pluginFiles,
       pluginDeadSite: plugin?.dead ?? false,
@@ -257,6 +288,7 @@ const registry = {
       firecrawlHosts: firecrawlHosts.length,
       localWorkerDomains: localWorkerDomains.length,
       customHandlerDomains: Object.values(sites).filter((s) => s.conversion.customFetcher).length,
+      generatedWrappers: Object.values(sites).filter((s) => s.conversion.generatedWrapper).length,
       customInventory: customHandlers.inventory,
     },
   },
