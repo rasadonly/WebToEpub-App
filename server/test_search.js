@@ -2,10 +2,12 @@
 // cannot hold up the rest, and repeated searches reuse answers.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { searchAll, searchSite } from "./src/search/all.js";
 import { cachedCatalogue, wordMatcher } from "./src/search/_shared.js";
 import { createAttemptLimit } from "./src/attemptLimit.js";
 import { searchNoBadNovel } from "./src/search/nobadnovel.js";
+import { findBooks, readBookList, searchBookList } from "./src/search/booklist.js";
 import { mockSite } from "./test/parsers/_harness.js";
 
 let slugs = 0;
@@ -103,4 +105,35 @@ test("too many wrong attempts lock one visitor out for a while", () => {
   assert.equal(limit.blocked("a"), false);
   limit.fail("a"); limit.fail("a"); limit.clear("a"); limit.fail("a");
   assert.equal(limit.blocked("a"), false);
+});
+
+const LIST = readBookList({
+  "one.example.com": [["The Iron Lantern", "/category/iron-lantern/", 40], ["Heart of the Iron Lantern Keeper", "/p/keeper.html"], ["RIL", "/category/reborn-in-the-lantern/", 12]],
+  "www.two.example.com": [["鐵燈籠傳", "https://old.example.com/t/9"], ["Đèn Lồng Sắt", "/den-long-sat"]],
+});
+const titles = (query, limit = 30) => findBooks(LIST, query, limit).map((b) => b.title);
+
+test("saved book lists: the exact title comes first, then the ones that contain it", () => {
+  assert.deepEqual(titles("the iron lantern"), ["The Iron Lantern", "Heart of the Iron Lantern Keeper"]);
+  assert.deepEqual(titles("the iron lantern", 1), ["The Iron Lantern"]);
+  assert.deepEqual(findBooks(LIST, "iron lantern", 1)[0], { title: "The Iron Lantern", url: "https://one.example.com/category/iron-lantern/", chapters: 40, site: "one.example.com", author: "", language: "", source: "" });
+});
+
+test("saved book lists: the address counts, other scripts and accents work, parts of words do not", () => {
+  assert.deepEqual(titles("reborn lantern"), ["RIL"]);
+  assert.deepEqual(titles("燈籠"), ["鐵燈籠傳"]);
+  assert.equal(findBooks(LIST, "燈籠", 1)[0].url, "https://old.example.com/t/9");
+  assert.deepEqual(titles("den long sat"), ["Đèn Lồng Sắt"]);
+  assert.deepEqual(titles("eart"), []);
+  assert.deepEqual(titles("the of"), ["Heart of the Iron Lantern Keeper"]);
+  assert.deepEqual(titles("  "), []);
+});
+
+test("the saved list itself is complete enough to search", async () => {
+  const { sites } = JSON.parse(readFileSync(new URL("./src/search/bookList.json", import.meta.url), "utf8"));
+  const books = Object.values(sites).flat();
+  assert.ok(Object.keys(sites).length >= 140 && books.length >= 2000, `${Object.keys(sites).length} sites, ${books.length} books`);
+  assert.ok(books.every(([title, path]) => title.trim() && /^(?:\/|https?:\/\/)/.test(path)));
+  const [site, [[title]]] = Object.entries(sites)[0];
+  assert.ok((await searchBookList(title)).some((b) => b.title === title && b.site === site.replace(/^www\./, "")));
 });
