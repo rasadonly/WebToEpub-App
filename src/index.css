@@ -23,6 +23,19 @@ All colors MUST be HSL.
     --reader-sepia-foreground: 35 33% 17%;
     --reader-sepia-link: 16 64% 33%;
     --reader-highlight: 0 84% 60%;
+    /* The bars, panels and lines around the page, one set per reader theme. */
+    --reader-light-surface: 0 0% 97%;
+    --reader-light-hover: 0 0% 91%;
+    --reader-light-border: 0 0% 86%;
+    --reader-light-muted: 0 0% 40%;
+    --reader-dark-surface: 0 0% 10%;
+    --reader-dark-hover: 0 0% 18%;
+    --reader-dark-border: 0 0% 22%;
+    --reader-dark-muted: 0 0% 66%;
+    --reader-sepia-surface: 42 48% 85%;
+    --reader-sepia-hover: 41 40% 77%;
+    --reader-sepia-border: 40 32% 71%;
+    --reader-sepia-muted: 35 26% 33%;
 
     --card: 0 0% 100%;
     --card-foreground: 0 0% 6%;
@@ -164,6 +177,52 @@ All colors MUST be HSL.
     );
   }
 
+  /* Inside a reader the shared app colours follow the reader's own theme, so
+     buttons, fields and lists match the page without separate styling. */
+  .reader-shell[data-reader-theme="light"] {
+    --background: var(--reader-light-background); --foreground: var(--reader-light-foreground);
+    --card: var(--reader-light-surface); --card-foreground: var(--reader-light-foreground);
+    --popover: var(--reader-light-surface); --popover-foreground: var(--reader-light-foreground);
+    --muted: var(--reader-light-surface); --muted-foreground: var(--reader-light-muted);
+    --accent: var(--reader-light-hover); --accent-foreground: var(--reader-light-foreground);
+    --border: var(--reader-light-border); --input: var(--reader-light-border);
+    --primary: var(--reader-light-link); --ring: var(--reader-light-link); --destructive: var(--reader-light-link);
+    color-scheme: light;
+  }
+  .reader-shell[data-reader-theme="dark"] {
+    --background: var(--reader-dark-background); --foreground: var(--reader-dark-foreground);
+    --card: var(--reader-dark-surface); --card-foreground: var(--reader-dark-foreground);
+    --popover: var(--reader-dark-surface); --popover-foreground: var(--reader-dark-foreground);
+    --muted: var(--reader-dark-surface); --muted-foreground: var(--reader-dark-muted);
+    --accent: var(--reader-dark-hover); --accent-foreground: var(--reader-dark-foreground);
+    --border: var(--reader-dark-border); --input: var(--reader-dark-border);
+    --primary: var(--reader-dark-link); --ring: var(--reader-dark-link); --destructive: var(--reader-dark-link);
+    color-scheme: dark;
+  }
+  .reader-shell[data-reader-theme="sepia"] {
+    --background: var(--reader-sepia-background); --foreground: var(--reader-sepia-foreground);
+    --card: var(--reader-sepia-surface); --card-foreground: var(--reader-sepia-foreground);
+    --popover: var(--reader-sepia-surface); --popover-foreground: var(--reader-sepia-foreground);
+    --muted: var(--reader-sepia-surface); --muted-foreground: var(--reader-sepia-muted);
+    --accent: var(--reader-sepia-hover); --accent-foreground: var(--reader-sepia-foreground);
+    --border: var(--reader-sepia-border); --input: var(--reader-sepia-border);
+    --primary: var(--reader-sepia-link); --ring: var(--reader-sepia-link); --destructive: var(--reader-sepia-link);
+    color-scheme: light;
+  }
+
+  .reader-text > div { margin-bottom: 1em; border-radius: 3px; overflow-wrap: anywhere; }
+  .reader-text :is(h1, h2, h3, h4, h5, h6) { font-family: inherit; font-size: 1.25em; font-weight: 700; line-height: 1.3; }
+  .reader-text a { color: hsl(var(--primary)); text-decoration: underline; }
+  .reader-text img { margin-inline: auto; height: auto; }
+  .reader-text ul { list-style: disc; padding-left: 1.5em; }
+  .reader-text ol { list-style: decimal; padding-left: 1.5em; }
+  .reader-text blockquote { border-left: 3px solid hsl(var(--border)); padding-left: 1em; }
+  .reader-text :is(table, pre) { display: block; max-width: 100%; overflow-x: auto; }
+  .reader-text .reader-speaking { background: hsl(var(--reader-highlight) / 0.16); box-shadow: -4px 0 0 hsl(var(--reader-highlight) / 0.8); }
+
+  /* epub.js corrects the scroll position itself when it adds the chapter above;
+     the browser doing it as well lands one chapter too far. */
+  .epub-reader-viewer .epub-container { overflow-anchor: none; }
   .epub-reader-viewer[data-reader-theme="light"] { background: hsl(var(--reader-light-background)); }
   .epub-reader-viewer[data-reader-theme="dark"] { background: hsl(var(--reader-dark-background)); }
   .epub-reader-viewer[data-reader-theme="sepia"] { background: hsl(var(--reader-sepia-background)); }

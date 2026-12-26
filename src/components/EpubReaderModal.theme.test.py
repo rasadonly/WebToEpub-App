@@ -1,7 +1,10 @@
-import asyncio, zipfile, json
+# Regression: every theme stays readable, also in chapters opened later.
+# Run: python3 src/components/EpubReaderModal.theme.test.py  (dev server on :8080, or set SITE_URL)
+import asyncio, os, zipfile, json
 from pathlib import Path
 from playwright.async_api import async_playwright
-ROOT=Path('/tmp/browser/epub-theme')
+ROOT=Path('/tmp/browser/epub-theme'); ROOT.mkdir(parents=True, exist_ok=True)
+SITE=os.environ.get('SITE_URL','http://localhost:8080')
 with zipfile.ZipFile(ROOT/'theme.epub','w') as z:
  z.writestr('mimetype','application/epub+zip')
  z.writestr('META-INF/container.xml','<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
@@ -13,13 +16,14 @@ async def main():
  async with async_playwright() as p:
   browser=await p.chromium.launch(headless=True)
   page=await browser.new_page(viewport={'width':1280,'height':1800})
-  await page.goto('http://localhost:8080')
+  await page.goto(SITE)
   await page.evaluate("window.dispatchEvent(new CustomEvent('open-modal', {detail: 'epub-reader'}))")
   await page.get_by_role("button",name="Choose EPUB file",exact=False).last.wait_for()
   await page.locator('input[type=file][accept=".epub,application/epub+zip"]').last.set_input_files(str(ROOT/'theme.epub'))
   frame=page.frame_locator('iframe').last
   await frame.locator('#plain').wait_for()
   reader=page.locator(".epub-reader-viewer").last.locator("xpath=ancestor::div[contains(@class, 'fixed')][1]")
+  await reader.locator('button[title="Reading settings"]').click()
   for theme in ['Light','Sepia','Dark','Light']:
    await reader.locator('button[title="'+theme+'"]').last.click()
    await page.wait_for_timeout(250)
@@ -37,7 +41,7 @@ async def main():
    print('PASS',theme,json.dumps(colors))
   await reader.locator('button[title="Sepia"]').click()
   await reader.locator('button[title="Contents"]').click()
-  await reader.get_by_role('button',name='Chapter Two',exact=True).click()
+  await reader.locator('button[title="Chapter Two"]').click()
   await page.wait_for_timeout(700)
   new_chapter=page.frame_locator('iframe').last
   await new_chapter.locator('#plain').wait_for()

@@ -1,10 +1,11 @@
 # Regression: closing the EPUB reader must stop read-aloud (close button and Escape).
-# Run: python3 src/components/EpubReaderModal.tts.test.py  (dev server on :8080)
-import asyncio, zipfile
+# Run: python3 src/components/EpubReaderModal.tts.test.py  (dev server on :8080, or set SITE_URL)
+import asyncio, os, zipfile
 from pathlib import Path
 from playwright.async_api import async_playwright
 
 ROOT = Path('/tmp/browser/epub-tts'); ROOT.mkdir(parents=True, exist_ok=True)
+SITE = os.environ.get('SITE_URL', 'http://localhost:8080')
 EPUB = ROOT / 'tts.epub'
 with zipfile.ZipFile(EPUB, 'w') as z:
     z.writestr('mimetype', 'application/epub+zip')
@@ -31,11 +32,11 @@ async def run(close_with):
         browser = await p.chromium.launch(headless=True)
         page = await browser.new_page(viewport={'width': 1280, 'height': 1800})
         await page.add_init_script(MOCK)
-        await page.goto('http://localhost:8080')
+        await page.goto(SITE)
         await page.evaluate("window.dispatchEvent(new CustomEvent('open-modal', {detail: 'epub-reader'}))")
         await page.locator('input[type=file][accept=".epub,application/epub+zip"]').last.set_input_files(str(EPUB))
         await page.frame_locator('iframe').last.locator('p').first.wait_for()
-        await page.locator('button[title="Text-to-speech (scroll mode)"]').last.click()
+        await page.locator('button[title="Read aloud"]').last.click()
         await page.locator('button[title="Play"]').last.click()
         await page.wait_for_timeout(500)
         assert await page.evaluate('speechSynthesis.speaking'), 'read-aloud did not start'
