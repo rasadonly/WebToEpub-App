@@ -26,6 +26,8 @@ function toResponse(reply) {
 export function mockSite(t, routes) {
   const table = new Map(Object.entries(routes).map(([url, reply]) => [new URL(url).href, reply]));
   const requests = [];
+  // A test may set up a second site: undo the first, or its mocks would stack.
+  for (const fn of [dns.lookup, globalThis.fetch, globalThis.setTimeout]) fn.mock?.restore();
   t.mock.method(dns, "lookup", async () => [{ address: "93.184.215.14", family: 4 }]);
   t.mock.method(globalThis, "fetch", async (input, init = {}) => {
     const url = targetOf(String(input?.url || input));

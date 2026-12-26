@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import {
+  type LucideIcon,
   X,
   ArrowLeft,
   Loader2,
@@ -78,7 +79,7 @@ interface Comment {
   upvotes?: number;
 }
 
-const CATEGORY_META: Record<Category, { label: string; icon: any; bg: string; color: string; border: string }> = {
+const CATEGORY_META: Record<Category, { label: string; icon: LucideIcon; bg: string; color: string; border: string }> = {
   report_error: { label: 'Site Error', icon: Bug, bg: 'bg-red-500/10 dark:bg-red-500/20', color: 'text-red-600 dark:text-red-400', border: 'border-red-500/20' },
   new_site: { label: 'New Site Request', icon: Globe, bg: 'bg-blue-500/10 dark:bg-blue-500/20', color: 'text-blue-600 dark:text-blue-400', border: 'border-blue-500/20' },
   general: { label: 'General Chat', icon: MessagesSquare, bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', color: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-500/20' },
@@ -272,7 +273,7 @@ function ThreadRow({ t, mine, onOpen, share }: { t: Thread; mine: boolean; onOpe
 interface BoardInfo {
   key: string;
   label: string;
-  icon: any;
+  icon: LucideIcon;
   tile: string;
   iconColor: string;
   posts: number;

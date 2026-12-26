@@ -1147,7 +1147,10 @@ export function getAdminSecret(): string {
   try { return localStorage.getItem('admin_secret') || ''; } catch { return ''; }
 }
 export function setAdminSecret(v: string): void {
-  try { v ? localStorage.setItem('admin_secret', v) : localStorage.removeItem('admin_secret'); } catch { /* ignore */ }
+  try {
+    if (v) localStorage.setItem('admin_secret', v);
+    else localStorage.removeItem('admin_secret');
+  } catch { /* ignore */ }
 }
 function adminHeaders(): Record<string, string> {
   const secret = getAdminSecret();

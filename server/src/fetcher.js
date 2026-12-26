@@ -4,15 +4,15 @@
 import JSZip from "jszip";
 import crypto from "node:crypto";
 import fs from "node:fs";
-import { aiContentSelectors, aiEnabled, aiFilterChapterLinks, aiTocSelectors } from "./aiParser.js";
 import { firecrawlEnabled, firecrawlHost, firecrawlFetchHtml, firecrawlScrapeHtml } from "./firecrawlSession.js";
-import { recordToc, recordTocAiFilter, recordContent, recordFetch } from "./telemetry.js";
+import { recordToc, recordContent, recordFetch } from "./telemetry.js";
 import { parseHtml, unwrapProxyUrl, absoluteUrl, stripInside, sanitizeHtml, splitSelectors, extractWithSelector, cleanChapterContent } from "./fetch/html.js";
 export { parseHtml, unwrapProxyUrl };
 import { isIncomplete, UA, DEFAULT_HEADERS, PROXIES, buildUrl, sleep, throttle, blockedHosts, looksLikeChallenge, httpGet, getText, smartGetText, getJson, jarCookieHeader, jarStore, peerFetchHtmlLocal, httpPostText, warmJar, peerPostHtml, stealthGet, stealthAvailable, decodeBodyText, fetchPagesComplete, retryTocPage, mapPool } from "./fetch/http.js";
 export { mapPool, smartGetText, jarCookieHeader, jarStore, peerFetchHtmlLocal, httpPostText, warmJar, peerPostHtml, stealthGet, stealthAvailable, decodeBodyText };
-import { extractChapterFromHtml, detectChapterSelectors, bodyByDensity, bodyGeneric, lookupSiteConfig, supportedDomains, collectTocLinks, tocPageUrls, tocSetScore, sortChapterLinks, heuristicTocLinks, CHAPTERISH_RE, textOf, tryText, linksFrom, dedupeByUrl } from "./fetch/generic.js";
+import { extractChapterFromHtml, detectChapterSelectors, bodyByDensity, bodyGeneric, lookupSiteConfig, supportedDomains, heuristicTocLinks, textOf, tryText, linksFrom, dedupeByUrl } from "./fetch/generic.js";
 export { detectChapterSelectors, lookupSiteConfig, supportedDomains };
+import { tocFromConfig } from "./fetch/genericToc.js";
 import { bodyFreeWebNovel, tocFreeWebNovel } from "./parsers/freewebnovel.js";
 import { bodyJadeScrolls, jadescrollsNovel, tocJadeScrolls } from "./parsers/jadescrolls.js";
 import { ridiSeriesId, ridiSeriesPage } from "./parsers/ridibooks.js";
@@ -158,216 +158,6 @@ setFetchChapterContent(fetchChapterContent);
 // Catalogue searches live in server/src/search/<site>.js (Step 9),
 // wired via server/src/search/index.js SEARCH_SITES table.
 
-
- /** TOC extraction driven purely by the generated config table. */
-async function tocFromConfig(url, config, linkSelector, out = null) {
-  const selectors = [
-    ...(linkSelector ? [linkSelector] : []),
-    ...(config?.toc || []),
-    "ul.chapter-list a",
-    ".chapter-list a",
-    "#chapterlist a",
-    "#list a",
-    ".listchapter a",
-    "#chapters a",
-  ];
-  // Many sites keep the chapter list on a dedicated sub-page rather than the
-  // novel landing page, so try those variants when the landing page is weak.
-  const clean = url.split(/[?#]/)[0].replace(/\/$/, "");
-  const variants = [url];
-  if (!/\/(chapters?|toc|chapter-list)$/i.test(clean)) {
-    variants.push(`${clean}/chapters`, `${clean}/chapter-list`, `${clean}/toc`);
-  }
-
-  // Staged passes per page, best set wins: configured selectors, then the
-  // deterministic heuristic, then AI-detected selectors, then (for the many
-  // unknown sites that are WordPress-Madara) the Madara AJAX probe. A stage
-  // only runs while the best set so far is weak, so known-good config sites
-  // keep their exact old behaviour, and unknown sites always REACH the AI
-  // stage instead of dying on a near-miss selector or a raw link sweep.
-  let best = [];
-  let bestDoc = null;
-  let bestUrl = url;
-  let winSelectors = selectors;
-  // The generic path runs under a soft deadline: an unknown site must
-  // resolve in tens of seconds, not the minutes the old serial variant +
-  // pagination churn could take (the /api/toc endpoint races at 24s and
-  // users read anything past ~45s as "never works").
-  const deadline = Date.now() + 45_000;
-  const timeLeft = () => deadline - Date.now();
-  let bestLayer = null;
-  const consider = (items, doc, pageUrl, sels, layer) => {
-    if (items?.length && tocSetScore(items) > tocSetScore(best)) {
-      best = items;
-      bestDoc = doc;
-      bestUrl = pageUrl;
-      if (sels) winSelectors = sels;
-      if (layer) bestLayer = layer;
-    }
-  };
-  const STRONG = 10; // ~5 chapter-like links: good enough to stop digging
-
-  for (const candidate of variants) {
-    if (candidate !== url && timeLeft() <= 8_000) break;
-    let html = "";
-    let doc = null;
-    try {
-      // The landing page gets the full fetch treatment; sub-page variants
-      // are speculative, so they run on a short leash.
-      html = candidate === url ? await getText(candidate) : await smartGetText(candidate, 7000, 12000);
-      doc = parseHtml(html);
-    } catch {
-      continue; // sub-page variant missing - try the next one
-    }
-
-    // 1. Configured / built-in selectors.
-    consider(collectTocLinks(doc, candidate, selectors), doc, candidate, null, (linkSelector || config?.toc?.length) ? "config" : "generic");
-    if (tocSetScore(best) >= STRONG) break;
-
-    // 2. Deterministic heuristic (no AI needed).
-    consider(heuristicTocLinks(doc, candidate), doc, candidate, null, "heuristic");
-    if (tocSetScore(best) >= STRONG) break;
-
-    // 3. AI-detected selectors for this host (cached per host in aiParser).
-    // Raced: a provider walk over hanging models must not eat the budget.
-    try {
-      const ai = await Promise.race([
-        aiTocSelectors(html, candidate),
-        new Promise((r) => setTimeout(() => r(null), 20_000)),
-      ]);
-      if (ai?.toc?.length) {
-        consider(collectTocLinks(doc, candidate, ai.toc), doc, candidate, [...ai.toc, ...selectors], "ai");
-      }
-    } catch (e) {
-      console.warn("[fetcher] AI TOC fallback failed", e?.message || e);
-    }
-    if (tocSetScore(best) >= STRONG) break;
-
-    // 4. Madara signature in the markup - the chapter list lives behind the
-    // theme's AJAX endpoint, not in the static HTML.
-    if (/wp-manga|madara|manga_id/i.test(html) && timeLeft() > 10_000) {
-      try {
-        const madara = await Promise.race([
-          tocMadara(candidate),
-          new Promise((r) => setTimeout(() => r([]), 25_000)),
-        ]);
-        consider(madara, doc, candidate, null, "madara");
-      } catch (e) {
-        if (isIncomplete(e)) throw e;
-        /* not actually Madara */
-      }
-      if (tocSetScore(best) >= STRONG) break;
-    }
-  }
-  if (!bestDoc) return [];
-
-  // Pagination merge from the winning page. Capped: the generic path used
-  // to fan out to as many as 300 page fetches here.
-  // The merge is NOT under the staging deadline: once a set has won, its
-  // pagination is part of the answer, however many pages it spans. The
-  // protections here are the page cap and a per-page deadline (the old
-  // code could fan out to 300 unbounded fetches).
-  const pages = tocPageUrls(bestDoc, bestUrl).slice(0, 60);
-  if (pages.length) {
-    const htmls = await mapPool(pages, 8, async (u) => {
-      try {
-        return await smartGetText(u, 12000, 30000);
-      } catch {
-        return "";
-      }
-    });
-    const seen = new Set(best.map((r) => r.url));
-    htmls.forEach((h) => {
-      if (!h) return;
-      for (const item of collectTocLinks(parseHtml(h), bestUrl, winSelectors)) {
-        if (!seen.has(item.url)) {
-          seen.add(item.url);
-          best.push(item);
-        }
-      }
-    });
-  }
-  // Final AI pass, only when AI is available: the default parser already
-  // collected candidate chapter links, so hand THAT list to the model and
-  // let it return only genuine chapter links. It runs only when the list
-  // looks impure (some links are not chapter-shaped) and only on lists of
-  // 2-400 links; a failed, timed-out or disabled AI leaves the default
-  // result untouched. The filtered set is accepted only if it keeps at
-  // least half the list, so a confused model cannot nuke a good list.
-  // Impure = some link that is neither chapter-shaped nor under this
-  // book's own URL stem (e.g. another book's chapter, which looks exactly
-  // like a chapter to the regex). A pure list skips the AI call entirely.
-  let slug = "";
-  try {
-    const segs = new URL(bestUrl).pathname.split("/").filter(Boolean);
-    slug = segs.reduce((a, b) => (b.length > a.length ? b : a), "");
-  } catch {
-    /* ignore */
-  }
-  const impure = best.some(
-    (i) =>
-      (!CHAPTERISH_RE.test(i.url) && !CHAPTERISH_RE.test(i.title || "")) ||
-      (slug && !i.url.includes(slug))
-  );
-  if (aiEnabled() && best.length >= 2 && best.length <= 400 && impure) {
-    try {
-      // Shrink what the model sees: fetch the FIRST candidate URL and
-      // extract its links. Links common to the main page and that page
-      // are site furniture (nav, home, series page) - drop them, and send
-      // only the links unique to the main page to AI. If the reduction
-      // leaves too little (e.g. the chapter page carries the full list),
-      // fall back to the whole candidate list.
-      const normUrl = (u) => String(u || "").split("#")[0].replace(/\/$/, "");
-      let toFilter = best;
-      let reduced = false;
-      try {
-        const firstHtml = await smartGetText(best[0].url, 8000, 12000);
-        const firstLinks = collectTocLinks(parseHtml(firstHtml), best[0].url, ["a[href]"]);
-        const firstSet = new Set(firstLinks.map((l) => normUrl(l.url)));
-        const diff = best.filter((l) => !firstSet.has(normUrl(l.url)));
-        if (diff.length >= 2) {
-          toFilter = diff;
-          reduced = true;
-        }
-      } catch {
-        /* first-page fetch failed - send the whole list */
-      }
-      const filtered = await Promise.race([
-        aiFilterChapterLinks(toFilter, bestUrl),
-        new Promise((r) => setTimeout(() => r(null), 20000)),
-      ]);
-      if (filtered?.length && filtered.length >= Math.ceil(toFilter.length / 2)) {
-        if (reduced) {
-          // The subtraction also eats prev/next chapter links, which ARE
-          // chapters: restore subtracted links that are chapter-shaped
-          // and under this book's stem, in original order.
-          const kept = new Set(filtered.map((l) => normUrl(l.url)));
-          const subtracted = new Set(best.map((l) => normUrl(l.url)));
-          for (const l of toFilter) subtracted.delete(normUrl(l.url));
-          best = best.filter(
-            (l) =>
-              kept.has(normUrl(l.url)) ||
-              (subtracted.has(normUrl(l.url)) &&
-                (CHAPTERISH_RE.test(l.url) || CHAPTERISH_RE.test(l.title || "")) &&
-                (!slug || l.url.includes(slug)))
-          );
-          recordTocAiFilter();
-          console.warn(`[fetcher] AI chapter filter: ${toFilter.length} unique -> ${filtered.length} kept (+${best.length - filtered.length} prev/next restored) for ${bestUrl}`);
-        } else {
-          recordTocAiFilter();
-          if (filtered.length !== best.length) {
-            console.warn(`[fetcher] AI chapter filter: ${best.length} -> ${filtered.length} links for ${bestUrl}`);
-          }
-          best = filtered;
-        }
-      }
-    } catch (e) {
-      console.warn("[fetcher] AI chapter filter failed", e?.message || e);
-    }
-  }
-  if (out) out.layer = best.length ? bestLayer : null;
-  return sortChapterLinks(best);
-}
 
 /** Hosts covered by the dedicated parsers above (used by supportedDomains). */
 const MAJOR_DOMAINS = [
@@ -598,7 +388,7 @@ const MAJOR_SITES = [
   [/(^|\.)forum\.questionablequesting\.com$/, "xenforo"],
   [/(^|\.)creative-novels\.com$/, "creativenovels"],
   [/(^|\.)jjwxc\.net$/, "jjwxc"],
-  [/(^|\.)novel\.pixiv\.net$/, "pixivnovel"],
+  [/(^|\.)pixiv\.net$/, "pixivnovel"],
   [/(^|\.)storiesonline\.net$/, "storiesonline"],
   [/(^|\.)ficwad\.com$/, "ficwad"],
   [/(^|\.)wuxiaworld\.com$/, "wuxiaworld"],

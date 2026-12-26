@@ -16,7 +16,7 @@ Paste a table-of-contents or chapter URL, or search a novel by name, and LinkToE
 fetches the chapters, cleans the HTML and packs a properly formatted EPUB you can read
 anywhere (Kindle, Kobo, Apple Books, Moon+ Reader, and the built-in reader).
 
-**Live app:** https://epub-novel-forge.lovable.app
+**Live app:** https://linktoepub.com
 
 ## Features
 
@@ -91,5 +91,5 @@ This app is built with [Lovable](https://lovable.dev/projects/90188eb1-eb07-47f6
 Prompt changes in Lovable, or clone the repo and push — changes sync both ways. You can also
 edit files directly on GitHub or in a GitHub Codespace.
 
-To publish, open the project in Lovable and click **Share → Publish**. Custom domains can be
-connected under **Project → Settings → Domains**.
+The live site is published by `.github/workflows/deploy-pages.yml` on every push to `main` of
+`rasadonly/WebToEpub-App`.

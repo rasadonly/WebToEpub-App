@@ -96,7 +96,7 @@ export function getSiteConfig(url: string): NovelSite | null {
   const domain = extractDomain(url);
   
   // Check for custom sites first
-  const customSites = (window as any).customSiteConfigs || JSON.parse(localStorage.getItem('customSites') || '[]');
+  const customSites = (window as unknown as { customSiteConfigs?: NovelSite[] }).customSiteConfigs || JSON.parse(localStorage.getItem('customSites') || '[]');
   const allSites = [...customSites, ...SUPPORTED_SITES];
   
   return allSites.find(site => domain.includes(site.domain)) || null;

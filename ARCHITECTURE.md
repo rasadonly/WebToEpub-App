@@ -47,6 +47,8 @@ linktoepub.com
 │   ├── fetch/http.js     fetch/proxy/peer/stealth ladder, politeness/anti-bot
 │   │                     wall state, mapPool/pagination-complete helpers
 │   ├── fetch/guard.js    SSRF guard: public-address check on every hop
+│   ├── fetch/genericToc.js  chapter list of sites without a parser: all pages
+│   │                     or an error; AI may only remove links of other books
 │   ├── fetch/generic.js  config table, heuristic TOC, density/differential
 │   │                     content, shared parser helpers
 │   ├── fetch/html.js     parseHtml, sanitize, extract, boilerplate clean

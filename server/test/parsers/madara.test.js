@@ -61,3 +61,10 @@ test("madara: a list page that never loads is an error, not a shorter book", asy
   mockSite(t, pages(row(4), "<p>No more chapters</p>"));
   assert.deepEqual(await tocMadara(BOOK), chapters(4, 5, 6)); // the site itself says the list is over
 });
+
+test("madara: a paged list sent to GET requests is read in full", async (t) => {
+  const li = (n) => `<li class="wp-manga-chapter"><a href="https://paged.example.com/novel/demo/chapter-${n}/">Chapter ${n}</a></li>`;
+  const base = "https://paged.example.com/novel/demo/ajax/chapters/";
+  mockSite(t, { [base]: `${li(4)}${li(3)}<span>Page 1 of 2</span>`, [`${base}?t=2`]: `${li(2)}${li(1)}` });
+  assert.deepEqual((await tocMadara("https://paged.example.com/novel/demo/")).map((i) => i.title), [1, 2, 3, 4].map((n) => `Chapter ${n}`));
+});

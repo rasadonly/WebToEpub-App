@@ -2,10 +2,10 @@
 import { linksFrom, tryText } from "../fetch/generic.js";
 import { getJson } from "../fetch/http.js";
 
-// --- Pixiv Novel (novel.pixiv.net): series API ---
+// --- Pixiv Novel (novel.pixiv.net, and the older www.pixiv.net/novel addresses): series API ---
 export async function tocPixivNovel(url) {
   const seriesId = url.match(/series\/(\d+)/)?.[1];
-  const workId = url.match(/works\/(\d+)/)?.[1];
+  const workId = url.match(/(?:works\/|show\.php\?(?:.*&)?id=)(\d+)/)?.[1];
   if (seriesId) {
     // Fetch series chapter list via AJAX API
     const json = await getJson(
@@ -34,7 +34,7 @@ export async function tocPixivNovel(url) {
 // The works page no longer shows the novel (it redirects to pixiv comics), so
 // the text comes from the same API, with pixiv's [markup] turned into HTML.
 export async function bodyPixivNovel(url) {
-  const id = url.match(/(?:works\/|show\.php\?id=)(\d+)/)?.[1];
+  const id = url.match(/(?:works\/|show\.php\?(?:.*&)?id=)(\d+)/)?.[1];
   if (!id) throw new Error("Pixiv: no novel id in URL");
   const content = (await getJson(`https://www.pixiv.net/ajax/novel/${id}`))?.body?.content || "";
   const html = content

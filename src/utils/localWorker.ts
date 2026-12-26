@@ -150,7 +150,10 @@ async function getText(url: string): Promise<string> {
   return r.text();
 }
 
-async function getJson(url: string): Promise<any> {
+// Answers of the sites' own APIs: each has its own shape.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SiteJson = any;
+async function getJson(url: string): Promise<SiteJson> {
   const r = await httpGet(url, { Accept: "application/json" });
   if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
   return r.json();
@@ -168,7 +171,7 @@ function unwrapProxyUrl(url: string): string {
     try {
       const match = clean.match(/[?&]url=([^&]+)/);
       if (match) return decodeURIComponent(match[1]);
-    } catch {}
+    } catch { /* use the fallback below */ }
   }
   return clean;
 }
@@ -413,7 +416,7 @@ async function tocNovelBuddy(url: string): Promise<string[]> {
 
   const listUrl = `${apiUrl.replace(/\/$/, "")}/titles/${mangaId}/chapters`;
   const listJson = await getJson(listUrl);
-  const chaps: any[] = listJson?.data?.chapters || [];
+  const chaps: SiteJson[] = listJson?.data?.chapters || [];
   // API returns newest-first; reverse to ascending
   return chaps
     .slice()
@@ -428,7 +431,7 @@ async function tocNovelArrow(url: string): Promise<string[]> {
   const apiBase = `${u.origin}/api-web`;
   const listUrl = `${apiBase}/novels/${slug}/chapters?sort=asc`;
   const listJson = await getJson(listUrl);
-  const items: any[] = listJson?.items || [];
+  const items: SiteJson[] = listJson?.items || [];
   return items
     .map((c) => c.chapter_id)
     .filter(Boolean)
@@ -746,24 +749,24 @@ async function bodyNovelight(url: string): Promise<string> {
       const json = await r.json();
       const c = json?.content || "";
       if (c && c.replace(/<[^>]+>/g, "").trim().length > 30) return c;
-    } catch {}
+    } catch { /* use the fallback below */ }
   }
   return content;
 }
 
 async function tocInkitt(url: string): Promise<string[]> {
-  const storyId = url.match(/stories\/(?:[^\/]+\/)?(\d+)/)?.[1] ||
+  const storyId = url.match(/stories\/(?:[^/]+\/)?(\d+)/)?.[1] ||
     url.match(/stories\/(\d+)/)?.[1] ||
     url.match(/story\/(\d+)/)?.[1];
   if (!storyId) return [];
 
   try {
     const json = await getJson(`https://www.inkitt.com/api/stories/${storyId}`);
-    const chapters: any[] = json?.chapters || [];
+    const chapters: SiteJson[] = json?.chapters || [];
     if (chapters.length) {
       return chapters.map((c, i) => `https://www.inkitt.com/stories/${storyId}/chapters/${c.chapter_number || i + 1}`);
     }
-  } catch {}
+  } catch { /* use the fallback below */ }
 
   const html = await getText(`https://www.inkitt.com/stories/${storyId}`);
   const doc = parseHtml(html);
@@ -803,7 +806,7 @@ async function bodyInkitt(url: string): Promise<string> {
             content = apiContent.split('\n').map((p: string) => `<p>${p}</p>`).join('');
             text = apiContent;
           }
-        } catch {}
+        } catch { /* use the fallback below */ }
       }
     }
 
