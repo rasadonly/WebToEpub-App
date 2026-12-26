@@ -16,6 +16,7 @@
  * Tooling only: reads files, writes nothing, app does not import it.
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { extractCustomHandlers } from "./lib/custom-handlers.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -199,6 +200,10 @@ checkSet("proxy", "frontend proxyMap keys vs registry proxies.frontend",
   Object.values(sites).filter((s) => s.proxies?.frontend).map((s) => s.domain));
 
 // ---- check 6: per-domain fields (owner, config, plugin, search, live, proxies) ----
+// Batch 1 Phase A: full custom-handler re-derivation (siteKey dispatch,
+// toc/body switches, body selectors, meta, throttle/CF) — the old
+// head/major/backend-only flag missed alicesw/shanghaifantasy customs.
+const customHandlers = extractCustomHandlers(fetcher);
 const S = {
   supported: new Set(supportedDomains), major: new Set(majorDomains),
   head: new Set(supportedHead), backend: new Set(backendSupported),
@@ -211,7 +216,9 @@ for (const domain of sorted(universe)) {
   if (!e) continue; // already reported in check 1
   const plugin = pluginByDomain.get(domain);
   const pluginFiles = plugin ? sorted(plugin.files) : [];
-  const custom = S.major.has(domain) || S.head.has(domain) || S.backend.has(domain);
+  const customRecord = customHandlers.customForDomain(domain);
+  const custom = (customRecord !== null && customRecord.key !== "generic") ||
+    S.major.has(domain) || S.head.has(domain) || S.backend.has(domain);
   const config = domain in siteConfigs;
   const owner = custom ? "custom-fetcher" : config ? "site-config"
     : pluginFiles.length ? "plugin" : S.localWorker.has(domain) ? "local-worker" : "generic-fallback";
@@ -231,6 +238,8 @@ for (const domain of sorted(universe)) {
     const got = path.split(".").reduce((o, k) => o?.[k], e);
     if (got !== value) fail("domain", `${domain}: ${path} registry=${got} reality=${value}`);
   }
+  if (!eq(e.conversion?.custom ?? null, customRecord))
+    fail("custom", `${domain}: conversion.custom registry=${JSON.stringify(e.conversion?.custom)} reality=${JSON.stringify(customRecord)}`);
   if (!eq(e.conversion?.siteConfig ?? null, siteConfigs[domain] ?? null))
     fail("domain", `${domain}: conversion.siteConfig differs from siteConfigs.json`);
   if (!eq(sorted(e.conversion?.pluginParserFiles ?? []), pluginFiles))
@@ -256,7 +265,24 @@ const counts = {
   proxyMapFrontendKeys: Object.keys(proxyFrontend).length,
   popupParserScripts: popupScripts.length, liveReaderParserScripts: liveReaderScripts.length,
   firecrawlHosts: firecrawlHosts.length, localWorkerDomains: localWorkerDomains.length,
+  customHandlerDomains: Object.values(sites).filter((s) => s.conversion?.customFetcher).length,
 };
+if (!eq(registry._meta?.counts?.customInventory ?? null, customHandlers.inventory))
+  fail("custom", `_meta.counts.customInventory registry=${JSON.stringify(registry._meta?.counts?.customInventory)} reality=${JSON.stringify(customHandlers.inventory)}`);
+// Independent spot assertions (guard against shared extraction bugs):
+for (const [domain, key, tocFn, bodyFn] of [
+  ["alicesw.com", "alicesw", "tocAlicesw", "bodyAlicesw"],
+  ["shanghaifantasy.com", "shanghaifantasy", "tocShanghaiFantasy", "bodyShanghaiFantasy"],
+  ["www.fanfiction.net", "fanfiction", "tocFanFiction", null],
+]) {
+  const c = sites[domain]?.conversion?.custom;
+  if (!c || c.key !== key || c.tocFn !== tocFn || c.bodyFn !== bodyFn)
+    fail("custom", `${domain}: expected custom key=${key} toc=${tocFn} body=${bodyFn}, registry=${JSON.stringify(c)}`);
+  if (sites[domain]?.conversion?.owner !== "custom-fetcher")
+    fail("custom", `${domain}: owner must be custom-fetcher, registry=${sites[domain]?.conversion?.owner}`);
+}
+if (sites["novelib.com"]?.conversion?.custom !== null)
+  fail("custom", "novelib.com: must have no custom handler (config-only)");
 for (const [k, v] of Object.entries(counts)) checkCount("counts", `_meta.counts.${k}`, registry._meta?.counts?.[k], v);
 
 // ---- check 9: Step 4 generated frontend lists match registry ----

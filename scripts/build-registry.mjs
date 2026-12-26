@@ -14,6 +14,7 @@
  * Output is deterministic (sorted keys) — re-running is idempotent.
  */
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { extractCustomHandlers } from "./lib/custom-handlers.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -171,11 +172,18 @@ const S = {
   liveReader: inSet(liveReaderScripts),
 };
 
+// Batch 1 Phase A: full custom-handler extraction (siteKey dispatch,
+// toc/body switches, body selectors, meta handlers, throttle/CF tables).
+// The old flag (head/major/backend lists only) missed e.g. alicesw.com.
+const customHandlers = extractCustomHandlers(fetcher);
+
 const sites = {};
 for (const domain of sorted(allDomains)) {
   const plugin = pluginByDomain.get(domain);
   const pluginFiles = plugin ? sorted(plugin.files) : [];
-  const custom = S.major.has(domain) || S.head.has(domain) || S.backend.has(domain);
+  const customRecord = customHandlers.customForDomain(domain);
+  const custom = (customRecord !== null && customRecord.key !== "generic") ||
+    S.major.has(domain) || S.head.has(domain) || S.backend.has(domain);
   const config = domain in siteConfigs;
   // conversion owner precedence mirrors runtime: server custom -> server
   // selector config -> browser plugin parser -> localWorker -> generic.
@@ -194,6 +202,7 @@ for (const domain of sorted(allDomains)) {
     conversion: {
       owner,
       customFetcher: custom,
+      custom: customRecord,
       siteConfig: config ? siteConfigs[domain] : null,
       pluginParserFiles: pluginFiles,
       pluginDeadSite: plugin?.dead ?? false,
@@ -247,6 +256,8 @@ const registry = {
       liveReaderParserScripts: liveReaderScripts.length,
       firecrawlHosts: firecrawlHosts.length,
       localWorkerDomains: localWorkerDomains.length,
+      customHandlerDomains: Object.values(sites).filter((s) => s.conversion.customFetcher).length,
+      customInventory: customHandlers.inventory,
     },
   },
   fallbackLayers: {
