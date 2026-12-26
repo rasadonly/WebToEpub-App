@@ -39,6 +39,7 @@ import { buildEpub, sanitizeFilename, writeChapterFile, missingChapterContent, c
 import { createWorkPool, DEFAULT_MAX_ACTIVE_JOBS } from "./workPool.js";
 import { uploadToLibrary, uploadToLibraryWithJobState, libraryEnabled, deleteFromLibrary, downloadFromLibrary, saveJobState, saveJobStatesBatch, deleteJobState, listJobStates } from "./library.js";
 import { sendEpub } from "./download.js";
+import { ownsJob } from "./jobOwner.js";
 import { dropFromLibraryIndex, getLibraryIndex, startLibraryIndex, refreshLibraryIndex } from "./libraryIndex.js";
 
 const app = express();
@@ -2002,7 +2003,7 @@ app.post("/api/jobs/:id/cancel", express.json(), async (req, res) => {
   const job = jobs.get(req.params.id);
   if (!job) return res.status(404).json({ error: "job not found" });
   const uid = String(req.body?.uid || req.query.uid || "");
-  if (job.uid && uid !== job.uid && (await checkAdmin(req)) !== "yes") {
+  if (!ownsJob(job, uid) && (await checkAdmin(req)) !== "yes") {
     return res.status(403).json({ error: "not your job" });
   }
   if (job.status === "done" || job.status === "error" || job.status === "cancelled") {

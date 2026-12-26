@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { SUPPORTED_SITE_COUNT } from '@/utils/supportedHosts';
 import { trackPageView } from '@/utils/analytics';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -136,7 +137,7 @@ export default function GuidePage() {
                 Try custom selectors under Advanced options for that site&apos;s layout.
               </li>
               <li>
-                <strong className="text-foreground">Your site is not in the list of 239 supported sites.</strong>{' '}
+                <strong className="text-foreground">Your site is not in the list of {SUPPORTED_SITE_COUNT} supported sites.</strong>{' '}
                 Paste the URL anyway. The AI fallback handles most novel sites automatically.
               </li>
               <li>
@@ -151,7 +152,7 @@ export default function GuidePage() {
         <div className="mt-8 bg-card border border-border rounded-xl p-5">
           <h2 className="font-semibold mb-1">Supported sites</h2>
           <p className="text-sm text-muted-foreground">
-            <Link to="/sites" className="text-primary hover:underline">Browse the full list of 239 supported sites</Link>.
+            <Link to="/sites" className="text-primary hover:underline">Browse the full list of {SUPPORTED_SITE_COUNT} supported sites</Link>.
             If your site is missing, the Forum takes new-site requests.
           </p>
         </div>

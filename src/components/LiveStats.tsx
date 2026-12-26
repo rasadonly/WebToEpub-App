@@ -56,14 +56,14 @@ export function LiveStats() {
   if (!stats) return null;
 
   return (
-    <div className="flex items-center gap-1.5 rounded-full border border-border/60 bg-card/80 px-2 py-1 text-xs text-muted-foreground backdrop-blur md:gap-3 md:px-3 md:py-1.5">
-      {/* Conversions running — icon + number on phones, full "N active" on desktop. */}
-      <span className="flex items-center gap-1.5" title="Conversions running right now">
+    <div className="hidden min-[360px]:flex items-center gap-1.5 rounded-full border border-border/60 bg-card/80 px-2 py-1 text-xs text-muted-foreground backdrop-blur md:gap-3 md:px-3 md:py-1.5">
+      {/* Conversions running — left out on phones, where the top bar has no room for it. */}
+      <span className="hidden sm:flex items-center gap-1.5" title="Conversions running right now">
         <Activity className="h-3.5 w-3.5 text-primary" />
         <span className="font-medium text-foreground">{stats.activeJobs}</span>
         <span className="hidden md:inline"> active</span>
       </span>
-      <span className="h-3 w-px bg-border" />
+      <span className="hidden sm:block h-3 w-px bg-border" />
       {/* People online — icon + number on phones, full "M online" on desktop. */}
       <span className="flex items-center gap-1.5" title="People using the app right now">
         <Users className="h-3.5 w-3.5 text-primary" />

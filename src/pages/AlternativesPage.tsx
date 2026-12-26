@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { SUPPORTED_SITE_COUNT } from '@/utils/supportedHosts';
 import { trackPageView } from '@/utils/analytics';
 import { Check, X, Shield, Smartphone, Cloud, ArrowRight, Sparkles } from 'lucide-react';
 import ConversionForm from '@/components/ConversionForm';
@@ -67,6 +68,7 @@ export default function AlternativesPage() {
 
           {/* Interactive Conversion Form */}
           <ConversionForm
+            showHeading={false}
             onSubmit={fetchChapters}
             isConverting={isConverting}
             hasFetchedChapters={!!(chapterList && chapterList.length > 0)}
@@ -94,7 +96,7 @@ export default function AlternativesPage() {
           <h2 className="text-2xl font-bold text-foreground">Why Readers Are Switching to LinkToEpub</h2>
           <p className="text-muted-foreground leading-relaxed">
             The classic <em>WebToEpub Chrome extension</em> is legendary, but browser extensions don't run on iPhones, iPads, or standard mobile Chrome/Safari. 
-            <strong>LinkToEpub</strong> ports the full 239-site parser engine into a modern web application accessible from any device.
+            <strong>LinkToEpub</strong> ports the full {SUPPORTED_SITE_COUNT}-site parser engine into a modern web application accessible from any device.
           </p>
 
           <div className="grid sm:grid-cols-3 gap-4 pt-2">
@@ -120,7 +122,7 @@ export default function AlternativesPage() {
         <section className="bg-card border border-border rounded-xl p-6 space-y-4">
           <h2 className="text-2xl font-bold text-foreground">WebToEpub Extension vs. LinkToEpub Web App</h2>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left text-muted-foreground">
+            <table className="w-full min-w-[40rem] text-sm text-left text-muted-foreground">
               <thead className="bg-background text-foreground text-xs uppercase border-b border-border">
                 <tr>
                   <th className="py-3 px-4">Capability</th>
@@ -131,27 +133,27 @@ export default function AlternativesPage() {
               <tbody className="divide-y divide-border">
                 <tr>
                   <td className="py-3 px-4 font-medium text-foreground">Mobile Phone Support (iOS/Android)</td>
-                  <td className="py-3 px-4 text-primary font-bold flex items-center gap-1"><Check className="w-4 h-4 text-green-500" /> Yes (100% Mobile Ready)</td>
-                  <td className="py-3 px-4 text-red-400 flex items-center gap-1"><X className="w-4 h-4" /> No (Desktop Only)</td>
+                  <td className="py-3 px-4 text-primary font-bold"><Check className="inline w-4 h-4 mr-1 align-text-bottom text-green-500" /> Yes (100% Mobile Ready)</td>
+                  <td className="py-3 px-4 text-red-600"><X className="inline w-4 h-4 mr-1 align-text-bottom" /> No (Desktop Only)</td>
                 </tr>
                 <tr>
                   <td className="py-3 px-4 font-medium text-foreground">Installation Required</td>
-                  <td className="py-3 px-4 text-primary font-bold flex items-center gap-1"><Check className="w-4 h-4 text-green-500" /> None (Instant Web Link)</td>
-                  <td className="py-3 px-4 text-amber-400 flex items-center gap-1">Requires Chrome/Firefox Ext</td>
+                  <td className="py-3 px-4 text-primary font-bold"><Check className="inline w-4 h-4 mr-1 align-text-bottom text-green-500" /> None (Instant Web Link)</td>
+                  <td className="py-3 px-4 text-amber-700">Requires Chrome/Firefox Ext</td>
                 </tr>
                 <tr>
                   <td className="py-3 px-4 font-medium text-foreground">Close Tab While Converting</td>
-                  <td className="py-3 px-4 text-primary font-bold flex items-center gap-1"><Check className="w-4 h-4 text-green-500" /> Yes (Server Processing)</td>
-                  <td className="py-3 px-4 text-red-400 flex items-center gap-1"><X className="w-4 h-4" /> No (Must Keep Browser Open)</td>
+                  <td className="py-3 px-4 text-primary font-bold"><Check className="inline w-4 h-4 mr-1 align-text-bottom text-green-500" /> Yes (Server Processing)</td>
+                  <td className="py-3 px-4 text-red-600"><X className="inline w-4 h-4 mr-1 align-text-bottom" /> No (Must Keep Browser Open)</td>
                 </tr>
                 <tr>
                   <td className="py-3 px-4 font-medium text-foreground">Community Library &amp; Saved Books</td>
-                  <td className="py-3 px-4 text-primary font-bold flex items-center gap-1"><Check className="w-4 h-4 text-green-500" /> Built-in 7-Day Storage</td>
-                  <td className="py-3 px-4 text-red-400 flex items-center gap-1"><X className="w-4 h-4" /> Local File Save Only</td>
+                  <td className="py-3 px-4 text-primary font-bold"><Check className="inline w-4 h-4 mr-1 align-text-bottom text-green-500" /> Shared library, 6-hour downloads</td>
+                  <td className="py-3 px-4 text-red-600"><X className="inline w-4 h-4 mr-1 align-text-bottom" /> Local File Save Only</td>
                 </tr>
                 <tr>
                   <td className="py-3 px-4 font-medium text-foreground">Supported Site Parsers</td>
-                  <td className="py-3 px-4 text-primary font-bold">239 Pre-Configured Sites</td>
+                  <td className="py-3 px-4 text-primary font-bold">{SUPPORTED_SITE_COUNT} Pre-Configured Sites</td>
                   <td className="py-3 px-4">239 Sites</td>
                 </tr>
               </tbody>
@@ -169,7 +171,7 @@ export default function AlternativesPage() {
             <span>·</span>
             <Link to="/web-to-epub" className="text-primary hover:underline">Web to EPUB Tool</Link>
             <span>·</span>
-            <Link to="/sites" className="text-primary hover:underline">239 Supported Sites</Link>
+            <Link to="/sites" className="text-primary hover:underline">{SUPPORTED_SITE_COUNT} Supported Sites</Link>
             <span>·</span>
             <Link to="/guide" className="text-primary hover:underline">EPUB Conversion Guide</Link>
           </div>

@@ -4,7 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { HashRouter, Routes, Route, Link, useLocation, useNavigate } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Globe, BookOpenCheck, Settings, Library as LibraryIcon, BookMarked, MessagesSquare, MoreVertical } from "lucide-react";
+import { Activity, CircleHelp, Globe, BookOpenCheck, Settings, Library as LibraryIcon, BookMarked, MessagesSquare, MoreVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LiveStats } from "@/components/LiveStats";
 import { GlobalModals } from "@/components/GlobalModals";
@@ -33,7 +33,7 @@ function NavBar() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/50 bg-background/80 backdrop-blur-sm">
-      <div className="container mx-auto px-4 flex items-center justify-between h-12 max-w-5xl gap-3">
+      <div className="container mx-auto px-4 flex items-center justify-between h-14 max-w-6xl gap-2 sm:gap-8">
         {/* Brand */}
         <Link to="/" className="font-bold text-base tracking-tight hover:opacity-90 transition-opacity shrink-0">
           Link<span className="text-primary">To</span>Epub<span className="text-primary">.</span>
@@ -49,7 +49,7 @@ function NavBar() {
         </nav>
 
         {/* Mobile quick nav */}
-        <nav className="flex sm:hidden items-center gap-2">
+        <nav className="flex sm:hidden items-center gap-1.5">
           <button type="button" onClick={() => openModal("library")} className="text-xs px-2 py-1 bg-secondary rounded-md text-secondary-foreground hover:bg-secondary/80 transition-colors font-medium">Library</button>
           <button type="button" onClick={() => openModal("forum")} className="text-xs px-2 py-1 bg-secondary rounded-md text-secondary-foreground hover:bg-secondary/80 transition-colors font-medium">Forum</button>
         </nav>
@@ -65,14 +65,21 @@ function NavBar() {
                 variant="ghost"
                 size="icon"
                 aria-label="More options"
-                className="h-8 w-8 rounded-full border border-border bg-card/70 hover:bg-card transition-colors"
+                className="h-8 w-8 rounded-full border border-border bg-card hover:bg-muted hover:text-foreground transition-colors"
               >
                 <MoreVertical className="w-4 h-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={8} className="w-52">
-              <DropdownMenuItem onSelect={() => openModal("supported-sites")}>
+              {/* The top bar has no room for these two on phones. */}
+              <DropdownMenuItem className="sm:hidden" onSelect={() => navigate("/sites")}>
                 <Globe className="w-4 h-4 mr-2" /> Supported Sites
+              </DropdownMenuItem>
+              <DropdownMenuItem className="sm:hidden" onSelect={() => navigate("/guide")}>
+                <CircleHelp className="w-4 h-4 mr-2" /> Guide
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openModal("supported-sites")}>
+                <Activity className="w-4 h-4 mr-2" /> Site Status
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => openModal("live-reader")}>
                 <BookOpenCheck className="w-4 h-4 mr-2" /> Live Reader
