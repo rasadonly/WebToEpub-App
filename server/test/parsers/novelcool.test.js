@@ -36,3 +36,8 @@ test("novelcool: joins the pages of a chapter and stops before the next one", as
   assert.match(text, /^First line 1 .*First line 12 .*Second line 1 .*Second line 12 /);
   assert.doesNotMatch(text, /Later|Site menu/);
 });
+
+test("novelcool: an unreachable latest chapter is an error, not a one-chapter book", async (t) => {
+  mockSite(t, { [BOOK]: `<a href="${chapter(3)}">Latest</a>` });
+  await assert.rejects(tocNovelCool(BOOK), /^Error: Incomplete chapter list: .*please try again$/);
+});

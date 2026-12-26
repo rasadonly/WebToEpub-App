@@ -25,3 +25,18 @@ test("ilwxs: a list page that never loads is an error, not a shorter book", asyn
   mockSite(t, { [`${SITE}/shu/7/`]: `${link(101)}<a href="/shu/7_2/">2</a>` });
   await assert.rejects(tocIlwxsMobile(`${SITE}/shu/7/`), /Incomplete chapter list/);
 });
+
+test("ilwxs: the address of a later list page still gives the whole book", async (t) => {
+  mockSite(t, {
+    [`${SITE}/shu/7/`]: `${link(101)}<a href="/shu/7_2/">2</a>`,
+    [`${SITE}/shu/7_2/`]: `${link(102)}<a href="/shu/7_1/">1</a>`,
+  });
+  assert.deepEqual((await tocIlwxsMobile(`${SITE}/shu/7_2/`)).map((i) => i.title), ["第101章", "第102章"]);
+});
+
+test("ilwxs: the newest-chapter shortcut above the list does not move that chapter to the front", async (t) => {
+  const BOOK = "https://m.ilwxs.com/shu/7";
+  const row = (n) => `<a href="/shu/7/${n}.html">Chapter ${n}</a>`;
+  mockSite(t, { [`${BOOK}/`]: row(4) + row(1) + row(2) + `<a href="/shu/7_2/">2</a>`, [`${BOOK}_2/`]: row(4) + row(3) + row(4) });
+  assert.deepEqual((await tocIlwxsMobile(`${BOOK}/`)).map((i) => i.title), ["Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4"]);
+});

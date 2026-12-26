@@ -1,6 +1,6 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { parseHtml } from "../fetch/html.js";
-import { getText } from "../fetch/http.js";
+import { getText, retryTocPage } from "../fetch/http.js";
 
 // --- WuxiaWorld.eu (Next.js): the book page's __NEXT_DATA__ carries the first
 // 100 TOC items plus the page ranges; the remaining pages come from the
@@ -35,10 +35,9 @@ export async function tocWuxiaWorldEu(startUrl) {
     for (let p = 2; p <= Math.min(pages, 400); p++) rest.push(p);
     for (let i = 0; i < rest.length; i += 6) {
       await Promise.all(rest.slice(i, i + 6).map(async (p) => {
-        try {
-          const j = JSON.parse(await getText(`${u.origin}/_next/data/${buildId}/novel/${slug}.json?page=${p}`));
-          addItems(j?.pageProps?.toc?.items);
-        } catch { /* keep the pages that did load */ }
+        const j = await retryTocPage(async () =>
+          JSON.parse(await getText(`${u.origin}/_next/data/${buildId}/novel/${slug}.json?page=${p}`)), 1);
+        addItems(j?.pageProps?.toc?.items);
       }));
     }
   }

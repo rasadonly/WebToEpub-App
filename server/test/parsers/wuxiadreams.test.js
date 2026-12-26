@@ -38,3 +38,13 @@ test("wuxiadreams: reads book details", async (t) => {
   assert.equal(wuxiadreamsNovelSlug(`${BOOK}/chapter-4?x=1`), "demo");
   assert.equal(wuxiadreamsNovelSlug("https://wuxiadreams.com/novels"), null);
 });
+
+test("wuxiadreams: non-breaking spaces separate words, zero-width characters vanish", async (t) => {
+  mockSite(t, { [`${BOOK}/chapter-3`]: `<p class="whitespace-pre-wrap">Hello&nbsp;wor&#8203;ld ag&#8204;ain</p>` });
+  assert.equal(await bodyWuxiadreams(`${BOOK}/chapter-3`), "<p>Hello world again</p>");
+});
+
+test("wuxiadreams: decodes entities in the book title", async (t) => {
+  mockSite(t, { [BOOK]: `<head><title>Ann&#39;s Book &amp; Tea (novel)</title></head>` });
+  assert.equal((await wuxiadreamsMeta(BOOK)).title, "Ann's Book & Tea");
+});

@@ -26,3 +26,14 @@ test("novelbin: a page with no chapters gives an empty list", async (t) => {
   mockSite(t, { [BOOK]: `<a href="/novel-bin/demo/reviews">Reviews</a>` });
   assert.deepEqual(await tocNovelBinMirror(BOOK), []);
 });
+
+test("novelbin: another novel's chapters neither join nor lengthen this one", async (t) => {
+  mockSite(t, { [BOOK]: `<a href="/novel-bin/other/chapter-9">Other 9</a><a href="/novel-bin/demo/chapter-1">Chapter 1</a><a href="/novel-bin/demo/chapter-3">Chapter 3</a><a href="/novel-bin/other/chapter-3">Other 3</a>` });
+  const items = await tocNovelBinMirror(BOOK);
+  assert.deepEqual(items.map((i) => [i.url, i.title]), [1, 2, 3].map((n) => [`${BOOK}/chapter-${n}`, `Chapter ${n}`]));
+});
+
+test("novelbin: keeps chapters whose addresses do not name the book", async (t) => {
+  mockSite(t, { [BOOK]: `<a href="/read/77/chapter-1">Chapter 1</a>` });
+  assert.deepEqual((await tocNovelBinMirror(BOOK)).map((i) => i.url), ["https://novel-bin.com/read/77/chapter-1"]);
+});

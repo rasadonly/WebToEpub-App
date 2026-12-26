@@ -1,6 +1,6 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { absoluteUrl, parseHtml } from "../fetch/html.js";
-import { smartGetText } from "../fetch/http.js";
+import { absoluteUrl, parseHtml, plainText } from "../fetch/html.js";
+import { retryTocPage, smartGetText } from "../fetch/http.js";
 
 export const READNOVEL_CHAIN_MAX_FETCHES = 2000;
 
@@ -18,7 +18,7 @@ export function readnovelNovelPrefix(url) {
 }
 
 export function readnovelChapterNumber(chapterUrl) {
-  const m = String(chapterUrl || "").match(/\/chapter\d+-chapter-(\d+)-/i);
+  const m = String(chapterUrl || "").match(/\/chapter\d+-chapter-(\d+)(?:-|\.html|$)/i);
   return m ? parseInt(m[1], 10) : null;
 }
 
@@ -44,31 +44,33 @@ export async function tocReadNovel(tocUrl) {
     if (!href.startsWith(np.prefix + "/chapter")) continue;
     addChapter(href, a.textContent);
   }
-  // Walk the #next_chap chain from chapter 1 to fill in the middle.
-  const ch1 = byNumber.get(1);
-  if (ch1) {
-    const startedAt = Date.now();
-    let fetches = 0;
-    let nextUrl = ch1.url;
-    const seenUrls = new Set([nextUrl]);
-    while (nextUrl && fetches < READNOVEL_CHAIN_MAX_FETCHES) {
-      if (Date.now() - startedAt > READNOVEL_CHAIN_MAX_MS) break;
-      let html = "";
-      try {
-        html = await smartGetText(nextUrl, 15000, 45000);
-      } catch {
-        break;
-      }
-      fetches++;
-      const doc = parseHtml(html);
-      const next = doc.querySelector("a#next_chap");
-      const href = next?.getAttribute("href") || "";
-      if (!href) break;
-      const abs = absoluteUrl(np.origin, href);
-      if (seenUrls.has(abs)) break;
-      seenUrls.add(abs);
-      addChapter(abs, "");
-      nextUrl = abs;
+  // Walk the #next_chap chain from chapter 1 to fill in the middle, skipping
+  // over runs the novel page already listed. A walk that cannot finish is an
+  // error: the gap would otherwise go unnoticed.
+  const runEnd = (n) => {
+    while (byNumber.has(n + 1)) n++;
+    return byNumber.get(n).url;
+  };
+  const startedAt = Date.now();
+  let fetches = 0;
+  let nextUrl = byNumber.has(1) ? runEnd(1) : "";
+  const seenUrls = new Set([nextUrl]);
+  while (nextUrl) {
+    if (fetches >= READNOVEL_CHAIN_MAX_FETCHES || Date.now() - startedAt > READNOVEL_CHAIN_MAX_MS)
+      throw new Error("Incomplete chapter list: this book is too long to list from this site in time");
+    const url = nextUrl;
+    const html = await retryTocPage(() => smartGetText(url, 15000, 45000), byNumber.size);
+    fetches++;
+    const href = parseHtml(html).querySelector("a#next_chap")?.getAttribute("href") || "";
+    if (!href) break;
+    nextUrl = absoluteUrl(np.origin, href);
+    if (seenUrls.has(nextUrl)) break;
+    seenUrls.add(nextUrl);
+    addChapter(nextUrl, "");
+    const n = readnovelChapterNumber(nextUrl);
+    if (byNumber.get(n)?.url === nextUrl && !seenUrls.has(runEnd(n))) {
+      nextUrl = runEnd(n);
+      seenUrls.add(nextUrl);
     }
   }
   const out = [...byNumber.values()].sort((a, b) => a._num - b._num);
@@ -84,12 +86,12 @@ export async function bodyReadNovel(chapterUrl) {
     throw new Error("ReadNovel: this chapter has no readable content");
   const texts = [];
   for (const p of container.querySelectorAll("p")) {
-    const t = (p.textContent || "").replace(/[ ‌‍﻿]/g, "").trim();
+    const t = (p.textContent || "").replace(/[\u200c\u200d\ufeff]/g, "").replace(/\u00a0/g, " ").trim();
     if (t) texts.push(t);
   }
   // Fall back to the container's raw text if it has no <p> children.
   if (!texts.length) {
-    const t = (container.textContent || "").replace(/[ ‌‍﻿]/g, "").trim();
+    const t = (container.textContent || "").replace(/[\u200c\u200d\ufeff]/g, "").replace(/\u00a0/g, " ").trim();
     if (t) texts.push(t);
   }
   if (!texts.length)
@@ -113,7 +115,7 @@ export async function readnovelMeta(tocUrl) {
   if (!np) return null;
   const html = await smartGetText(`${np.origin}${np.prefix}.html`, 15000, 45000);
   const titleTag = (html.match(/<title>([^<]*)<\/title>/i) || [])[1] || "";
-  const raw = titleTag.replace(/\s+/g, " ").trim();
+  const raw = plainText(titleTag);
   if (!raw) return null;
   const title = raw.replace(/\s*-\s*Read Novel\s*$/i, "").trim() || raw;
   const slug = np.prefix.replace(/^\/novel\d+-/i, "");
@@ -128,6 +130,6 @@ export async function readnovelMeta(tocUrl) {
     title,
     author,
     cover,
-    description: description.replace(/&amp;/g, "&").replace(/&quot;/g, '"').trim(),
+    description: plainText(description),
   };
 }

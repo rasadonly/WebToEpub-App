@@ -56,3 +56,10 @@ test("noveli: reads slugs and book details", async (t) => {
   mockSite(t, { [API]: { data: { title: "Demo", author: "A. Writer", cover_image: "/c.jpg", description: "<p>Two</p><p>parts</p>" } } });
   assert.deepEqual(await noveliNovelMeta("demo"), { title: "Demo", author: "A. Writer", cover: `${SITE}/c.jpg`, description: "Two parts" });
 });
+
+test("noveli: moves to the next proxy when one answers with a web page", async (t) => {
+  let calls = 0;
+  mockSite(t, { [`${API}/chapters`]: () => (++calls === 1 ? "<p>Proxy page</p>" : { chapters: [{ slug: "one-3", title: "Arrival" }] }) });
+  assert.deepEqual((await tocNoveli(`${SITE}/novel/demo`)).map((i) => i.title), ["Arrival"]);
+  assert.equal(calls, 2);
+});

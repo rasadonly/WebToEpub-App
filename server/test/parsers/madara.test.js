@@ -31,3 +31,33 @@ test("madara: older themes use the site-wide endpoint with the book's number", a
   });
   assert.deepEqual(await tocMadara(BOOK), chapters(1, 2));
 });
+
+test("madara: when one route loses a page, another route still gives the full list", async (t) => {
+  let page2 = 0;
+  const post = (html) => ({ method }) => (method === "POST" ? html : "<p>Book page</p>");
+  mockSite(t, {
+    [AJAX]: post(`Page 1 of 3 ${row(6)}${row(5)}`),
+    [`${AJAX}?t=2`]: () => (++page2 <= 2 ? new Response("down", { status: 500 }) : row(4) + row(3)),
+    [`${AJAX}?t=3`]: post(row(2) + row(1)),
+  });
+  assert.deepEqual(await tocMadara(BOOK), chapters(1, 2, 3, 4, 5, 6));
+  assert.equal(page2, 3);
+});
+
+test("madara: a list page that never loads is an error, not a shorter book", async (t) => {
+  const pages = (t2, t3) => ({
+    [AJAX]: ({ method }) => (method === "POST" ? `Page 1 of 3 ${row(6)}${row(5)}` : "<p>Book page</p>"),
+    [`${AJAX}?t=2`]: t2,
+    [`${AJAX}?t=3`]: t3,
+    [BOOK]: row(6), // the older method must not be used to paper over it
+  });
+  const down = new Response("down", { status: 500 });
+  mockSite(t, pages(down, row(1)));
+  await assert.rejects(tocMadara(BOOK), /Incomplete chapter list/);
+  t.mock.restoreAll();
+  mockSite(t, pages(row(4), down));
+  await assert.rejects(tocMadara(BOOK), /Incomplete chapter list/);
+  t.mock.restoreAll();
+  mockSite(t, pages(row(4), "<p>No more chapters</p>"));
+  assert.deepEqual(await tocMadara(BOOK), chapters(4, 5, 6)); // the site itself says the list is over
+});

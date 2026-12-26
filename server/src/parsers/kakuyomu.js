@@ -16,7 +16,7 @@ export async function tocKakuyomu(url) {
       const episodes = Object.values(data?.props?.pageProps?.__APOLLO_STATE__ || {})
         .filter(v => v?.__typename === 'Episode' && v?.title);
       const workId = url.match(/works\/(\d+)/)?.[1];
-      return episodes.map(e => ({
+      if (episodes.length) return episodes.map(e => ({
         url: `https://kakuyomu.jp/works/${workId}/episodes/${e.id?.split(':').pop() || e.id}`,
         title: e.title || ''
       }));

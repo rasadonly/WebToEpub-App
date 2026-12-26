@@ -31,3 +31,8 @@ test("googlesites: the book title drops the site name", async (t) => {
   mockSite(t, { [BOOK]: `<html><head><title>demo-site - Demo Book</title></head><body></body></html>` });
   assert.equal((await googleSitesMeta(BOOK)).title, "Demo Book");
 });
+
+test("googlesites: non-breaking spaces still separate words", async (t) => {
+  mockSite(t, { [`${BOOK}/db-1`]: '<p class="zfr3Q CDt4Ke">Two&nbsp;words, zero\u200cwidth</p>' });
+  assert.equal(await bodyGoogleSites(`${BOOK}/db-1`), "<p>Two words, zerowidth</p>");
+});

@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { absoluteUrl, parseHtml } from "../fetch/html.js";
+import { absoluteUrl, parseHtml, plainText } from "../fetch/html.js";
 import { smartGetText } from "../fetch/http.js";
 
 // ---- Google Sites (sites.google.com/view/<site>/<novel>) -------------------
@@ -65,7 +65,7 @@ export async function bodyGoogleSites(chapterUrl) {
   const doc = parseHtml(await smartGetText(chapterUrl, 15000, 45000));
   const texts = [];
   for (const p of doc.querySelectorAll("p.zfr3Q.CDt4Ke")) {
-    const t = (p.textContent || "").replace(/[ ‌‍﻿]/g, "").trim();
+    const t = (p.textContent || "").replace(/[\u200c\u200d\ufeff]/g, "").replace(/\u00a0/g, " ").trim();
     if (t) texts.push(t);
   }
   if (!texts.length)
@@ -89,7 +89,7 @@ export async function googleSitesMeta(tocUrl) {
   const html = await smartGetText(tocUrl, 15000, 45000);
   const ogTitle = (html.match(/property="og:title" content="([^"]*)"/) || [])[1] || "";
   const titleTag = (html.match(/<title>([^<]*)<\/title>/i) || [])[1] || "";
-  const raw = (ogTitle || titleTag).replace(/\s+/g, " ").trim();
+  const raw = plainText(ogTitle || titleTag);
   if (!raw) return null;
   const parts = raw.split(" - ").map((s) => s.trim()).filter(Boolean);
   const title = parts.length > 1 ? parts[parts.length - 1] : raw;
@@ -99,6 +99,6 @@ export async function googleSitesMeta(tocUrl) {
     title,
     author: "",
     cover,
-    description: description.replace(/&amp;/g, "&").replace(/&quot;/g, '"').trim(),
+    description: plainText(description),
   };
 }

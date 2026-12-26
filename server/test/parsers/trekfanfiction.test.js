@@ -10,7 +10,7 @@ test("trekfanfiction: a post is one chapter, and next-post links are followed on
     [`${SITE}/one`]: `<h1>First Watch</h1><a href="/about">About</a><div class="nav-next"><a href="/two#top">Second Watch</a></div>`,
     [`${SITE}/two`]: `<h1>Second Watch</h1><a rel="next" href="/one">Back round</a>`,
   });
-  assert.deepEqual(await tocTrekfanfiction(`${SITE}/one`), [
+  assert.deepEqual(await tocTrekfanfiction(`${SITE}/one#comments`), [
     { url: `${SITE}/one`, title: "First Watch" },
     { url: `${SITE}/two`, title: "Second Watch" },
   ]);
@@ -24,4 +24,9 @@ test("trekfanfiction: removes comment styles and share links", async (t) => {
 test("trekfanfiction: a page without a story is an error", async (t) => {
   mockSite(t, { [`${SITE}/none`]: `<p>Nothing here</p>` });
   await assert.rejects(bodyTrekfanfiction(`${SITE}/none`), /prose not found/);
+});
+
+test("trekfanfiction: removes a whole share block that has no class", async (t) => {
+  mockSite(t, { [`${SITE}/one`]: `<div class="entry-content">${prose("Bridge")}<div><h3>Share this:</h3> <a href="/mail">Email</a></div></div>` });
+  assert.equal(textOf(await bodyTrekfanfiction(`${SITE}/one`)), textOf(prose("Bridge")));
 });

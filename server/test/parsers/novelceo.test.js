@@ -18,3 +18,8 @@ test("novelceo: returns no chapters when the endpoint is missing or there is no 
   assert.deepEqual(await tocNovelCeo(`${SITE}/novel/demo`), []);
   assert.deepEqual(await tocNovelCeo(`${SITE}/`), []);
 });
+
+test("novelceo: a failed list is an error, not an empty book", async (t) => {
+  mockSite(t, { [`${SITE}/ajax/chapter-archive?novelId=demo`]: () => new Response("down", { status: 500 }) });
+  await assert.rejects(tocNovelCeo(`${SITE}/novel/demo`), /Incomplete chapter list/);
+});

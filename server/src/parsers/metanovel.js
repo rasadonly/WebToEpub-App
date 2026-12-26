@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { smartGetText } from "../fetch/http.js";
+import { fetchPagesComplete, smartGetText } from "../fetch/http.js";
 import { regexLinks } from "../parsers/_shared.js";
 
 // --- Metanovel (m.metanovel.org): the book page embeds only a latest-10
@@ -18,18 +18,10 @@ export async function tocMetanovel(startUrl) {
   const first = await smartGetText(`${u.origin}/book/${id}/chapters/1`);
   let maxPage = 1;
   for (const mm of first.matchAll(/\/chapters\/(\d+)/g)) maxPage = Math.max(maxPage, parseInt(mm[1], 10));
-  const pages = new Map([[1, pageItems(first)]]);
-  const queue = [];
-  for (let n = 2; n <= Math.min(maxPage, 100); n++) queue.push(n);
-  let qi = 0;
-  const worker = async () => {
-    while (qi < queue.length) {
-      const n = queue[qi++];
-      try { pages.set(n, pageItems(await smartGetText(`${u.origin}/book/${id}/chapters/${n}`))); } catch { /* skip page */ }
-    }
-  };
-  await Promise.all(Array.from({ length: 6 }, worker));
+  const urls = [];
+  for (let n = 2; n <= Math.min(maxPage, 100); n++) urls.push(`${u.origin}/book/${id}/chapters/${n}`);
+  const rest = await fetchPagesComplete(urls, 6, (url) => smartGetText(url));
   const byUrl = new Map();
-  for (let n = 1; n <= Math.min(maxPage, 100); n++) for (const it of pages.get(n) || []) if (!byUrl.has(it.url)) byUrl.set(it.url, it);
+  for (const it of [first, ...rest].flatMap(pageItems)) if (!byUrl.has(it.url)) byUrl.set(it.url, it);
   return [...byUrl.values()];
 }

@@ -21,3 +21,8 @@ test("jonaxxstories: an archive page that never loads is an error, not a short b
   mockSite(t, { [`${LIST}/`]: `${post("demo-kabanata-2")}<a href="${LIST}/page/2/">2</a>` });
   await assert.rejects(tocJonaxxStories(`${SITE}/demo/`), /Incomplete chapter list/);
 });
+
+test("jonaxxstories: a failed second page is an error even when the first lists nothing", async (t) => {
+  mockSite(t, { [`${LIST}/`]: `<a href="${LIST}/page/2/">2</a>` });
+  await assert.rejects(tocJonaxxStories(`${SITE}/demo/`), /Incomplete chapter list/);
+});

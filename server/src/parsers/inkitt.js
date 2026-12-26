@@ -27,30 +27,36 @@ export async function tocInkitt(url) {
   return dedupeByUrl(items);
 }
 
+const CHAPTER_TEXT = "#chapterText, .story-page-text, .story-body, article";
+
 export async function bodyInkitt(url) {
   // Inkitt only serves the first few chapters anonymously; the rest come back
   // with an empty `#chapterText` inside a `story-page-text_folded` wrapper.
   // The logged-in cookie unlocks them, but public CORS proxies strip Cookie
   // headers — so retry (direct fetch carries the cookie) before giving up.
-  // If scraping fails, we hit the internal API if we can extract a chapter ID.
+  // The chapter API is keyed by a site-wide chapter id, not by the number in
+  // the URL, so it is only used when the page's chapter text is marked with that id.
   const attempts = 4;
   let last = "";
+  let gated = false;
+  let loadError = null;
   for (let i = 0; i < attempts; i++) {
     let html = "";
     try {
       html = await getText(url);
-    } catch {
+    } catch (e) {
+      loadError = e;
       await sleep(800 * (i + 1));
       continue;
     }
     const doc = parseHtml(html);
-    let content = extractWithSelector(doc, '#chapterText, .story-page-text, .story-body, article');
+    let content = extractWithSelector(doc, CHAPTER_TEXT);
     let text = (content || "").replace(/<[^>]+>/g, "").trim();
 
     // If blank/gated, try the chapter API fallback
     if (text.length < 50) {
-      const chapterId = url.match(/chapters\/(\d+)/)?.[1];
-      if (chapterId) {
+      const chapterId = doc.querySelector(CHAPTER_TEXT)?.closest("[data-chapter-id]")?.getAttribute("data-chapter-id");
+      if (/^\d+$/.test(chapterId || "")) {
         try {
           const apiJson = await getJson(`https://www.inkitt.com/api/chapters/${chapterId}`);
           const apiContent = apiJson?.chapter?.text || apiJson?.text || "";
@@ -63,9 +69,10 @@ export async function bodyInkitt(url) {
     }
 
     if (text.length > 50) return content;
-    last = content || last;
+    last = text ? content : last;
+    gated = /story-page-text_folded/.test(html) || text.includes("Writers Write") || text.includes("Galatea app");
 
-    if (/story-page-text_folded/.test(html) || text.includes("Writers Write") || text.includes("Galatea app")) {
+    if (gated) {
       // Gated response — the cookie didn't reach the origin or was ignored.
       blockedHosts.delete(new URL(url).hostname);
       await sleep(1500 * (i + 1));
@@ -73,5 +80,7 @@ export async function bodyInkitt(url) {
     }
     await sleep(800 * (i + 1));
   }
+  if (gated) throw Object.assign(new Error("Inkitt: this chapter is not available without an account"), { lockedChapter: true });
+  if (!last && loadError) throw loadError;
   return last;
 }

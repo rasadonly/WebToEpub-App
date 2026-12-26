@@ -153,6 +153,11 @@ family/base/pattern files, Firecrawl-3 customs.
 
 ## Hard rules
 
+- Never ship a short book silently: a parser that cannot load a list page or
+  chapter part throws `incompleteError()` (fetch/http.js) after one retry.
+  fetcher.js passes "Incomplete ..." errors on and never falls back over them.
+- Every parser has `server/test/parsers/<name>.test.js` (offline, invented
+  text only; `npm test` in server/ fails if one is missing).
 - Free public no-login sites only. Webnovel removed (premium) — warning only.
 - Library content never indexed. One 300x250 ad banner max; never click own ads.
 - Heroku primary; Altare/Northflank peer/shadow only. Deploy pinned commit,

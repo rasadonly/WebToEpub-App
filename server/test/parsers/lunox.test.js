@@ -21,3 +21,9 @@ test("lunox: a book with only locked chapters returns no chapters", async (t) =>
   mockSite(t, { [BOOK]: '<a class="lunox-chapter-item" href="#">Chapter 1</a>' });
   assert.deepEqual(await tocLunox(BOOK), []);
 });
+
+test("lunox: keeps decimal chapters, between their neighbours", async (t) => {
+  const item = (n) => `<a class="lunox-chapter-item" href="/series/demo/chapter-${n}/">Chapter ${n}</a>`;
+  mockSite(t, { [BOOK]: `${item(13)}${item("12-5")}${item(12)}` });
+  assert.deepEqual((await tocLunox(BOOK)).map((i) => i.url), [`${BOOK}chapter-12/`, `${BOOK}chapter-12-5/`, `${BOOK}chapter-13/`]);
+});

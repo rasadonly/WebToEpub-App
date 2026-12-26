@@ -15,3 +15,20 @@ test("wordpresslist: without the WordPress API, reads the chapter links in the p
     { url: `${SITE}/demo-2/`, title: "Episode 2" },
   ]);
 });
+
+test("wordpresslist: reads every post of the book's own category from the WordPress API", async (t) => {
+  const api = `${SITE}/wp-json/wp/v2`;
+  const posts = (page) => `${api}/posts?categories=8&per_page=100&orderby=date&order=asc&page=${page}`;
+  const post = (n) => ({ link: `${SITE}/p${n}/`, slug: `p${n}`, title: { rendered: `Lin&#8217;s day ${n}` } });
+  const routes = {
+    [`${SITE}/category/demo/`]: "<p>Category page</p>",
+    [`${api}/categories?slug=demo`]: [{ id: 8, count: 101 }],
+    [posts(1)]: Array.from({ length: 100 }, (_, i) => post(i + 1)),
+  };
+  mockSite(t, { ...routes, [posts(2)]: [post(101)] });
+  const expected = Array.from({ length: 101 }, (_, i) => ({ url: `${SITE}/p${i + 1}/`, title: `Lin’s day ${i + 1}` }));
+  assert.deepEqual(await tocWordPressList(`${SITE}/category/demo/`), expected);
+  t.mock.restoreAll();
+  mockSite(t, routes);
+  await assert.rejects(tocWordPressList(`${SITE}/category/demo/`), /Incomplete chapter list/);
+});

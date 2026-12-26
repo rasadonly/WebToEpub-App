@@ -62,7 +62,7 @@ export async function noveliGet(path, novelSlug) {
       });
       if (!res.ok)
         throw new Error(`Noveli API HTTP ${res.status} for ${path}`);
-      return res.json();
+      return await res.json(); // a proxy's HTML page moves on to the next proxy
     } catch (e) {
       lastErr = e;
       // noveli.to rate-limits chapter detail after a burst of ~8 requests

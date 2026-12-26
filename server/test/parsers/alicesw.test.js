@@ -70,3 +70,12 @@ test("alicesw: a refused reader ticket is reported as blocked, not as text", asy
   mockSite(t, browserSession(() => JSON.stringify({ error: "READER_TICKET_REQUIRED", detail: textOf(prose("Notice")) })));
   await assert.rejects(bodyAlicesw(`${SITE}/read/102`), (e) => e.blocked === true && /reader ticket/.test(e.message));
 });
+
+test("alicesw: a gap that cannot be filled is an error, not a short book", async (t) => {
+  const book = { [`${SITE}/books/7`]: `<h1>Demo Book</h1>${embedded(entry(11, 1, "One"), entry(14, 4, "Four"))}` };
+  mockSite(t, { ...book, [`${SITE}/read/11`]: "<p>No next link</p>" });
+  await assert.rejects(tocAlicesw(`${SITE}/books/7`), /Incomplete chapter list/);
+  t.mock.restoreAll();
+  mockSite(t, book);
+  await assert.rejects(tocAlicesw(`${SITE}/books/7`), /Incomplete chapter list/);
+});

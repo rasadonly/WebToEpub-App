@@ -141,6 +141,6 @@ export async function bodyLncrawl(url) {
       "Lncrawl: this chapter has no readable content yet — open it once in the lncrawl reader, or use Fetch Latest on the novel page, then try again"
     );
   // The API returns either HTML (with <p>/<br>) or plain prose text.
-  if (/<(p|br|div|span)[\s>]/.test(content)) return sanitizeHtml(content);
+  if (/<(p|br|div|span)[\s/>]/.test(content)) return sanitizeHtml(content);
   return lncrawlTextToHtml(content);
 }

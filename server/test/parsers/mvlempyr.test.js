@@ -25,3 +25,22 @@ test("mvlempyr: a page without a book code returns no chapters", async (t) => {
   assert.deepEqual(await tocMvlempyr(`${SITE}/about`), []);
   assert.deepEqual(requests.map((r) => r.url), [`${SITE}/about`]);
 });
+
+test("mvlempyr: keeps the prologue and half chapters", async (t) => {
+  mockSite(t, { [`${SITE}/novel/demo`]: `<div id="novel-code">12</div>`, [api(1)]: [post(10.5, "Extra"), post(10, "Ten"), post(0, "Prologue")] });
+  assert.deepEqual((await tocMvlempyr(`${SITE}/novel/demo`)).map((i) => i.title), ["Prologue", "Ten", "Extra"]);
+});
+
+test("mvlempyr: a failed list page is retried once, then reported", async (t) => {
+  let calls = 0;
+  const two = { headers: { "x-wp-totalpages": "2" } };
+  const requests = mockSite(t, {
+    [`${SITE}/novel/demo`]: `<div id="novel-code">12</div>`,
+    [api(1)]: Response.json([post(2, "Two")], two),
+    [api(2)]: () => (++calls === 2 ? Response.json([post(1, "One")], two) : new Response("busy", { status: 503 })),
+  });
+  assert.deepEqual((await tocMvlempyr(`${SITE}/novel/demo`)).map((i) => i.title), ["One", "Two"]);
+  calls = 2;
+  await assert.rejects(tocMvlempyr(`${SITE}/novel/demo`), /Incomplete chapter list: .*please try again/);
+  assert.equal(requests.filter((r) => r.url === api(2)).length, 4);
+});

@@ -39,3 +39,8 @@ test("readnoveleu: reads the book details", async (t) => {
   mockSite(t, { [`${SITE}/novel/demo`]: page({ novel: { title: "Demo", author: { name: "A. Writer" }, coverKey: "k1", description: "<p>A  short</p><p>tale</p>" } }) });
   assert.deepEqual(await readnovelEuMeta(`${SITE}/novel/demo`), { title: "Demo", author: "A. Writer", cover: "https://cdn.wuxiaworld.eu/k1-480.webp", description: "A short tale" });
 });
+
+test("readnoveleu: non-breaking spaces still separate words", async (t) => {
+  mockSite(t, { [`${SITE}/chapter/demo-3`]: page({ data: { chapter: { paragraphs: ["one\u00a0two\u200cthree\ufeff"] } } }) });
+  assert.equal(await bodyReadNovelEu(`${SITE}/chapter/demo-3`), "<p>one twothree</p>");
+});

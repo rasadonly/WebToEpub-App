@@ -19,3 +19,8 @@ test("novelnow: decodes the scrambled text into escaped paragraphs", async (t) =
   mockSite(t, { [`https://s.lyramob.com/content/42/7${QUERY}`]: new Response(scrambled) });
   assert.equal(await bodyNovelnow(`${STORY}/chapter-1_7`), "<p>Café &amp; &lt;tea&gt;</p>\n<p>Second line</p>");
 });
+
+test("novelnow: a missing chapter is a 404 error, not decoded as text", async (t) => {
+  mockSite(t, {});
+  await assert.rejects(bodyNovelnow(`${STORY}/chapter-9_9`), { status: 404 });
+});

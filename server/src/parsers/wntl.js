@@ -17,12 +17,20 @@ export async function bodyWntl(chapterUrl) {
   const parts = new URL(chapterUrl).pathname.split("/").filter(Boolean);
   const novel = parts[1];
   const chapterId = parts[2];
-  let text = await getText(`https://wntl.net/api/chapter-content/${novel}/${chapterId}.md`);
-  if (text.trim().startsWith("{")) {
+  // A miss is a 404 or a JSON error message instead of markdown.
+  const isJson = (s) => { try { return typeof JSON.parse(s) === "object"; } catch { return false; } };
+  let text = "";
+  try {
+    text = await getText(`https://wntl.net/api/chapter-content/${novel}/${chapterId}.md`);
+  } catch (e) {
+    if (e?.status !== 404) throw e;
+  }
+  if (!text.trim() || isJson(text)) {
     // Fall back to the chapter object's file field when the id.md guess misses.
     const obj = await getJson(`https://wntl.net/api/chapters/${novel}/${chapterId}`);
     const file = obj?.chapter?.file;
-    if (file) text = await getText(`https://wntl.net/api/chapter-content/${novel}/${file}`);
+    text = file ? await getText(`https://wntl.net/api/chapter-content/${novel}/${file}`) : "";
+    if (!text.trim() || isJson(text)) throw new Error("WNTL: this chapter has no readable content");
   }
   return markdownToHtml(text);
 }

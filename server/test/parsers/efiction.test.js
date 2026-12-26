@@ -65,3 +65,14 @@ test("efiction: siye and whofic keep only the prose of their own layouts", async
   assert.match(b, /^Whofic line 1 .*Whofic line 12 /);
   assert.doesNotMatch(b, /Chapter list/);
 });
+
+test("efiction: a one-chapter story without a chapter menu is its own chapter", async (t) => {
+  mockSite(t, { [STORY]: `<div id="pagetitle"><a href="viewstory.php?sid=42">Lone Tale</a> by <a href="viewuser.php?uid=1">A. Writer</a></div><div id="story">${prose("Story")}</div>` });
+  assert.deepEqual(await tocEfiction(STORY), [{ url: STORY, title: "Lone Tale" }]);
+  assert.match(textOf(await bodyEfiction(STORY)), /^Story line 1 /);
+});
+
+test("efiction: a page with neither chapters nor a story is an error", async (t) => {
+  mockSite(t, { [STORY]: '<div id="story">Not found</div>' });
+  await assert.rejects(tocEfiction(STORY), /no chapters found/);
+});

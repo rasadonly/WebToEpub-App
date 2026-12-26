@@ -44,3 +44,39 @@ test("wuxiaworld: reads only the chapter text", async (t) => {
   assert.match(text, /^Story line 1 .*Story line 12 /);
   assert.doesNotMatch(text, /Site menu|track/);
 });
+
+test("wuxiaworld: sends book ids of any size correctly", async (t) => {
+  const ids = { 44: [0x2c], 300: [0xac, 0x02], 20000: [0xa0, 0x9c, 0x01] };
+  for (const [id, bytes] of Object.entries(ids)) {
+    const requests = mockSite(t, {
+      [BOOK]: `<script>{"item":{"id":${id}}}</script>`,
+      [API]: () => new Response(grpcFrame(chapter("Chapter 1", "demo-chapter-1"))),
+    });
+    assert.equal((await tocWuxiaWorld(BOOK)).length, 1);
+    assert.deepEqual([...requests.find((r) => r.url === API).body], [0, 0, 0, 0, bytes.length + 1, 0x08, ...bytes]);
+    t.mock.restoreAll();
+  }
+});
+
+test("wuxiaworld: page links to other novels are not chapters of this one", async (t) => {
+  mockSite(t, { [BOOK]: `<a href="/novel/demo/demo-chapter-1">One</a><a href="/novel/other/other-chapter-5">Recommended</a>` });
+  assert.deepEqual(await tocWuxiaWorld(BOOK), [{ url: `${BOOK}/demo-chapter-1`, title: "One" }]);
+});
+
+test("wuxiaworld: a failed chapter list is an error, not the few links on the page", async (t) => {
+  mockSite(t, {
+    [BOOK]: `<script>{"item":{"id":300}}</script><a href="/novel/demo/demo-chapter-1">One</a>`,
+    [API]: () => new Response("down", { status: 503 }),
+  });
+  await assert.rejects(tocWuxiaWorld(BOOK), /Incomplete chapter list/);
+});
+
+test("wuxiaworld: volume headers in the binary list are not chapters", async (t) => {
+  // A volume's chapter range and its label, in the same fields as a chapter's title and slug.
+  const volume = Buffer.concat([field(0x12, [0x08, 0x03]), field(0x1a, Buffer.concat([field(0x0a, Buffer.from("Part-One")), Buffer.from([0x10, 0x04])]))]);
+  mockSite(t, {
+    [BOOK]: `<script>{"item":{"id":7}}</script>`,
+    [API]: () => new Response(grpcFrame(Buffer.concat([volume, chapter("Chapter 1", "demo-chapter-1")]))),
+  });
+  assert.deepEqual(await tocWuxiaWorld(BOOK), [{ url: `${BOOK}/demo-chapter-1`, title: "Chapter 1" }]);
+});

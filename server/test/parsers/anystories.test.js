@@ -29,3 +29,10 @@ test("anystories: a page without an article is an error", async (t) => {
   mockSite(t, { [`${BOOK}/chapters/9`]: "<p>JavaScript is disabled</p>" });
   await assert.rejects(bodyAnystories(`${BOOK}/chapters/9`), /prose not found/);
 });
+
+test("anystories: reads a total with a thousands separator", async (t) => {
+  mockSite(t, { [BOOK]: `<p>1,002 Chapters</p><a href="/book/demo/chapters/1">One</a>` });
+  const items = await tocAnystories(BOOK);
+  assert.equal(items.length, 1002);
+  assert.equal(items.at(-1).url, `${BOOK}/chapters/1002`);
+});

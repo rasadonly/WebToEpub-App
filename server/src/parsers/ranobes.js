@@ -9,7 +9,10 @@ export async function tocRanobes(url) {
   // the chapter index is addressable directly: /chapters/{slug}/.
   let tocUrl = null;
   const bookM = new URL(url).pathname.match(/\/ranobe\/\d+-([a-z0-9-]+)\.html$/i);
-  if (bookM) tocUrl = `${new URL(url).origin}/chapters/${bookM[1]}/`;
+  // An index address is used as is: its own links lead to later pages.
+  const indexM = new URL(url).pathname.match(/^\/chapters\/(?!page\/)([^/]+)/i);
+  const slug = bookM?.[1] || indexM?.[1];
+  if (slug) tocUrl = `${new URL(url).origin}/chapters/${slug}/`;
   let html = '';
   if (!tocUrl) {
     html = await getText(url);

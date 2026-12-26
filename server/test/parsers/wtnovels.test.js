@@ -23,3 +23,10 @@ test("wtnovels: an address without a novel returns no chapters", async (t) => {
   assert.deepEqual(await tocWtNovels("https://wtnovels.com/genres/"), []);
   assert.equal(requests.length, 0);
 });
+
+test("wtnovels: keeps chapters whose address has a number but no title", async (t) => {
+  mockSite(t, {
+    [`${BOOK}/chapters/`]: `<a href="/novels/demo/a-chapter-3-end">Three</a><a href="/novels/demo/a-chapter-2">Two</a><a href="/novels/demo/a-chapter-1/">One</a>`,
+  });
+  assert.deepEqual((await tocWtNovels(BOOK)).map((i) => i.title), ["One", "Two", "Three"]);
+});

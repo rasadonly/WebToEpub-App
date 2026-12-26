@@ -36,3 +36,11 @@ test("skynovels: returns chapter text, and nothing for a locked chapter", async 
   assert.equal(await bodySkynovels(`${API}/chapters/51`), "<p>Hola mundo.</p>");
   assert.equal(await bodySkynovels(`${API}/chapters/54`), "");
 });
+
+test("skynovels: keeps a prologue numbered 0 and skips entries without a number", async (t) => {
+  mockSite(t, { [`${API}/novel-chapters/9`]: { novel: [{ chapters: [{ id: 2, chp_number: 1 }, { id: 1, chp_number: 0 }, { id: 3, chp_number: null }] }] } });
+  assert.deepEqual(await tocSkynovels("https://www.skynovels.net/novelas/9/demo"), [
+    { url: `${API}/chapters/1`, title: "Capítulo 0" },
+    { url: `${API}/chapters/2`, title: "Capítulo 1" },
+  ]);
+});

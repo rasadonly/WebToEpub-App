@@ -50,3 +50,49 @@ test("xperimentalhamid: an unknown tag is an error", async (t) => {
   mockSite(t, { [`${API}/tags?slug=missing`]: [] });
   await assert.rejects(tocXperimentalhamid(`${SITE}/tag/missing/`), /tag not found for missing/);
 });
+
+// 100 single-chapter posts per page, except the last.
+const fullPage = (n) => Array.from({ length: 100 }, (_, i) => post(`Chapter ${(n - 1) * 100 + i + 1} of Demo Hero`, `ch-${(n - 1) * 100 + i + 1}`));
+const busy = () => new Response("busy", { status: 503 });
+const noSuchPage = () => Response.json({ code: "rest_post_invalid_page_number" }, { status: 400 });
+
+test("xperimentalhamid: a failed page is retried after the walk", async (t) => {
+  let page3Seen = false;
+  mockSite(t, {
+    [`${API}/tags?slug=demo-hero`]: [{ id: 9 }],
+    [pageUrl(1)]: fullPage(1),
+    [pageUrl(2)]: () => (page3Seen ? fullPage(2) : busy()),
+    [pageUrl(3)]: async () => { await new Promise((r) => setTimeout(r, 25000)); page3Seen = true; return [post("Chapter 201 of Demo Hero", "ch-201")]; },
+    [pageUrl(4)]: noSuchPage, [pageUrl(5)]: noSuchPage,
+  });
+  const items = await tocXperimentalhamid(`${SITE}/tag/demo-hero/`);
+  assert.deepEqual(items.map((i) => i.title), Array.from({ length: 201 }, (_, i) => `Chapter ${i + 1}`));
+});
+
+test("xperimentalhamid: a page that stays broken is an error, not a gap", async (t) => {
+  mockSite(t, {
+    [`${API}/tags?slug=demo-hero`]: [{ id: 9 }],
+    [pageUrl(1)]: fullPage(1), [pageUrl(2)]: busy, [pageUrl(3)]: [post("Chapter 201 of Demo Hero", "ch-201")],
+    [pageUrl(4)]: noSuchPage, [pageUrl(5)]: noSuchPage,
+  });
+  await assert.rejects(tocXperimentalhamid(`${SITE}/tag/demo-hero/`), /Incomplete chapter list: .*please try again/);
+});
+
+test("xperimentalhamid: a broken last page is an error too", async (t) => {
+  mockSite(t, {
+    [`${API}/tags?slug=demo-hero`]: [{ id: 9 }],
+    [pageUrl(1)]: fullPage(1), [pageUrl(2)]: busy,
+    [pageUrl(3)]: noSuchPage, [pageUrl(4)]: noSuchPage, [pageUrl(5)]: noSuchPage,
+  });
+  await assert.rejects(tocXperimentalhamid(`${SITE}/tag/demo-hero/`), /Incomplete chapter list/);
+});
+
+test("xperimentalhamid: a book that fills its last page ends there", async (t) => {
+  const requests = mockSite(t, {
+    [`${API}/tags?slug=demo-hero`]: [{ id: 9 }],
+    ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [pageUrl(n), fullPage(n)])),
+    ...Object.fromEntries([6, 7, 8, 9, 10].map((n) => [pageUrl(n), noSuchPage])),
+  });
+  assert.equal((await tocXperimentalhamid(`${SITE}/tag/demo-hero/`)).length, 500);
+  assert.ok(!requests.some((r) => r.url === pageUrl(11)));
+});

@@ -25,3 +25,15 @@ test("wetriedtls: a page without a series id gives no chapters", async (t) => {
   mockSite(t, { [BOOK]: `<p>Not a series</p>` });
   assert.deepEqual(await tocWeTriedTls(BOOK), []);
 });
+
+test("wetriedtls: retries a failed list page once, then fails instead of shortening the book", async (t) => {
+  let failures = 1;
+  mockSite(t, {
+    [BOOK]: `series_id:31`,
+    [list(1)]: { meta: { last_page: 2 }, data: [{ index: 1, chapter_slug: "chapter-1", chapter_name: "Chapter 1" }] },
+    [list(2)]: () => failures-- > 0 ? new Response("busy", { status: 503 }) : { data: [{ index: 2, chapter_slug: "chapter-2", chapter_name: "Chapter 2" }] },
+  });
+  assert.deepEqual((await tocWeTriedTls(BOOK)).map((i) => i.title), ["Chapter 1", "Chapter 2"]);
+  failures = 2;
+  await assert.rejects(tocWeTriedTls(BOOK), /Incomplete chapter list: .*please try again/);
+});

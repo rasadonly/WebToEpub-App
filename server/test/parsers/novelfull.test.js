@@ -29,3 +29,12 @@ test("novelfull: a list page that stays unreachable is an error, not a short boo
   mockSite(t, { [BOOK]: `${list(1)}<li class="last"><a href="/demo.html?page=2" data-page="1">Last</a></li>` });
   await assert.rejects(tocNovelFull(BOOK), /1 of 1 pages could not be loaded/);
 });
+
+test("novelfull: a last-page link without data-page does not lead past the end", async (t) => {
+  const requests = mockSite(t, {
+    [BOOK]: `${list(1)}<li class="last"><a href="/demo.html?page=2">Last</a></li>`,
+    [`${BOOK}?page=2&per-page=50`]: list(2),
+  });
+  assert.deepEqual(await tocNovelFull(BOOK), expected(1, 2));
+  assert.equal(requests.length, 2);
+});

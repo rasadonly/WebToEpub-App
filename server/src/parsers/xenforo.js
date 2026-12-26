@@ -1,7 +1,7 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { textOf } from "../fetch/generic.js";
 import { absoluteUrl, extractWithSelector, parseHtml } from "../fetch/html.js";
-import { getText, smartGetText } from "../fetch/http.js";
+import { getText, retryTocPage, smartGetText } from "../fetch/http.js";
 
 // --- XenForo threadmarks (SpaceBattles, althistory.com, alternatehistory.com) ---
 // Threadmark index: <thread>/threadmarks, 25/page. ?per_page=200 is
@@ -45,7 +45,10 @@ export async function tocXenForo(url) {
   while (added >= 200) {
     page++;
     if (page > 50) break; // sanity cap: 10,000 threadmarks
-    added = collect(await getText(`${readerUrl}?per_page=200&page=${page}`));
+    added = collect(await retryTocPage(() => getText(`${readerUrl}?per_page=200&page=${page}`).catch((e) => {
+      if (e?.status === 404) return ""; // past the last page
+      throw e;
+    }), byPost.size));
     if (!added) break;
   }
   if (!byPost.size) throw new Error("XenForo: no threadmarks found");

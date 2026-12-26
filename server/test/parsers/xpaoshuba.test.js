@@ -29,3 +29,16 @@ test("xpaoshuba: an address without a book returns no chapters", async (t) => {
   assert.deepEqual(await tocXpaoshuba(`${SITE}/sort/1/`), []);
   assert.equal(requests.length, 0);
 });
+
+test("xpaoshuba: retries a failed list page and never skips it silently", async (t) => {
+  let recovers = true;
+  let calls = 0;
+  mockSite(t, {
+    [`${SITE}/Partlist/12/`]: `${link(1, "One")}<a href="/Partlist/12_3/">Last</a>`,
+    [`${SITE}/Partlist/12_2/`]: () => (recovers && ++calls > 1 ? link(2, "Two") : new Response("busy", { status: 503 })),
+    [`${SITE}/Partlist/12_3/`]: link(3, "Three"),
+  });
+  assert.deepEqual((await tocXpaoshuba(`${SITE}/book/12/`)).map((i) => i.title), ["One", "Two", "Three"]);
+  recovers = false;
+  await assert.rejects(tocXpaoshuba(`${SITE}/book/12/`), /Incomplete chapter list: .*please try again/);
+});

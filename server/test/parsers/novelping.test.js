@@ -36,3 +36,8 @@ test("novelping: reads only the chapter text", async (t) => {
   assert.doesNotMatch(text, /Site menu|Advert|Hidden/);
   await assert.rejects(bodyNovelPing(`${BOOK}/chapter-2`), /no readable content/);
 });
+
+test("novelping: decodes symbols in titles", async (t) => {
+  mockSite(t, { [ARCHIVE]: `<a href="/book/demo/chapter-1" title="King&#039;s &amp; Co"></a>` });
+  assert.deepEqual((await tocNovelPing(BOOK)).map((i) => i.title), ["King's & Co"]);
+});

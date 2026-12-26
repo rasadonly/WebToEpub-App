@@ -11,11 +11,11 @@ export async function tocPixivNovel(url) {
     const json = await getJson(
       `https://www.pixiv.net/ajax/novel/series/${seriesId}/content_titles?last_order=0&order_by=asc`
     );
-    const works = json?.body?.page?.series || [];
+    const works = Array.isArray(json?.body) ? json.body : [];
     if (works.length) {
-      return works.map(w => ({
+      return works.map((w, i) => ({
         url: `https://novel.pixiv.net/works/${w.id}`,
-        title: w.title || `Chapter ${w.series?.contentOrder || ''}`
+        title: w.title || `Chapter ${i + 1}`
       }));
     }
   }
@@ -29,4 +29,25 @@ export async function tocPixivNovel(url) {
     } catch {}
   }
   return linksFrom(await tryText(url), url, 'a[href*="/works/"], a[href*="/series/"]');
+}
+
+// The works page no longer shows the novel (it redirects to pixiv comics), so
+// the text comes from the same API, with pixiv's [markup] turned into HTML.
+export async function bodyPixivNovel(url) {
+  const id = url.match(/(?:works\/|show\.php\?id=)(\d+)/)?.[1];
+  if (!id) throw new Error("Pixiv: no novel id in URL");
+  const content = (await getJson(`https://www.pixiv.net/ajax/novel/${id}`))?.body?.content || "";
+  const html = content
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/\[(?:newpage|(?:uploadedimage|pixivimage|jump):[^\]]*)\]/g, "\n")
+    .replace(/\[\[rb:(.+?) > (.+?)\]\]/g, "$1 ($2)")
+    .replace(/\[\[jumpuri:(.+?) > .+?\]\]/g, "$1")
+    .replace(/>/g, "&gt;")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => /^\[chapter:.*\]$/.test(line) ? `<h3>${line.slice(9, -1)}</h3>` : `<p>${line}</p>`)
+    .join("\n");
+  if (!html) throw new Error("Pixiv: this chapter has no readable content");
+  return html;
 }

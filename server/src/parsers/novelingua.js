@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { smartGetText } from "../fetch/http.js";
+import { retryTocPage, smartGetText } from "../fetch/http.js";
 import { regexLinks } from "../parsers/_shared.js";
 
 // --- Novelingua (novelingua.com): hand-maintained SitePad series pages.
@@ -16,7 +16,11 @@ export async function tocNovelingua(startUrl) {
   merge(first);
   const front = first.match(/href="(?:https?:\/\/[^"/]+)?(\/[a-z0-9-]+-front\/?)"/i)?.[1];
   if (front) {
-    try { merge(await smartGetText(u.origin + front)); } catch { /* tail stays partial */ }
+    // A dead link means there is no newer tail; any other failure is an error.
+    merge(await retryTocPage(() => smartGetText(u.origin + front).catch((e) => {
+      if (e?.status === 404) return "";
+      throw e;
+    }), 1));
   }
   const num = (x) => {
     const m = x.url.match(/-chapter-(\d+)/);

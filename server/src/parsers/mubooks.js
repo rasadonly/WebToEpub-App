@@ -59,13 +59,49 @@ export async function tocMubooks(tocUrl) {
   return out;
 }
 
+const cleanText = (s) =>
+  String(s || "").replace(/\u00a0/g, " ").replace(/[\u200b-\u200d\ufeff]/g, "").trim();
+
+/** Text of an RSC node: a string, a list of nodes, or ["$",tag,key,props]. */
+function rscText(node) {
+  // A leading "$" marks a reference; a literal one is sent as "$$".
+  if (typeof node === "string")
+    return node.startsWith("$") ? (node.startsWith("$$") ? node.slice(1) : "") : node;
+  if (typeof node === "number") return String(node);
+  if (!Array.isArray(node)) return "";
+  if (node[0] === "$") return node[1] === "br" ? " " : rscText(node[3]?.children);
+  return node.map(rscText).join("");
+}
+
+/** The JSON array starting at `start`, or null when it is cut off or invalid. */
+function jsonArrayAt(text, start) {
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      if (c === "\\") i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === "[") depth++;
+    else if (c === "]" && --depth === 0) {
+      try {
+        return JSON.parse(text.slice(start, i + 1));
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
 /** Extract chapter prose from a Next.js App Router (RSC) chapter page.
  * The static <article> holds only paragraph 1; the rest streams in
  * self.__next_f.push([1,"..."]) payloads. Each payload is a JSON string;
- * decode it, then pull the ["$","p",key,{"children":"..."}] paragraphs. */
+ * decode it, then pull the ["$","p",key,{"children":...}] paragraphs.
+ * Prose paragraphs have no other props, unlike the styled page chrome. */
 export function mubooksRscParagraphs(html) {
   const texts = [];
-  const seen = new Set();
   for (const m of String(html || "").matchAll(
     /self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)/g
   )) {
@@ -75,23 +111,17 @@ export function mubooksRscParagraphs(html) {
     } catch {
       continue;
     }
-    for (const pm of decoded.matchAll(
-      /\["\$","p",[^,]+,\{"children":"((?:[^"\\]|\\.)*)"\}\]/g
-    )) {
-      let t = "";
-      try {
-        t = JSON.parse(`"${pm[1]}"`);
-      } catch {
-        t = pm[1];
-      }
-      t = String(t || "")
-        .replace(/[ ‌‍﻿]/g, "")
-        .trim();
-      if (!t || seen.has(t)) continue;
-      seen.add(t);
-      texts.push(t);
+    for (const pm of decoded.matchAll(/\["\$","p",[^,]+,\{"children":/g)) {
+      const props = jsonArrayAt(decoded, pm.index)?.[3];
+      if (!props || Object.keys(props).length !== 1) continue;
+      const t = cleanText(rscText(props.children));
+      if (t) texts.push(t);
     }
   }
+  // Repeated lines are part of the story; only a whole second copy is not.
+  const half = texts.length / 2;
+  if (half > 1 && Number.isInteger(half) && texts.slice(0, half).every((t, i) => t === texts[half + i]))
+    return texts.slice(0, half);
   return texts;
 }
 
@@ -102,7 +132,7 @@ export async function bodyMubooks(chapterUrl) {
     // Fallback: the static <article> (usually just paragraph 1).
     const doc = parseHtml(html);
     for (const p of doc.querySelectorAll("article p")) {
-      const t = (p.textContent || "").replace(/[ ‌‍﻿]/g, "").trim();
+      const t = cleanText(p.textContent);
       if (t) texts.push(t);
     }
   }

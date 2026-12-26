@@ -49,3 +49,8 @@ test("lncrawl: book details say whether the first chapter has text", async (t) =
   });
   assert.deepEqual(await lncrawlNovelMeta(NOVEL), { title: "Demo", author: "A. Writer", cover: "", description: "Short tale", hasContent: false });
 });
+
+test("lncrawl: text with only <br/> tags is HTML, not plain text", async (t) => {
+  mockSite(t, { [`${SITE}/api/chapter/${CHAPTER}/read`]: { content: "One<br/>Two" } });
+  assert.equal(await bodyLncrawl(`${SITE}/read/${CHAPTER}`), "One<br/>Two");
+});

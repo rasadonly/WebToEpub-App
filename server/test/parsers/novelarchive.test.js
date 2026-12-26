@@ -32,3 +32,10 @@ test("novelarchive: an empty chapter is an error", async (t) => {
   mockSite(t, { [chapter(1)]: `<p>Site menu</p><article id="reader-article"></article>` });
   await assert.rejects(bodyNovelArchive(chapter(1)), /no readable content/);
 });
+
+test("novelarchive: chapter links of other novels do not add chapters", async (t) => {
+  mockSite(t, {
+    [NOVEL]: `<span id="novel-total-chapters">2</span><a href="/reader?novel=abc123&amp;chapter=3">Read Latest</a><a href="/reader?novel=zzz999&amp;chapter=9">Recommended</a>`,
+  });
+  assert.deepEqual((await tocNovelArchive(NOVEL)).map((i) => i.url), [chapter(1), chapter(2), chapter(3)]);
+});

@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { dedupeByUrl, linksFrom, textOf, tryText } from "../fetch/generic.js";
+import { dedupeByUrl, linksFrom, textOf } from "../fetch/generic.js";
 import { parseHtml } from "../fetch/html.js";
 import { getText } from "../fetch/http.js";
 
@@ -18,10 +18,17 @@ export async function tocScribbleHub(url) {
   for (let page = 2; page <= (total ? Math.ceil(total / 15) + 1 : 60); page++) {
     if (total && items.length >= total) break;
     let more = [];
+    let failure = null;
     for (let attempt = 0; attempt < 3 && !more.length; attempt++) {
       if (attempt) await new Promise((r) => setTimeout(r, 1500 * attempt));
-      more = linksFrom(await tryText(`${base}?toc=${page}`), base, "a.toc_a");
+      try {
+        failure = null;
+        more = linksFrom(await getText(`${base}?toc=${page}`), base, "a.toc_a");
+      } catch (e) { failure = e; }
     }
+    // Past the end a failure is harmless; before it, chapters are missing.
+    if (failure && (total ? page <= Math.ceil(total / 15) : failure.status !== 404))
+      throw new Error("Incomplete chapter list: a page could not be loaded after retry — please try again");
     if (!more.length) { if (!total) break; continue; }
     items = items.concat(more);
   }

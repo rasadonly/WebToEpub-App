@@ -17,3 +17,8 @@ test("zirusmusings: reads this series from the page data, side stories first", a
     { url: `${SERIES}/10`, title: "Chapter 10" },
   ]);
 });
+
+test("zirusmusings: a chapter in parts stays next to its number", async (t) => {
+  mockSite(t, { [SERIES]: [entry("12-2"), entry("13"), entry("12-1"), entry("1"), entry("12"), entry("0-01", 0)].join(",") });
+  assert.deepEqual((await tocZirusMusings(SERIES)).map((i) => i.url.split("/").pop()), ["0-01", "1", "12", "12-1", "12-2", "13"]);
+});

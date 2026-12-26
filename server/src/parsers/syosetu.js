@@ -1,7 +1,7 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { textOf } from "../fetch/generic.js";
 import { absoluteUrl, parseHtml } from "../fetch/html.js";
-import { getText } from "../fetch/http.js";
+import { getText, retryTocPage } from "../fetch/http.js";
 
 // --- Syosetu (ncode.syosetu.com): episode list on TOC page ---
 // Paginated: the TOC lists 100 episodes per page (?p=2, ?p=3, …).
@@ -12,17 +12,19 @@ import { getText } from "../fetch/http.js";
 export async function tocSyosetuPages(origin, ncode) {
   const out = [];
   const seen = new Set();
+  let linked = false; // the previous page links to this one, so it must load
   for (let p = 1; p <= 50; p++) {
     const pageUrl = p === 1 ? `${origin}/${ncode}/` : `${origin}/${ncode}/?p=${p}`;
     let html;
     try {
-      html = await getText(pageUrl);
+      html = linked ? await retryTocPage(() => getText(pageUrl), out.length) : await getText(pageUrl);
     } catch (e) {
       // Past the last page Syosetu answers 404 (e.g. ?p=9 for a
       // 799-chapter book): that ends the list, it must not throw
       // away the chapters already collected. A page-1 failure is
-      // a genuine TOC failure, so it still throws.
-      if (p === 1) throw e;
+      // a genuine TOC failure, so it still throws; so is a page
+      // that the page before it links to.
+      if (p === 1 || linked) throw e;
       break;
     }
     const doc = parseHtml(html);
@@ -42,7 +44,9 @@ export async function tocSyosetuPages(origin, ncode) {
       // Old design: dd.subtitle > a
       doc.querySelectorAll('dl.novel_sublist2 dd.subtitle a, dl.novel_sublist a').forEach(push);
     }
+    if (!added && linked) throw new Error("Incomplete chapter list: a page came back empty — please try again");
     if (!added) break;
+    linked = !!doc.querySelector(`a[href$="?p=${p + 1}"]`);
   }
   return out;
 }

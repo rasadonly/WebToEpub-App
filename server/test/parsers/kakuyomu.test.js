@@ -28,3 +28,9 @@ test("kakuyomu: falls back to the episode links when the data is missing or brok
   assert.deepEqual(await tocKakuyomu(WORK), expected);
   assert.deepEqual(await tocKakuyomu(`${WORK}?broken`), expected);
 });
+
+test("kakuyomu: falls back to the episode links when the data lists no episodes", async (t) => {
+  const data = { props: { pageProps: { __APOLLO_STATE__: { "Work:1234": { __typename: "Work", id: "1234" } } } } };
+  mockSite(t, { [WORK]: `<a href="/works/1234/episodes/501">第一話</a><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data)}</script>` });
+  assert.deepEqual(await tocKakuyomu(WORK), [{ url: `${WORK}/episodes/501`, title: "第一話" }]);
+});

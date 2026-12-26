@@ -36,3 +36,10 @@ test("moboreader: a locked chapter is an error, not its teaser", async (t) => {
   });
   for (const page of ["a", "b"]) await assert.rejects(bodyMoboreader(`${CHAPTER}/${page}`), (e) => e.lockedChapter === true);
 });
+
+test("moboreader: buttons and unnumbered links never displace a numbered chapter", async (t) => {
+  const link = (id, text) => `<a href="/readBook/55/${id}/demo">${text}</a>`;
+  mockSite(t, { [BOOK]: link(901, "Read Now") + link(999, "Continue Reading") + link(903, "Chapter 3 Last") + link(900, "Prologue") + link(901, "Chapter 1 Sun") + link(902, "Chapter 2 Rain") + link(902, "Rain") });
+  const items = await tocMoboreader(BOOK);
+  assert.deepEqual(items.map((i) => [i.url.split("/")[5], i.title]), [["900", "Prologue"], ["901", "Chapter 1 Sun"], ["902", "Chapter 2 Rain"], ["903", "Chapter 3 Last"]]);
+});

@@ -18,3 +18,8 @@ test("pawread: a page without a chapter list gives no chapters", async (t) => {
   mockSite(t, { [`${BOOK}/`]: row(999, "Decoy") });
   assert.deepEqual(await tocPawRead(`${BOOK}/`), []);
 });
+
+test("pawread: decodes entities in titles", async (t) => {
+  mockSite(t, { [`${BOOK}/`]: `<div id="chapter-list-1">${row(101, "Don&#39;t Stop &amp; Go")}</div>` });
+  assert.equal((await tocPawRead(`${BOOK}/`))[0].title, "Don't Stop & Go");
+});

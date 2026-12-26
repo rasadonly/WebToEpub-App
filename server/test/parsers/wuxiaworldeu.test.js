@@ -23,3 +23,8 @@ test("wuxiaworldeu: a page without readable data returns no chapters", async (t)
   assert.deepEqual(await tocWuxiaWorldEu(`${SITE}/novel/broken`), []);
   assert.deepEqual(await tocWuxiaWorldEu(`${SITE}/about`), []);
 });
+
+test("wuxiaworldeu: a list page that keeps failing is reported", async (t) => {
+  mockSite(t, { [BOOK]: page({ buildId: "b1", props: { pageProps: { toc: { ranges: [1, 2], items: [{ number: 1, title: "One" }] } } } }) });
+  await assert.rejects(tocWuxiaWorldEu(BOOK), /Incomplete chapter list: .*please try again/);
+});

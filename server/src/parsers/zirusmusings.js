@@ -18,9 +18,10 @@ export async function tocZirusMusings(startUrl) {
     seen.add(id);
     out.push({ url: `${u.origin}/series/${series}/${id}`, title: id.startsWith('0-') ? `Omake ${id}` : `Chapter ${id}` });
   }
-  const key = (x) => {
-    const id = x.url.split('/').pop();
-    return id.includes('-') ? parseFloat('0.' + id.split('-')[1]) : parseInt(id, 10);
-  };
-  return out.sort((a, b) => key(a) - key(b));
+  // "0-01" is a side story (first); "12-1" is a part that follows chapter 12.
+  const key = (x) => x.url.split('/').pop().split('-').map(Number);
+  return out.sort((a, b) => {
+    const [mainA, partA = 0] = key(a), [mainB, partB = 0] = key(b);
+    return mainA - mainB || partA - partB;
+  });
 }

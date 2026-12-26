@@ -41,6 +41,11 @@ export async function bodyTrekfanfiction(chapterUrl) {
     entry,
     "script, style, ins, iframe, .sharedaddy, .sd-sharing, [class*='wpdevar'], [id*='wpdevar']"
   );
+  // Whole share block first (outermost match), so its links go with its heading.
+  for (const el of entry.querySelectorAll("*")) {
+    const t = (el.textContent || "").trim();
+    if (t.startsWith("Share this:") && t.length < 500) el.remove();
+  }
   for (const el of [...entry.querySelectorAll("*")].reverse()) {
     const t = el.textContent || "";
     if (

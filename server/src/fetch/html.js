@@ -22,6 +22,14 @@ export function parseHtml(html) {
   return doc;
 }
 
+/** Plain text of a title captured from raw HTML: tags dropped, entities
+ *  decoded, whitespace (including non-breaking spaces) collapsed. */
+export function plainText(html) {
+  let text = String(html || "").replace(/<[^>]+>/g, " ");
+  if (text.includes("&")) text = parseHTML(`<p>${text.replace(/</g, "&lt;")}</p>`).document.querySelector("p").textContent;
+  return text.replace(/\s+/g, " ").trim();
+}
+
 export function unwrapProxyUrl(url) {
   if (!url) return url;
   if (url.includes("/api/proxy?url=") || url.includes("?url=")) {

@@ -80,6 +80,12 @@ export function efictionChapterLinks(doc, base, sid) {
     .map(({ url, title }) => ({ url, title }));
 }
 
+function efictionProse(doc, host) {
+  // whofic: prose is the <span>; never the container (it holds two 495-option
+  // chapter-select forms + a header div).
+  return extractWithSelector(doc, host.includes("whofic.com") ? "div.col-12.box.BGWhite > span" : "#story");
+}
+
 export async function tocEfiction(url) {
   const u = new URL(url);
   const sid = u.searchParams.get("sid");
@@ -120,6 +126,12 @@ export async function tocEfiction(url) {
       links = efictionChapterLinks(parseHtml(idxHtml), url, sid);
     } catch {}
   }
+  if (!links.length) {
+    // One-shots have no chapter menu: the story page is the only chapter.
+    const doc = parseHtml(html);
+    if (efictionProse(doc, u.hostname).replace(/<[^>]+>/g, "").trim().length >= 200)
+      links = [{ url: `${base}?sid=${sid}`, title: textOf(doc.querySelector("#pagetitle a[href*='viewstory.php']")) || "Chapter 1" }];
+  }
   if (!links.length) throw new Error("eFiction: no chapters found");
   // Gated stories need the gate on chapter URLs too (whofic chapters were
   // verified with &warning=Adult); ungated stories have gate === "".
@@ -158,12 +170,7 @@ export async function bodyEfiction(chapterUrl) {
       }
       return "";
     }
-    if (host.includes("whofic.com")) {
-      // Prose is the <span>; never the container (it holds two 495-option
-      // chapter-select forms + a header div).
-      return extractWithSelector(doc, "div.col-12.box.BGWhite > span");
-    }
-    return extractWithSelector(doc, "#story");
+    return efictionProse(doc, host);
   };
   let raw = await smartGetText(chapterUrl, 20000, 75000);
   let html = proseFrom(parseHtml(raw));

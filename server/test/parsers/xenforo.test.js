@@ -42,3 +42,12 @@ test("xenforo: reads exactly the linked post and never a neighbour", async (t) =
   assert.doesNotMatch(text, /Earlier|Like/);
   await assert.rejects(bodyXenForo(`${THREAD}/page-2#post-9`), /post 9 not found/);
 });
+
+test("xenforo: exactly 200 threadmarks end normally, a failed page is an error", async (t) => {
+  const first = { [`${THREAD}/threadmarks?per_page=200`]: marks(1, 200) };
+  mockSite(t, first);
+  assert.equal((await tocXenForo(THREAD)).length, 200);
+  t.mock.restoreAll();
+  mockSite(t, { ...first, [`${THREAD}/threadmarks?per_page=200&page=2`]: () => new Response("down", { status: 500 }) });
+  await assert.rejects(tocXenForo(THREAD), /Incomplete chapter list/);
+});

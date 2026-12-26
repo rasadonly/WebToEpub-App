@@ -46,3 +46,21 @@ test("inkitt: retries a chapter that first comes back folded", async (t) => {
   });
   assert.match(textOf(await bodyInkitt(`${STORY}/chapters/2`)), /^Unlocked line 1 /);
 });
+
+test("inkitt: a locked chapter is reported, never filled with another story's text", async (t) => {
+  const requests = mockSite(t, {
+    [`${STORY}/chapters/3`]: `<div class="story-page-text_folded"><div id="chapterText"></div></div><a data-chapter-id="900" href="/stories/1/chapters/1">Another story</a>`,
+    "https://www.inkitt.com/api/chapters/3": { text: "Text of an unrelated chapter whose site-wide id happens to be three." },
+    "https://www.inkitt.com/api/chapters/900": { text: "Text of the recommended story's chapter, also long enough to pass." },
+  });
+  await assert.rejects(bodyInkitt(`${STORY}/chapters/3`), (e) => e.lockedChapter === true && /not available without an account/.test(e.message));
+  assert.ok(requests.every((r) => !r.url.includes("/api/chapters/")));
+});
+
+test("inkitt: uses the chapter API when the page gives the chapter's own id", async (t) => {
+  mockSite(t, {
+    [`${STORY}/chapters/3`]: `<div data-chapter-id="98765"><div id="chapterText"></div></div>`,
+    "https://www.inkitt.com/api/chapters/98765": { chapter: { text: "The harbour was quiet that morning.\nNobody had expected the ship to return." } },
+  });
+  assert.equal(await bodyInkitt(`${STORY}/chapters/3`), "<p>The harbour was quiet that morning.</p><p>Nobody had expected the ship to return.</p>");
+});

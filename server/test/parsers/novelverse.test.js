@@ -20,3 +20,8 @@ test("novelverse: a list page that never loads is an error, not a short book", a
   mockSite(t, { [BOOK]: `${link(1)}<a href="${BOOK}?lcp_page0=2">2</a>` });
   await assert.rejects(tocNovelVerseTranslations(BOOK), /Incomplete chapter list/);
 });
+
+test("novelverse: a failed second page is an error even when the first lists nothing", async (t) => {
+  mockSite(t, { [BOOK]: `<a href="${BOOK}?lcp_page0=2">2</a>` });
+  await assert.rejects(tocNovelVerseTranslations(BOOK), /Incomplete chapter list/);
+});

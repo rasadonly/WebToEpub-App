@@ -26,3 +26,17 @@ test("wntl: uses the named file when the first guess misses", async (t) => {
   });
   assert.equal(await bodyWntl(`${SITE}/read/demo/c2`), "<p>Second story.</p>");
 });
+
+test("wntl: a 404 on the first guess also uses the named file", async (t) => {
+  mockSite(t, { [`${SITE}/api/chapters/demo/c2`]: { chapter: { file: "part-two.md" } }, [`${SITE}/api/chapter-content/demo/part-two.md`]: "Second story." });
+  assert.equal(await bodyWntl(`${SITE}/read/demo/c2`), "<p>Second story.</p>");
+});
+
+test("wntl: an API error is never returned as the story, but text in braces is", async (t) => {
+  mockSite(t, {
+    [`${SITE}/api/chapter-content/demo/c2.md`]: { error: "missing" }, [`${SITE}/api/chapters/demo/c2`]: {},
+    [`${SITE}/api/chapter-content/demo/c3.md`]: "{System} You woke up.",
+  });
+  await assert.rejects(bodyWntl(`${SITE}/read/demo/c2`), /no readable content/);
+  assert.equal(await bodyWntl(`${SITE}/read/demo/c3`), "<p>{System} You woke up.</p>");
+});

@@ -20,3 +20,12 @@ test("novelingua: a series without a sibling page needs one request", async (t) 
   assert.deepEqual(await tocNovelingua(`${SITE}/demo/`), chapters(1, 2));
   assert.equal(requests.length, 1);
 });
+
+test("novelingua: a failed sibling page is an error, but a dead link to one is not", async (t) => {
+  const page = `${link(1)}<a href="${SITE}/demo-front/">Next Chapters</a>`;
+  mockSite(t, { [`${SITE}/demo/`]: page });
+  assert.deepEqual(await tocNovelingua(`${SITE}/demo/`), chapters(1));
+  t.mock.restoreAll();
+  mockSite(t, { [`${SITE}/demo/`]: page, [`${SITE}/demo-front/`]: () => new Response("down", { status: 500 }) });
+  await assert.rejects(tocNovelingua(`${SITE}/demo/`), /Incomplete chapter list/);
+});

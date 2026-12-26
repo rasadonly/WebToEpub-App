@@ -26,3 +26,12 @@ test("syosetu: a book that cannot be opened is an error", async (t) => {
   mockSite(t, {});
   await assert.rejects(tocSyosetu("https://ncode.syosetu.com/n0000aa/"));
 });
+
+test("syosetu: a linked page that fails or is empty is an error, not a short book", async (t) => {
+  const book = "https://ncode.syosetu.com/n1234ab/";
+  let second = () => new Response("busy", { status: 503 });
+  mockSite(t, { [book]: `${row(1)}<a href="/n1234ab/?p=2">Next</a>`, [`${book}?p=2`]: () => second() });
+  await assert.rejects(tocSyosetu(book), /^Error: Incomplete chapter list: .*please try again$/);
+  second = () => "<p>Try later</p>";
+  await assert.rejects(tocSyosetu(book), /^Error: Incomplete chapter list: .*please try again$/);
+});

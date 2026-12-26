@@ -1,7 +1,7 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { bodyGeneric } from "../fetch/generic.js";
 import { parseHtml } from "../fetch/html.js";
-import { getJson, getText } from "../fetch/http.js";
+import { getJson, getText, retryTocPage } from "../fetch/http.js";
 import { firecrawlFetchHtml } from "../firecrawlSession.js";
 
 // --- UUKanshu: CN raw fiction ---
@@ -56,14 +56,13 @@ export async function tocAlicesw(url) {
   // API returns the full list in one call — use it first.
   const bookId = clean.match(/"book_id":(\d+)/)?.[1];
   if (bookId) {
-    try {
-      const api = await getJson(`https://www.alicesw.com/api/v1/books/${bookId}/chapters`);
-      const rows = Array.isArray(api?.data) ? api.data : [];
-      const list = rows
-        .filter((c) => c && c.chapter_no && c.is_free !== false)
-        .map((c) => ({ url: readUrl(c.chapter_no), title: c.display_title || c.title || `Chapter ${c.display_number || ""}`.trim() }));
-      if (list.length) return list;
-    } catch { /* fall through to embedded windows + walk */ }
+    // null after a second failure: fall through to embedded windows + walk.
+    const api = await retryTocPage(() => getJson(`https://www.alicesw.com/api/v1/books/${bookId}/chapters`), 0);
+    const rows = Array.isArray(api?.data) ? api.data : [];
+    const list = rows
+      .filter((c) => c && c.chapter_no && c.is_free !== false)
+      .map((c) => ({ url: readUrl(c.chapter_no), title: c.display_title || c.title || `Chapter ${c.display_number || ""}`.trim() }));
+    if (list.length) return list;
   }
   let out = chapterObjs(clean);
   // The JSON windows miss unnumbered extras (e.g. a 后记 epilogue, which
@@ -93,31 +92,22 @@ export async function tocAlicesw(url) {
     const target = b.url;
     const middle = [];
     const seenWalk = new Set(out.map((c) => c.url));
-    let cur = a.url;
-    let curHtml;
-    try {
-      curHtml = await getText(cur);
-    } catch {
-      break;
-    }
+    let curHtml = await retryTocPage(() => getText(a.url), out.length);
+    let reached = false;
     for (let step = 0; step < 2000; step++) {
       const nx = nextLink(parseHtml(curHtml));
       if (!nx) break;
       const nu = new URL(nx.getAttribute("href"), "https://www.alicesw.com/").href;
-      if (nu === target || seenWalk.has(nu)) break;
-      let nhtml;
-      try {
-        nhtml = await getText(nu);
-      } catch {
-        break;
-      }
+      if (nu === target) { reached = true; break; }
+      if (seenWalk.has(nu)) break;
+      const nhtml = await retryTocPage(() => getText(nu), out.length);
       const nclean = nhtml.replace(/\\"/g, '"');
       if (bookTitle && !nclean.includes(bookTitle)) break;
       middle.push({ url: nu, title: pageTitle(nclean) || "下一章", idx: NaN });
       seenWalk.add(nu);
-      cur = nu;
       curHtml = nhtml;
     }
+    if (!reached) throw new Error("Incomplete chapter list: the middle chapters could not be loaded — please try again");
     if (middle.length) out.splice(g + 1, 0, ...middle);
   }
   if (!out.length) throw new Error("AliceSW: no chapters found on book page");

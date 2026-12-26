@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { smartGetText } from "../fetch/http.js";
+import { retryTocPage, smartGetText } from "../fetch/http.js";
 
 // --- MVLEmpyr (mvlempyr.com/.io): the Webflow book page carries only a
 // #novel-code; the chapter list lives in a backend WordPress whose tag id
@@ -17,17 +17,19 @@ export async function tocMvlempyr(startUrl) {
   while (exp > 0n) { if (exp & 1n) tag = (tag * b) % mod; b = (b * b) % mod; exp >>= 1n; }
   const api = 'https://chap.heliosarchive.online/wp-json/wp/v2/posts';
   const byNum = new Map();
-  for (let page = 1; page <= 12; page++) {
-    const r = await fetch(`${api}?tags=${tag}&per_page=500&page=${page}`, { headers: { Accept: 'application/json' } });
-    if (!r.ok) break;
-    const posts = await r.json().catch(() => []);
+  for (let page = 1; page <= 40; page++) {
+    const { posts, totalPages } = await retryTocPage(async () => {
+      const r = await fetch(`${api}?tags=${tag}&per_page=500&page=${page}`, { headers: { Accept: 'application/json' } });
+      if (r.status === 400 && page > 1) return { posts: [], totalPages: 0 }; // past the last page
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return { posts: await r.json(), totalPages: parseInt(r.headers.get('x-wp-totalpages') || '1', 10) };
+    }, 1);
     if (!Array.isArray(posts) || !posts.length) break;
     for (const p of posts) {
-      const n = parseInt(p?.acf?.chapter_number ?? '', 10);
-      if (!n) continue;
+      const n = parseFloat(p?.acf?.chapter_number ?? ''); // 0 is a prologue, 10.5 an extra
+      if (Number.isNaN(n)) continue;
       byNum.set(n, { url: `${u.origin}/chapter/${code}-${n}`, title: String(p?.acf?.ch_name || `Chapter ${n}`) });
     }
-    const totalPages = parseInt(r.headers.get('x-wp-totalpages') || '1', 10);
     if (page >= totalPages) break;
   }
   return [...byNum.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);

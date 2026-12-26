@@ -42,3 +42,12 @@ test("ranobes: an empty page in the middle is an error, not a short book", async
   });
   await assert.rejects(tocRanobes(`${SITE}/ranobe/77-demo.html`), /page 2 of 3 came back empty/);
 });
+
+test("ranobes: an index address starts at its first page", async (t) => {
+  mockSite(t, {
+    [INDEX]: `<div id="dle-content">${row(3)}${row(2)}</div><div class="pages"><a href="/chapters/demo/page/2/">2</a></div>`,
+    [`${INDEX}page/2/`]: `<div id="dle-content">${row(1)}</div>`,
+  });
+  assert.deepEqual(await tocRanobes(INDEX), chapters(1, 2, 3));
+  assert.deepEqual(await tocRanobes(`${INDEX}page/2/`), chapters(1, 2, 3));
+});

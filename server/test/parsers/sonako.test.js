@@ -28,3 +28,12 @@ test("sonako: an address without a wiki page returns no chapters", async (t) => 
   assert.deepEqual(await tocSonako(`${SITE}/`), []);
   assert.equal(requests.length, 0);
 });
+
+test("sonako: a series named like a wiki section keeps its chapters", async (t) => {
+  const title = "Special A Tập 1 Chương 1";
+  mockSite(t, {
+    [`${SITE}/api.php?action=parse&page=Special%20A&prop=wikitext&format=json`]: { parse: { wikitext: { "*": `[[Special:Random]] [[User talk:Special A]] [[${title}]]` } } },
+    [`${SITE}/api.php?action=query&titles=${encodeURIComponent(title)}&format=json`]: { query: { pages: { 1: { title } } } },
+  });
+  assert.deepEqual((await tocSonako(`${SITE}/vi/wiki/Special_A`)).map((i) => i.title), [title]);
+});

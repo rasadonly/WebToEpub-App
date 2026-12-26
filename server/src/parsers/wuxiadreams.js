@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { absoluteUrl, parseHtml } from "../fetch/html.js";
+import { absoluteUrl, parseHtml, plainText } from "../fetch/html.js";
 import { fetchPagesComplete, smartGetText } from "../fetch/http.js";
 
 // --- WuxiaDreams (wuxiadreams.com): an Astro site (CF-fronted but not
@@ -81,7 +81,7 @@ export async function bodyWuxiadreams(chapterUrl) {
   const doc = parseHtml(await smartGetText(chapterUrl, 15000, 45000));
   const texts = [];
   for (const p of doc.querySelectorAll("p.whitespace-pre-wrap")) {
-    const t = (p.textContent || "").replace(/[ ‌‍﻿]/g, "").trim();
+    const t = (p.textContent || "").replace(/\u00a0/g, " ").replace(/[\u200b\u200c\u200d\ufeff]/g, "").trim();
     if (t) texts.push(t);
   }
   if (!texts.length)
@@ -106,7 +106,7 @@ export async function wuxiadreamsMeta(tocUrl) {
   const ogTitle =
     (html.match(/property="og:title" content="([^"]*)"/) || [])[1] || "";
   const titleTag = (html.match(/<title>([^<]*)<\/title>/i) || [])[1] || "";
-  const raw = (ogTitle || titleTag).replace(/\s+/g, " ").trim();
+  const raw = plainText(ogTitle || titleTag);
   if (!raw) return null;
   const title = raw.replace(/\s*\(novel\)\s*$/i, "").trim() || raw;
   const cover =
@@ -129,6 +129,6 @@ export async function wuxiadreamsMeta(tocUrl) {
     title,
     author,
     cover,
-    description: description.replace(/&amp;/g, "&").replace(/&quot;/g, '"').trim(),
+    description: plainText(description),
   };
 }

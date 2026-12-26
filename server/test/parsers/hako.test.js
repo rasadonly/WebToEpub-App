@@ -36,3 +36,11 @@ test("hako: decodes protected chapters, whose pieces arrive shuffled", async (t)
   assert.equal(textOf(await bodyHako(`${BOOK}/xor`)), textOf(prose("Trước") + prose("Sau")));
   assert.equal(textOf(await bodyHako(`${BOOK}/reverse`)), textOf(prose("Đảo")));
 });
+
+test("hako: decodes a very short protected chapter, but not data it cannot read", async (t) => {
+  const page = (bytes) =>
+    `<div id="chapter-content">Đang tải<div id="chapter-c-protected" data-s="none" data-k="" data-c="[&quot;0001${Buffer.from(bytes).toString("base64")}&quot;]"></div></div>`;
+  mockSite(t, { [`${BOOK}/short`]: page("<p>Hết truyện.</p>"), [`${BOOK}/broken`]: page([0xff, 0xfe, 0xfd]) });
+  assert.equal(textOf(await bodyHako(`${BOOK}/short`)), "Hết truyện.");
+  assert.equal(textOf(await bodyHako(`${BOOK}/broken`)), "Đang tải");
+});

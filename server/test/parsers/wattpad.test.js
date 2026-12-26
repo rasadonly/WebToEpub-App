@@ -49,3 +49,17 @@ test("wattpad: reports an address without a story, and a story without parts", a
   await assert.rejects(tocWattpad(`${SITE}/user/someone`), /could not extract story ID/);
   await assert.rejects(tocWattpad(`${SITE}/story/56`), /no chapters found/);
 });
+
+test("wattpad: a chapter address leads to its story", async (t) => {
+  const groupApi = (id) => `${SITE}/api/v3/story_parts/${id}?fields=id,groupId`;
+  mockSite(t, {
+    [groupApi(9301)]: { id: 9301, groupId: "57" },
+    [storyApi(57)]: { parts: [{ id: 9300, title: "Opening" }, { id: 9301, title: "Next" }] },
+    [storyApi(9301)]: { parts: [{ id: 1, title: "Someone else's story" }] },
+  });
+  assert.deepEqual(await tocWattpad(`${SITE}/9301-next`), [
+    { url: `${SITE}/9300`, title: "Opening" },
+    { url: `${SITE}/9301`, title: "Next" },
+  ]);
+  await assert.rejects(tocWattpad(`${SITE}/9302-gone`), /could not find the story for this chapter/);
+});

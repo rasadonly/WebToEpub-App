@@ -20,3 +20,17 @@ test("tigertranslations: keeps the series' chapter posts, sorted by number", asy
     { url: `${SITE}/2024/01/03/demo-chapter-10/`, title: "Chapter 10" },
   ]);
 });
+
+test("tigertranslations: ignores other series linked after the content", async (t) => {
+  mockSite(t, {
+    [`${SITE}/demo/`]: `<div class="entry-content"><p><a href="/2024/01/01/demo-chapter-1/">Chapter 1</a></p></div><aside><a href="/2024/01/05/other-chapter-2/">Other Chapter 2</a></aside>`,
+  });
+  assert.deepEqual((await tocTigerTranslations(`${SITE}/demo/`)).map((i) => i.title), ["Chapter 1"]);
+});
+
+test("tigertranslations: still finds chapters listed outside the content element", async (t) => {
+  mockSite(t, {
+    [`${SITE}/demo/`]: `<div class="entry-content"><p>Synopsis</p></div><div><a href="/2024/01/01/demo-chapter-1/">Chapter 1</a></div>`,
+  });
+  assert.deepEqual((await tocTigerTranslations(`${SITE}/demo/`)).map((i) => i.title), ["Chapter 1"]);
+});

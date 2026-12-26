@@ -21,3 +21,13 @@ test("scribblehub: without a chapter count it stops at the first empty page", as
   mockSite(t, { [BOOK]: links(4, 3), [`${BOOK}?toc=2`]: links(3, 1), [`${BOOK}?toc=3`]: "<p>No chapters</p>" });
   assert.deepEqual(await tocScribbleHub(BOOK), expected(4));
 });
+
+test("scribblehub: a page that stays unreachable is an error, not a short book", async (t) => {
+  mockSite(t, { [BOOK]: `<span class="cnt_toc">31</span>${links(31, 17)}`, [`${BOOK}?toc=3`]: links(1, 1) });
+  await assert.rejects(tocScribbleHub(BOOK), /^Error: Incomplete chapter list: .*please try again$/);
+});
+
+test("scribblehub: a count higher than the list still ends normally", async (t) => {
+  mockSite(t, { [BOOK]: `<span class="cnt_toc">16</span>${links(15, 1)}`, [`${BOOK}?toc=2`]: "<p>No chapters</p>" });
+  assert.deepEqual(await tocScribbleHub(BOOK), expected(15));
+});

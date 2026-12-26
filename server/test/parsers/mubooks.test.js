@@ -47,3 +47,19 @@ test("mubooks: takes title and author out of the page description", async (t) =>
     title: "Demo Book", author: "Ann Writer", cover: "https://img.test/c.jpg", description: "Ann Writer's ongoing fantasy web novel",
   });
 });
+
+test("mubooks: keeps repeated lines and styled words, and drops only a whole second copy", async (t) => {
+  const p = (key, children) => JSON.stringify(["$", "p", key, { children }]);
+  const chapter = [
+    p("0", "No way."),
+    p("1", ["He was ", ["$", "em", null, { children: "very" }], " late [again]."]),
+    p("2", "No way."),
+    p("3", "Mr.\u00a0Lin\u200b paid $5."),
+    p("4", "$$5 was a lot."),
+  ].join("");
+  const chrome = JSON.stringify(["$", "p", "x", { className: "footer", children: "Site footer" }]);
+  mockSite(t, { [`${BOOK}/1`]: push(chapter + chrome), [`${BOOK}/2`]: push(chapter) + push(chapter) });
+  const expected = "<p>No way.</p><p>He was very late [again].</p><p>No way.</p><p>Mr. Lin paid $5.</p><p>$5 was a lot.</p>";
+  assert.equal(await bodyMubooks(`${BOOK}/1`), expected);
+  assert.equal(await bodyMubooks(`${BOOK}/2`), expected);
+});

@@ -39,3 +39,38 @@ test("readnovel: book details lose the site name", async (t) => {
     title: "Demo Book", author: "A. Writer", cover: `${SITE}/files/novel/demo-book.jpg`, description: "Tea & maps",
   });
 });
+
+test("readnovel: non-breaking spaces still separate words", async (t) => {
+  mockSite(t, { [chapter(1)]: '<div class="chapter-content"><p>Two&nbsp;words, zero\u200cwidth</p></div>' });
+  assert.equal(await bodyReadNovel(chapter(1)), "<p>Two words, zerowidth</p>");
+});
+
+test("readnovel: a gap that cannot be followed is an error, not a short book", async (t) => {
+  mockSite(t, { [`${BOOK}.html`]: `${link(5, "End")}${link(1, "Start")}`, [chapter(1)]: `<a id="next_chap" href="${chapter(2)}">Next</a>` });
+  await assert.rejects(tocReadNovel(`${BOOK}.html`), /^Error: Incomplete chapter list: .*please try again$/);
+});
+
+test("readnovel: running out of time inside a gap is an error, not a short book", async (t) => {
+  mockSite(t, {
+    [`${BOOK}.html`]: `${link(5, "End")}${link(1, "Start")}`,
+    [chapter(1)]: () => {
+      const late = Date.now() + 60_000;
+      t.mock.method(Date, "now", () => late);
+      return `<a id="next_chap" href="${chapter(2)}">Next</a>`;
+    },
+    [chapter(2)]: "<p>Last</p>",
+  });
+  await assert.rejects(tocReadNovel(`${BOOK}.html`), /Incomplete chapter list: this book is too long/);
+});
+
+test("readnovel: a first chapter without a name still starts the walk, which skips listed chapters", async (t) => {
+  const first = `${BOOK}/chapter0-chapter-1.html`;
+  const requests = mockSite(t, {
+    [`${BOOK}.html`]: `${link(4, "End")}<a href="${new URL(first).pathname}">Start</a>${link(2, "Two")}`,
+    [chapter(2)]: `<a id="next_chap" href="${chapter(3)}">Next</a>`,
+    [chapter(4)]: "<p>Last</p>",
+  });
+  const items = await tocReadNovel(`${BOOK}.html`);
+  assert.deepEqual(items.map((i) => i.url), [first, chapter(2), chapter(3), chapter(4)]);
+  assert.deepEqual(requests.map((r) => r.url), [`${BOOK}.html`, chapter(2), chapter(4)]);
+});

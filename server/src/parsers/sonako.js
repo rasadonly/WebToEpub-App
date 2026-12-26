@@ -24,7 +24,7 @@ export async function tocSonako(startUrl) {
   for (const m of wikitext.matchAll(/\[\[([^\]|#]+)(?:\|[^\]]*)?\]\]/g)) {
     const title = m[1].replace(/_/g, ' ').trim();
     if (!title || seen.has(title)) continue;
-    if (/^(category|file|image|mediawiki|template|help|special|sonako|user|talk)/i.test(title)) continue;
+    if (/^(category|file|image|mediawiki|template|help|special|sonako|user|talk)( talk| blog)?:/i.test(title)) continue;
     const low = title.toLowerCase();
     const sLow = series.toLowerCase();
     if (!(low === sLow || low.startsWith(sLow + ':') || low.startsWith(sLow + ' '))) continue;

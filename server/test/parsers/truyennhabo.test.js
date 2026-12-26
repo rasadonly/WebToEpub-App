@@ -34,3 +34,15 @@ test("truyennhabo: a page without a series returns no chapters", async (t) => {
   mockSite(t, { [`${SITE}/p/about.html`]: "<title>About</title>" });
   assert.deepEqual(await tocTruyenNhabo(`${SITE}/p/about.html`), []);
 });
+
+test("truyennhabo: sorts decimal chapters between whole ones", async (t) => {
+  mockSite(t, { [feed("Demo Book", 1)]: { feed: { entry: [entry(11), entry(10.5), entry(10)] } } });
+  const items = await tocTruyenNhabo(`${SITE}/search/label/Demo%20Book`);
+  assert.deepEqual(items.map((i) => i.title), ["Demo - Chapter 10", "Demo - Chapter 10.5", "Demo - Chapter 11"]);
+});
+
+test("truyennhabo: a feed that cannot be loaded is an error, and series names are decoded", async (t) => {
+  const requests = mockSite(t, { "https://www.truyennhabo.com/2024/01/x.html": `<a data-label="Demo &amp; Co"></a>` });
+  await assert.rejects(tocTruyenNhabo("https://www.truyennhabo.com/2024/01/x.html"), /Incomplete chapter list/);
+  assert.match(requests.at(-1).url, /\/-\/Demo%20%26%20Co\?/);
+});

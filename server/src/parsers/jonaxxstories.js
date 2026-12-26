@@ -24,9 +24,7 @@ export async function tocJonaxxStories(startUrl) {
   let pages = 1;
   for (const m of first.matchAll(new RegExp(`/category/${bookSlug}/page/(\\d+)`, 'g'))) pages = Math.max(pages, parseInt(m[1], 10));
   for (let p = 2; p <= Math.min(pages, 60); p++) {
-    let html;
-    html = await retryTocPage(() => smartGetText(`${u.origin}/category/${bookSlug}/page/${p}/`), byUrl.size);
-    if (!html) break;
+    const html = await retryTocPage(() => smartGetText(`${u.origin}/category/${bookSlug}/page/${p}/`), 1);
     if (!merge(html)) break;
   }
   const num = (x) => {

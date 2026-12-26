@@ -24,3 +24,8 @@ test("creativenovels: uses the links on the page when there is no post id or the
   assert.deepEqual(await tocCreativeNovels(BOOK), EXPECTED);
   assert.deepEqual(await tocCreativeNovels(`${SITE}/novel/second/`), EXPECTED);
 });
+
+test("creativenovels: uses the links on the page when WordPress has no list", async (t) => {
+  mockSite(t, { [BOOK]: `<div data-post-id="42"></div><a href="/donate/">Donate</a>${LINKS}`, [AJAX]: "0" });
+  assert.deepEqual(await tocCreativeNovels(BOOK), EXPECTED);
+});

@@ -35,3 +35,29 @@ test("novelfreely: reads the chapter without buttons and the next-chapter line",
   assert.match(text, /^Story line 1 .*Story line 12 .*testing\.$/);
   assert.doesNotMatch(text, /Site menu|Report|ads|Next Chapter/);
 });
+
+test("novelfreely: keeps quotes and symbols in titles", async (t) => {
+  mockSite(t, { [BOOK]: flight([ch(1, 'The "King" & Co')], '\\"total\\":1').replace("&", "\\u0026") });
+  assert.deepEqual(await tocNovelFreely(BOOK), [row(1, 'The "King" & Co')]);
+});
+
+test("novelfreely: a last page that fails is retried, then reported", async (t) => {
+  let ok = false;
+  let calls = 0;
+  mockSite(t, {
+    [BOOK]: flight([ch(1), ch(2)], '\\"total\\":3'),
+    [`${BOOK}?page=2`]: () => { calls++; return ok ? flight([ch(3)]) : new Response("busy", { status: 500 }); },
+  });
+  await assert.rejects(tocNovelFreely(BOOK), /Incomplete chapter list: 1 of 2 .*please try again/);
+  assert.ok(calls > 1);
+  ok = true;
+  assert.deepEqual(await tocNovelFreely(BOOK), [1, 2, 3].map((n) => row(n)));
+});
+
+test("novelfreely: an empty page is the end of the list only after the last full page", async (t) => {
+  let third = "<p>No chapters</p>";
+  mockSite(t, { [BOOK]: flight([ch(1)], '\\"total\\":3'), [`${BOOK}?page=2`]: () => (third.startsWith("<p>") ? flight([ch(2)]) : "<p>Busy</p>"), [`${BOOK}?page=3`]: () => third });
+  assert.deepEqual(await tocNovelFreely(BOOK), [row(1), row(2)]);
+  third = flight([ch(3)]);
+  await assert.rejects(tocNovelFreely(BOOK), /Incomplete chapter list/);
+});

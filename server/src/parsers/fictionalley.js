@@ -23,10 +23,16 @@ export async function tocFictionalley(url) {
     if (!hm || hm[1] !== dir || hm[2] === slug || !hm[2].startsWith(slug)) return;
     if (seen.has(href)) return;
     seen.add(href);
-    const num = Number((hm[2].match(/(\d+)/) || [])[1] || 0);
+    const num = Number((hm[2].slice(slug.length).match(/(\d+)/) || [])[1] || 0);
     out.push({ url: href, title: textOf(a) || hm[2], _num: num, _name: hm[2] });
   });
-  out.sort((x, y) => x._num - y._num || x._name.localeCompare(y._name));
-  if (!out.length) throw new Error("FictionAlley: no chapter files found");
-  return out.map(({ url, title }) => ({ url, title }));
+  // The author's other stories can share the prefix (DEMO, DEMONS01): when this
+  // story's files continue with a number, drop those that continue with letters.
+  const rest = (c) => c._name.slice(slug.length);
+  const chapters = out.some((c) => /^[^a-z]?\d/i.test(rest(c)))
+    ? out.filter((c) => !/^[a-z]+.*\d/i.test(rest(c)))
+    : out;
+  chapters.sort((x, y) => x._num - y._num || x._name.localeCompare(y._name));
+  if (!chapters.length) throw new Error("FictionAlley: no chapter files found");
+  return chapters.map(({ url, title }) => ({ url, title }));
 }

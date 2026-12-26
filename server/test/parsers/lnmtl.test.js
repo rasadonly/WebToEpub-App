@@ -28,3 +28,11 @@ test("lnmtl: a later page that never loads is an error, not a shorter book", asy
   });
   await assert.rejects(tocLnmtl(`${SITE}/novel/demo`), /Incomplete chapter list/);
 });
+
+test("lnmtl: a first volume that never loads is an error, not a book without it", async (t) => {
+  mockSite(t, {
+    [`${SITE}/novel/demo`]: `<script>lnmtl.volumes = [{"id":7,"number":1},{"id":9,"number":2}];</script>`,
+    [list(9, 1)]: { last_page: 1, data: [{ slug: "demo-51", title: "Fifty-one" }] },
+  });
+  await assert.rejects(tocLnmtl(`${SITE}/novel/demo`), /Incomplete chapter list/);
+});

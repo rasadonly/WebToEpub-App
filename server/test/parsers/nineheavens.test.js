@@ -17,6 +17,12 @@ test("nineheavens: joins the newest-first pages in reading order", async (t) => 
 });
 
 test("nineheavens: a list page that cannot be loaded fails instead of shortening the book", async (t) => {
-  mockSite(t, { [`${BOOK}/?tab=chapters&page=1`]: list(2, 1) });
+  mockSite(t, { [`${BOOK}/?tab=chapters&page=1`]: list(2, 1), [`${BOOK}/?tab=chapters&page=2`]: new Response("error", { status: 500 }) });
   await assert.rejects(tocNineHeavens(BOOK), /Incomplete chapter list/);
+});
+
+test("nineheavens: reads untitled addresses, skips other novels and ends at the 404 page", async (t) => {
+  mockSite(t, { [`${BOOK}/?tab=chapters&page=1`]: `<a href="/novels/demo/chapter-2/">Chapter 2</a><a href="/novels/demo/chapter-1/">Chapter 1</a><a href="/novels/other/chapter-3-b/">Other 3</a><a href="/novels/other/chapter-4/">Other 4</a>` });
+  const items = await tocNineHeavens(BOOK);
+  assert.deepEqual(items.map((i) => [i.url, i.title]), [1, 2].map((n) => [`${BOOK}/chapter-${n}/`, `Chapter ${n}`]));
 });

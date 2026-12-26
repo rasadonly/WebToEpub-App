@@ -113,7 +113,7 @@ export async function bodyReadNovelEu(chapterUrl) {
   const paras = props?.data?.chapter?.paragraphs || [];
   const texts = paras
     .map((p) => (typeof p === "string" ? p : p?.text || ""))
-    .map((t) => t.replace(/[ ‌‍﻿]/g, "").trim())
+    .map((t) => t.replace(/\u00a0/g, " ").replace(/[\u200c\u200d\ufeff]/g, "").trim())
     .filter(Boolean);
   if (!texts.length)
     throw new Error("ReadNovelEU: this chapter has no readable content");

@@ -23,3 +23,8 @@ test("metanovel: an address without a book id gives no chapters", async (t) => {
   assert.deepEqual(await tocMetanovel("https://m.metanovel.org/rank"), []);
   assert.equal(requests.length, 0);
 });
+
+test("metanovel: a list page that cannot be loaded fails instead of shortening the book", async (t) => {
+  mockSite(t, { [`${BOOK}/chapters/1`]: `<a href="/book/5/chapter/101">第一章</a><a href="/book/5/chapters/2">2</a>` });
+  await assert.rejects(tocMetanovel(BOOK), /Incomplete chapter list: .*please try again/);
+});

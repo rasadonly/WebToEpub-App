@@ -34,3 +34,8 @@ test("realmread: splits the title and author", async (t) => {
   mockSite(t, { [BOOK]: `<head><meta property="og:title" content="Demo Road by A. Writer — Read Free | RealmRead"><meta property="og:image" content="https://img.example/c.jpg"><meta property="og:description" content="An  invented book."></head>` });
   assert.deepEqual(await realmreadMeta(BOOK), { title: "Demo Road", author: "A. Writer", cover: "https://img.example/c.jpg", description: "An invented book." });
 });
+
+test("realmread: chapters of similar novels do not lengthen the book", async (t) => {
+  mockSite(t, { [BOOK]: `<script>self.x="{\\"chapter_count\\":2}"</script><a href="/novel/demo/chapter/2">Last</a><a href="/novel/other/chapter/5">Similar</a>` });
+  assert.deepEqual((await tocRealmRead(BOOK)).map((i) => i.url), [`${BOOK}/chapter/1`, `${BOOK}/chapter/2`]);
+});

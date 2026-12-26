@@ -32,9 +32,7 @@ export async function tocNovelCool(url) {
   const seen = new Set(chain);
   let current = anchor[1];
   for (let i = 0; i < 2000; i++) {
-    let page;
-    page = await retryTocPage(() => getText(current), chain.length - 1);
-    if (!page) break;
+    const page = await retryTocPage(() => getText(current), chain.length);
     const m = page.match(/pre_page\s*=\s*"(https?:\/\/[^"]*novelcool\.com\/chapter\/[^"]+\/\d+\.html)"/);
     if (!m || seen.has(m[1])) break;
     chain.push(m[1]);

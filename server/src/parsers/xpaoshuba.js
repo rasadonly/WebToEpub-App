@@ -1,6 +1,6 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { guardedFetch } from "../fetch/guard.js";
-import { UA } from "../fetch/http.js";
+import { fetchPagesComplete } from "../fetch/http.js";
 import { regexLinks } from "../parsers/_shared.js";
 
 // --- xpaoshuba (m.xpaoshuba.com): chapter lists paginate as
@@ -26,14 +26,8 @@ export async function tocXpaoshuba(startUrl) {
   const pages = new Map([[1, pageItems(first)]]);
   const queue = [];
   for (let n = 2; n <= Math.min(lastPage, 400); n++) queue.push(n);
-  let qi = 0;
-  const worker = async () => {
-    while (qi < queue.length) {
-      const n = queue[qi++];
-      try { pages.set(n, pageItems(await direct(`${u.origin}/Partlist/${id}_${n}/`))); } catch { /* skip page */ }
-    }
-  };
-  await Promise.all(Array.from({ length: 6 }, worker));
+  const htmls = await fetchPagesComplete(queue, 6, (n) => direct(`${u.origin}/Partlist/${id}_${n}/`));
+  queue.forEach((n, i) => pages.set(n, pageItems(htmls[i])));
   const byUrl = new Map();
   for (let n = 1; n <= lastPage; n++) for (const it of pages.get(n) || []) if (!byUrl.has(it.url)) byUrl.set(it.url, it);
   const out = [...byUrl.values()];
