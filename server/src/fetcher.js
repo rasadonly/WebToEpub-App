@@ -4521,7 +4521,7 @@ async function bodyGeneric(url, selector, out = null) {
 // ---------------- Generic site table ----------------
 //
 // siteConfigs.json is generated from the ~380 vendored WebToEpub parsers
-// (see scripts/extract-site-configs.mjs). Each entry maps a domain to the TOC
+// (see scripts/generate-superset-configs.mjs + registry). Each entry maps a domain to the TOC
 // link selectors and chapter-content selectors that parser uses, which lets the
 // Node backend handle hundreds of sites without hand-porting every parser.
 

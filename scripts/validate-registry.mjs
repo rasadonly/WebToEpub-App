@@ -391,8 +391,11 @@ if (bIdx >= 0) {
     const baseline = JSON.parse(readFileSync(path, "utf8"));
     for (const d of baseline._union_domains ?? [])
       if (!sites[d]) fail("baseline", `baseline union domain missing from registry: ${d}`);
+    // Step 6 intentional removal: junk non-JS file, never a parser.
+    const INTENTIONALLY_REMOVED = new Set(["# list_network_requests response"]);
     for (const f of baseline.plugin_parser_files ?? [])
-      if (!parserFiles.includes(f)) fail("baseline", `baseline parser file missing on disk: ${f}`);
+      if (!parserFiles.includes(f) && !INTENTIONALLY_REMOVED.has(f))
+        fail("baseline", `baseline parser file missing on disk: ${f}`);
     checkSet("baseline", "baseline supported_domains vs reality", baseline.supported_domains ?? [], supportedDomains);
   }
 }

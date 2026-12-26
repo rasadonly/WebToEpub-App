@@ -1,8 +1,8 @@
 /**
  * plugin-selectors.mjs — S1 (26 Dec 2026): extract declarative toc/content
  * selectors from a vendored plugin parser file, base-class aware.
- * Adapted from scripts/extract-site-configs.mjs (which had a dead
- * /dev-server path and a HANDLED exclusion list that caused the 55
+ * Adapted from the deleted extract-site-configs script (dead
+ * /dev-server path; its HANDLED exclusion list caused the 55
  * custom-superset domains to miss config fallbacks).
  * API/JSON parsers (fetchJson, __NEXT_DATA__, constructed content)
  * legitimately yield few/no selectors — callers must defer those,

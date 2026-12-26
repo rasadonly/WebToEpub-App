@@ -127,7 +127,8 @@ family/base/pattern files, Firecrawl-3 customs.
 
 ## Refactor state (2026-12-26)
 
-Done: Steps 1-5 (baseline, registry, validator, frontend lists, plugin lists),
-duplicate Batches 1/2a/2b/partial/exact, S1 config regeneration (in progress).
-Pending: Step 6 dead files, Steps 7-9 fetcher/search split, Step 10 deploy+docs,
+Done: Steps 1-6 (baseline, registry, validator, frontend lists, plugin lists,
+dead-file deletion), duplicate Batches 1/2a/2b/partial/exact, S1 config
+regeneration, fallback telemetry (collects after deploy).
+Pending: Steps 7-9 fetcher/search split, Step 10 deploy+docs,
 S2-S4 superset batches. Plan: workspace/proactivity/parser-registry-26dec/

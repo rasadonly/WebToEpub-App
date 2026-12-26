@@ -7,7 +7,7 @@
    "domains": 659,
    "supported": 239,
    "siteConfigs": 192,
-   "pluginParserFiles": 321,
+   "pluginParserFiles": 320,
    "pluginRegisteredDomains": 432,
    "pluginDeadSiteDomains": 11,
    "engineSearchHosts": 86,
@@ -325,7 +325,6 @@
    }
   ],
   "parserFilesWithoutDomainRegistration": [
-   "# list_network_requests response",
    "EightMusesParser.js"
   ]
  },
@@ -443,7 +442,6 @@
   ]
  },
  "pluginParserFiles": [
-  "# list_network_requests response",
   "101kksParser.js",
   "27kParser.js",
   "4kswParser.js",
