@@ -10,7 +10,7 @@
    "pluginParserFiles": 320,
    "pluginRegisteredDomains": 432,
    "pluginDeadSiteDomains": 11,
-   "engineSearchHosts": 67,
+   "engineSearchHosts": 65,
    "serverSearchFns": 36,
    "searchRoutes": 35,
    "searchWrappers": 36,
@@ -9586,7 +9586,7 @@
     "duplicateClass": "custom-superset"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {
@@ -30887,7 +30887,7 @@
     "duplicateClass": "custom-superset"
    },
    "search": {
-    "engine": true,
+    "engine": false,
     "serverFns": []
    },
    "liveReader": {

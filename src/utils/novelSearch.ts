@@ -89,6 +89,24 @@ export function rankNovels<T extends NovelResult>(list: T[], query: string): { r
   return { results: (fits.length ? fits : scored).map(x => x.r), closest: !fits.length && scored.length > 0 };
 }
 
+/** The book's own address when a source hands back a link through a proxy. */
+export function directUrl(url: string): string {
+  let link = url;
+  // A proxied page can itself have been read through a proxy.
+  for (let i = 0; i < 3; i++) {
+    try {
+      const u = new URL(link);
+      const target = u.searchParams.get('url') || u.searchParams.get('quest');
+      const proxied = /(^|\/)(proxy|raw)$/.test(u.pathname) || (u.pathname === '/' && [...u.searchParams.keys()].length === 1);
+      if (!target || !proxied || !/^https?:\/\//i.test(target)) break;
+      link = target;
+    } catch {
+      break;
+    }
+  }
+  return link;
+}
+
 /** One key per book page, however its address is written. */
 export function resultKey(url: string): string {
   try {
