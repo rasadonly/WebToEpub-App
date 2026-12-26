@@ -163,3 +163,22 @@ selectors kept as fallbacks: siteConfigs toc
 getChapterUrls/findContent same selectors. Local server smoke:
 TOC stream 3,067 chapters ascending (Shadow Slave), chapter content
 7,115 chars real prose, `/api/sites` 239.
+
+Partial-overlap batch (26 Dec 2026, 24 domains, sub-batches A/B/C):
+partial-overlap 24 -> 1, exact-duplicate 56 -> 79. Most "partial" was
+classifier blindness, not duplication: server-fallback superset
+selectors (WordPress `#content a` + generic WP toc set, Madara AJAX
+holders, QQ nested `div.bbWrapper`), derived container+anchor forms
+(`.read a`, `.chapter-list a`), attribute-refinement
+(readhive `x-show*='releases'`, config aligned + live TOC 100 ch),
+JS-escape equivalence (skydemonorder). Config alignments to plugin:
+crushnovel/dummynovels/Blogus title-artifact toc selectors removed,
+madnovel malformed toc selectors fixed to container+anchor form,
+skydemonorder invalid double-escaped content selector removed
+(linkedom-proven), readhive toc aligned to releases tab.
+DEFERRED: ixdzs.tw stays partial-overlap — plugin TOC is a POST fetch
+(`/novel/html/` + bid form) with whole-body link extraction, config
+`ul.section-list a` is a server static approximation; site returned
+403 to live check, so neither copy was touched. Family/base files
+(WordpressBase, Madara, Blogus, Spacebattles, 88xiaoshuo) stay
+hand-written; registry entry is the single ultimate record per domain.

@@ -685,8 +685,8 @@
   "madnovel.com": {
     "parser": "MadnovelParser",
     "toc": [
-      ".chapter-list, ul.divide-y.divide-border a",
-      "strong, span.truncate a"
+      ".chapter-list a",
+      "ul.divide-y.divide-border a"
     ],
     "content": [
       ".content-inner, #chapter-content, .chapter-content, #article, .reading-content, .novel-reader-content, .novel-tts-content"
@@ -770,9 +770,7 @@
     "toc": [
       ".chapter-item[data-url]",
       ".chapter-section .paid-class2[href]",
-      ".chapter-section .dropdown-content a[href]:not(.paid-class2)",
-      ".chapter-title a",
-      ".ch-ul-li p a"
+      ".chapter-section .dropdown-content a[href]:not(.paid-class2)"
     ],
     "content": [
       ".chapter-text"
@@ -1057,9 +1055,7 @@
     "toc": [
       ".chapter-item[data-url]",
       ".chapter-section .paid-class2[href]",
-      ".chapter-section .dropdown-content a[href]:not(.paid-class2)",
-      ".chapter-title a",
-      ".ch-ul-li p a"
+      ".chapter-section .dropdown-content a[href]:not(.paid-class2)"
     ],
     "content": [
       ".chapter-text"

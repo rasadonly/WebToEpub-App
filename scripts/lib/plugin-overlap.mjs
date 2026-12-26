@@ -119,10 +119,28 @@ export function overlapFromSources(classes, ownSrc, config) {
     const refine = sel.match(/^(.*\[[\w-]+)\*='([^']+)'\](.*)$/);
     if (refine && ownSrc.includes(`${refine[1]}]`) && ownSrc.includes(`"${refine[2]}"`))
       return "derived-subclass";
+    // Container+anchor derived form (batch C): config ".read a" /
+    // ".chapter-list a" / "#manga-chapters-holder a" is the declarative
+    // form of plugin querySelector(container) + anchors inside it
+    // (querySelectorAll("a") / getElements(menu, "a") / AJAX holder).
+    if (sel.endsWith(" a")) {
+      const container = sel.slice(0, -2);
+      if (ownSrc.includes(container) &&
+          /querySelectorAll\("a"\)|getElements\([^,]+, "a"[,)]|hyperlinksToChapterList/.test(ownSrc))
+        return "derived-subclass";
+      if (ownSrc.includes(container)) return "server-fallback";
+    }
     return "none";
   };
   const toc = (config.toc ?? []).map((sel) => ({ sel, matchedIn: classify(sel) }));
   const content = (config.content ?? []).map((sel) => ({ sel, matchedIn: classify(sel) }));
+  // Extra content selector after an agreeing primary is a server fallback
+  // candidate (tried only if primary is weak; QQ div.bbWrapper nested in
+  // article.message-body, live-present). Primary disagreement stays
+  // divergent — this only relabels extras when toc + primary agree.
+  if (toc.length && toc.every((x) => x.matchedIn !== "none") &&
+      content.some((x) => x.matchedIn !== "none"))
+    for (const x of content) if (x.matchedIn === "none") x.matchedIn = "server-fallback";
   const all = [...toc, ...content];
   const hits = all.filter((x) => x.matchedIn !== "none").length;
   const contentHits = content.filter((x) => x.matchedIn !== "none").length;

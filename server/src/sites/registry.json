@@ -26,8 +26,8 @@
     "generic-only": 144,
     "custom-superset": 119,
     "single-custom": 65,
-    "exact-duplicate": 73,
-    "partial-overlap": 7,
+    "exact-duplicate": 79,
+    "partial-overlap": 1,
     "single-config": 1
    },
    "customHandlerDomains": 184,
@@ -2048,11 +2048,11 @@
       },
       {
        "sel": "div.bbWrapper",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
-     "contentOverall": "partial",
-     "overall": "partial"
+     "contentOverall": "full",
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -8480,11 +8480,11 @@
       },
       {
        "sel": "div.bbWrapper",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
-     "contentOverall": "partial",
-     "overall": "partial"
+     "contentOverall": "full",
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -10606,7 +10606,7 @@
      "toc": [
       {
        "sel": ".read a",
-       "matchedIn": "none"
+       "matchedIn": "derived-subclass"
       }
      ],
      "content": [
@@ -10616,9 +10616,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": true,
@@ -10870,11 +10870,11 @@
       },
       {
        "sel": "#manga-chapters-holder a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       },
       {
        "sel": ".wp-manga-action-btn a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -10904,9 +10904,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": true,
@@ -14358,7 +14358,7 @@
      "toc": [
       {
        "sel": ".read a",
-       "matchedIn": "none"
+       "matchedIn": "derived-subclass"
       }
      ],
      "content": [
@@ -14368,7 +14368,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -14620,7 +14620,7 @@
      "toc": [
       {
        "sel": ".read a",
-       "matchedIn": "none"
+       "matchedIn": "derived-subclass"
       }
      ],
      "content": [
@@ -14630,7 +14630,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -15054,7 +15054,7 @@
      "toc": [
       {
        "sel": ".read a",
-       "matchedIn": "none"
+       "matchedIn": "derived-subclass"
       }
      ],
      "content": [
@@ -15064,7 +15064,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -15226,7 +15226,7 @@
      "toc": [
       {
        "sel": ".read a",
-       "matchedIn": "none"
+       "matchedIn": "derived-subclass"
       }
      ],
      "content": [
@@ -15236,7 +15236,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -15321,8 +15321,8 @@
     "siteConfig": {
      "parser": "MadnovelParser",
      "toc": [
-      ".chapter-list, ul.divide-y.divide-border a",
-      "strong, span.truncate a"
+      ".chapter-list a",
+      "ul.divide-y.divide-border a"
      ],
      "content": [
       ".content-inner, #chapter-content, .chapter-content, #article, .reading-content, .novel-reader-content, .novel-tts-content"
@@ -15343,12 +15343,12 @@
      ],
      "toc": [
       {
-       "sel": ".chapter-list, ul.divide-y.divide-border a",
-       "matchedIn": "none"
+       "sel": ".chapter-list a",
+       "matchedIn": "derived-subclass"
       },
       {
-       "sel": "strong, span.truncate a",
-       "matchedIn": "none"
+       "sel": "ul.divide-y.divide-border a",
+       "matchedIn": "derived-subclass"
       }
      ],
      "content": [
@@ -15358,9 +15358,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -17500,11 +17500,11 @@
       },
       {
        "sel": "div.novel-image-wrapper img a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       },
       {
        "sel": "div#chapter-count a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -17518,7 +17518,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -18008,11 +18008,11 @@
       },
       {
        "sel": "div.index_box a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       },
       {
        "sel": "div.p-eplist a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -18022,7 +18022,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -18197,9 +18197,7 @@
      "toc": [
       ".chapter-item[data-url]",
       ".chapter-section .paid-class2[href]",
-      ".chapter-section .dropdown-content a[href]:not(.paid-class2)",
-      ".chapter-title a",
-      ".ch-ul-li p a"
+      ".chapter-section .dropdown-content a[href]:not(.paid-class2)"
      ],
      "content": [
       ".chapter-text"
@@ -18230,14 +18228,6 @@
       {
        "sel": ".chapter-section .dropdown-content a[href]:not(.paid-class2)",
        "matchedIn": "subclass"
-      },
-      {
-       "sel": ".chapter-title a",
-       "matchedIn": "none"
-      },
-      {
-       "sel": ".ch-ul-li p a",
-       "matchedIn": "none"
       }
      ],
      "content": [
@@ -18247,9 +18237,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -18857,11 +18847,11 @@
      "toc": [
       {
        "sel": "div.cont_sub > ul.list_type2 a",
-       "matchedIn": "none"
+       "matchedIn": "derived-subclass"
       },
       {
        "sel": "p.subj a",
-       "matchedIn": "none"
+       "matchedIn": "derived-subclass"
       }
      ],
      "content": [
@@ -18871,7 +18861,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -19546,11 +19536,11 @@
      "toc": [
       {
        "sel": ".chapter-list, ul.divide-y.divide-border a",
-       "matchedIn": "none"
+       "matchedIn": "derived-subclass"
       },
       {
        "sel": "strong, span.truncate a",
-       "matchedIn": "none"
+       "matchedIn": "derived-subclass"
       }
      ],
      "content": [
@@ -19560,7 +19550,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -20857,7 +20847,7 @@
       },
       {
        "sel": "div.bookChapter a.fr a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -20867,7 +20857,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -24979,9 +24969,7 @@
      "toc": [
       ".chapter-item[data-url]",
       ".chapter-section .paid-class2[href]",
-      ".chapter-section .dropdown-content a[href]:not(.paid-class2)",
-      ".chapter-title a",
-      ".ch-ul-li p a"
+      ".chapter-section .dropdown-content a[href]:not(.paid-class2)"
      ],
      "content": [
       ".chapter-text"
@@ -25012,14 +25000,6 @@
       {
        "sel": ".chapter-section .dropdown-content a[href]:not(.paid-class2)",
        "matchedIn": "subclass"
-      },
-      {
-       "sel": ".chapter-title a",
-       "matchedIn": "none"
-      },
-      {
-       "sel": ".ch-ul-li p a",
-       "matchedIn": "none"
       }
      ],
      "content": [
@@ -25029,9 +25009,9 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -25811,13 +25791,13 @@
       },
       {
        "sel": "div.bbWrapper",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
-     "contentOverall": "partial",
-     "overall": "partial"
+     "contentOverall": "full",
+     "overall": "full"
     },
-    "duplicateClass": "partial-overlap"
+    "duplicateClass": "exact-duplicate"
    },
    "search": {
     "engine": false,
@@ -28808,11 +28788,11 @@
       },
       {
        "sel": "#chp_contents",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
-     "contentOverall": "partial",
-     "overall": "partial"
+     "contentOverall": "full",
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -29156,7 +29136,7 @@
      "toc": [
       {
        "sel": "ul#chapterList a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -29170,7 +29150,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -30115,15 +30095,15 @@
      "content": [
       {
        "sel": "article",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       },
       {
        "sel": "main",
        "matchedIn": "base"
       }
      ],
-     "contentOverall": "partial",
-     "overall": "partial"
+     "contentOverall": "full",
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -30395,7 +30375,7 @@
      "toc": [
       {
        "sel": "div.mw-content-ltr a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -30405,7 +30385,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -33271,7 +33251,7 @@
      "toc": [
       {
        "sel": ".read a",
-       "matchedIn": "none"
+       "matchedIn": "derived-subclass"
       }
      ],
      "content": [
@@ -33281,7 +33261,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -35351,7 +35331,7 @@
       },
       {
        "sel": ".chapter-paid-points a",
-       "matchedIn": "none"
+       "matchedIn": "derived-subclass"
       }
      ],
      "content": [
@@ -35373,7 +35353,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -36472,15 +36452,15 @@
       },
       {
        "sel": "div.chapter-content",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       },
       {
        "sel": "article",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
-     "contentOverall": "partial",
-     "overall": "partial"
+     "contentOverall": "full",
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -36686,11 +36666,11 @@
       },
       {
        "sel": "#manga-chapters-holder a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       },
       {
        "sel": ".wp-manga-action-btn a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
@@ -36720,7 +36700,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -37546,7 +37526,7 @@
      "toc": [
       {
        "sel": ".read a",
-       "matchedIn": "none"
+       "matchedIn": "derived-subclass"
       }
      ],
      "content": [
@@ -37556,7 +37536,7 @@
       }
      ],
      "contentOverall": "full",
-     "overall": "partial"
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
@@ -38267,21 +38247,21 @@
      "toc": [
       {
        "sel": "#__NEXT_DATA__ a",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       }
      ],
      "content": [
       {
        "sel": "article",
-       "matchedIn": "none"
+       "matchedIn": "server-fallback"
       },
       {
        "sel": "main",
        "matchedIn": "base"
       }
      ],
-     "contentOverall": "partial",
-     "overall": "partial"
+     "contentOverall": "full",
+     "overall": "full"
     },
     "duplicateClass": "custom-superset"
    },
