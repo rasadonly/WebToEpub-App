@@ -117,7 +117,7 @@ export default function ChapterManager({
 
   const toggle = (id: string) => {
     const next = new Set(selected);
-    next.has(id) ? next.delete(id) : next.add(id);
+    if (!next.delete(id)) next.add(id);
     setSelected(next);
   };
 

@@ -175,6 +175,12 @@ export function bodyByDensity(doc) {
   near.sort((a, b) => a.textLen - b.textLen);
   best = near[0]?.el || null;
   if (!best) return "";
+  // A chapter cut in pieces (by an ad, say) continues in the block's twins or
+  // in loose paragraphs beside it: then the parent is the chapter.
+  const parent = best.parentElement;
+  if (near.some((x) => x.el === parent) && [...parent.children].some((el) => el !== best
+    && (el.tagName === "P" || (el.tagName === best.tagName && el.className === best.className))
+    && (el.textContent || "").trim().length >= 80)) best = parent;
   stripInside(best, "script, style, iframe, ins, nav, header, footer, form, .ads, .adsbygoogle, a[href*='utm_'], a[href^='mailto:']");
   return sanitizeHtml(best.innerHTML);
 }
@@ -328,19 +334,25 @@ export function supportedDomains() {
   return [...SUPPORTED_DOMAINS].sort();
 }
 
-const NON_CHAPTER = /\/(login|register|signup|search|tag|genre|author|category|user|profile|contact|about|privacy|terms|feed|rss)\b/i;
+// Whole path segments only: /author/x is not a chapter, /author-s-pov/chapter-1 is.
+const NON_CHAPTER = /\/(login|register|signup|search|tag|genre|author|category|user|profile|contact|about|privacy|terms|feed|rss)(?=[/?#.]|$)/i;
+
+/** Host without www./m., so a list may link to the other spelling of its site. */
+function siteOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^(www|m)\./, "");
+  } catch {
+    return "";
+  }
+}
+
+const READ_BUTTON = /^(?:(?:start|begin|continue)(?: reading)?|read(?: (?:now|online|first|latest|last|from start|from the beginning))?(?: chapter)?)$/i;
 
 /** Turns anchors matched by a config's TOC selectors into chapter entries. */
 export function collectTocLinks(doc, pageUrl, selectors) {
   const out = [];
-  const seen = new Set();
-  const origin = (() => {
-    try {
-      return new URL(pageUrl).origin;
-    } catch {
-      return "";
-    }
-  })();
+  const seen = new Map(); // address -> its entry
+  const site = siteOf(pageUrl);
   for (const sel of selectors) {
     let nodes;
     // Only append " a" when the selector doesn't already target links/options.
@@ -355,13 +367,18 @@ export function collectTocLinks(doc, pageUrl, selectors) {
       const href = a.getAttribute?.("href") || a.getAttribute?.("value");
       if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
       const abs = absoluteUrl(pageUrl, href);
-      if (origin && !abs.startsWith(origin)) return;
-      if (NON_CHAPTER.test(abs) || seen.has(abs)) return;
-      seen.add(abs);
-      out.push({
-        url: abs,
-        title: (a.textContent || "").trim() || a.getAttribute?.("title") || "",
-      });
+      if (site && siteOf(abs) !== site) return;
+      if (NON_CHAPTER.test(abs)) return;
+      const title = (a.textContent || "").trim() || a.getAttribute?.("title") || "";
+      const known = seen.get(abs);
+      if (known) {
+        // A "Start reading" button above the list is not the chapter's name.
+        if (READ_BUTTON.test(known.title) && title) known.title = title;
+        return;
+      }
+      const item = { url: abs, title };
+      seen.set(abs, item);
+      out.push(item);
     });
     if (out.length) break; // first selector that matches wins
   }
@@ -431,47 +448,61 @@ function pageUrlTemplate(sampleUrl, n) {
  * Finds every extra TOC page. Handles query pagination (?page=2), path
  * pagination (/page/2, /trang-2), `<option>` page pickers, and "last page"
  * links that only expose the highest page number.
+ * Returns [{ url, n, linked }]: `linked` pages lie within the range this
+ * book's own page links reach; the others are guessed from link text or lead
+ * to another part of the site.
  */
-export function tocPageUrls(doc, pageUrl) {
-  const urls = new Set();
+export function tocPages(doc, pageUrl) {
   const explicit = [];
-  let maxPage = 1;
+  let linkedMax = 1;
+  let textMax = 1;
   let template = null;
+  const slug = bookSlug(pageUrl);
+  const { pathname } = new URL(pageUrl);
+  const site = siteOf(pageUrl);
+  let firstPage = 2;
 
-  let nodes = [];
-  try {
-    nodes = [...doc.querySelectorAll(PAGINATION_SELECTORS)];
-  } catch {
-    nodes = [];
-  }
-
-  for (const a of nodes) {
+  for (const a of doc.querySelectorAll(PAGINATION_SELECTORS)) {
     const href = a.getAttribute("href") || a.getAttribute("value");
     if (!href || href.startsWith("#") || href.startsWith("javascript:")) continue;
-    const abs = absoluteUrl(pageUrl, href);
-    const n = pageNumberOf(abs);
-    if (n > 1) {
-      explicit.push({ n, abs });
-      if (!template) template = abs;
-      if (n > maxPage) maxPage = n;
+    const url = absoluteUrl(pageUrl, href);
+    if (siteOf(url) !== site) continue;
+    const n = pageNumberOf(url);
+    const text = (a.textContent || "").trim();
+    if (n === 1 && text === "2") firstPage = 1; // pages counted from 0
+    if (n >= firstPage) {
+      const linked = new URL(url).pathname === pathname || Boolean(slug && url.includes(slug));
+      explicit.push({ url, n, linked });
+      if (linked) {
+        linkedMax = Math.max(linkedMax, n);
+        template ??= url;
+      }
     }
     // Some sites put the page count only in the link text ("Last (37)").
-    const textN = Number((a.textContent || "").replace(/[^\d]/g, ""));
-    if (textN > maxPage && textN < 5000) maxPage = textN;
+    const textN = Number(text.replace(/[^\d]/g, ""));
+    if (textN > textMax && textN < 5000) textMax = textN;
   }
 
-  const base = template || pageUrl;
-  for (let p = 2; p <= Math.min(maxPage, 300); p++) {
-    try {
-      urls.add(pageUrlTemplate(base, p));
-    } catch {
-      /* ignore malformed */
-    }
+  template ??= explicit[0]?.url || pageUrl;
+  const pages = new Map();
+  for (let n = firstPage; n <= Math.max(linkedMax, textMax, ...explicit.map((e) => e.n)); n++) {
+    const url = pageUrlTemplate(template, n);
+    pages.set(url, { url, n, linked: n <= linkedMax });
   }
   // Keep any explicitly-linked page that the template didn't reproduce.
-  explicit.forEach(({ abs }) => urls.add(abs));
-  urls.delete(pageUrl);
-  return [...urls];
+  for (const e of explicit) if (!pages.has(e.url)) pages.set(e.url, e);
+  pages.delete(pageUrl);
+  return [...pages.values()];
+}
+
+/** The longest path segment: the part of a book's address that names it. */
+export function bookSlug(pageUrl) {
+  try {
+    return new URL(pageUrl).pathname.split("/").filter(Boolean)
+      .reduce((a, b) => (b.length > a.length ? b : a), "").replace(/\.[a-z]{2,5}$/i, "");
+  } catch {
+    return "";
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -497,28 +528,74 @@ export function tocSetScore(items) {
   return items.length * 2 + chap - util * 3;
 }
 
+/** A link's path with its numbers and chapter name blanked out: all chapters
+ *  of a book share one shape (/book/chapter-12-a-name -> /book/chapter-#). */
+export function linkShape(url) {
+  return new URL(url).pathname
+    .replace(/\/$/, "")
+    .replace(/\d+/g, "#")
+    .replace(/((?:^|[^a-z])(?:chapter|chap|episode|ep|part|ch)[-_/ ]?#)[^/]*$/i, "$1")
+    .replace(/\/#[-_][^/]*$/, "/#");
+}
+
+/** The folder a chapter's page sits in, numbers (dates, ids) blanked out. */
+const folderOf = (url) => linkShape(url).replace(/[^/]*$/, "");
+const SPECIAL_CHAPTER = /prolog|epilog|interlude|intermission|side.?stor|extra|bonus|special|afterword|foreword|preface|appendix|finale|the end|volume|^\s*\d+\s*[.:)\-–]/i;
+export const tocPageLike = (url) => /[?&](?:page|p|pg|pageNo)=\d+|\/page[/-]\d+/i.test(url);
+
+/**
+ * Chapters often have neighbours that do not look like chapters: interludes,
+ * epilogues, posts with a name only. Returns the links of `all` that are in
+ * `chosen`, or that sit in the same folder and stand among the chosen ones or
+ * have a name such chapters have.
+ */
+export function withNeighbours(all, chosen) {
+  const keep = new Set(chosen.map((i) => i.url));
+  const count = new Map();
+  for (const url of keep) count.set(folderOf(url), (count.get(folderOf(url)) || 0) + 1);
+  const folder = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const first = all.findIndex((i) => keep.has(i.url));
+  const last = all.findLastIndex((i) => keep.has(i.url));
+  return all.filter((i, at) => keep.has(i.url) || (folderOf(i.url) === folder && !tocPageLike(i.url)
+    && ((at > first && at < last) || (folder !== "/" && SPECIAL_CHAPTER.test(i.title || "")))));
+}
+
+const lastNumber = (text, re) => {
+  const all = [...String(text || "").matchAll(re)];
+  return all.length ? parseFloat(all.at(-1)[1]) : null;
+};
+const CHAPTER_NUMBER = /(?:^|[^a-z])(?:chapter|chap|episode|ch)[-_/ ]?(\d+(?:\.\d+)?)/gi;
+const PART_NUMBER = /(?:^|[^a-z])(?:ep|part)[-_/ ]?(\d+(?:\.\d+)?)/gi;
+
+/** The chapter number in a link's address or title, or null. */
+export function chapterNumber({ url, title }) {
+  return lastNumber(url, CHAPTER_NUMBER)
+    ?? lastNumber(title, CHAPTER_NUMBER)
+    ?? lastNumber(url, PART_NUMBER)
+    ?? lastNumber(title, PART_NUMBER)
+    ?? lastNumber(url, /(\d+(?:\.\d+)?)\.html?$/gi)
+    ?? lastNumber(new URL(url).pathname, /[-_/](\d+(?:\.\d+)?)\/?$/g);
+}
+
 /** Order a link set by the chapter number in its URL/title when most of the
  *  set is numbered (fixes newest-first lists); otherwise keep page order. */
 export function sortChapterLinks(items) {
-  const numOf = (i) => {
-    const m =
-      /(?:chapter|chap|episode|ep|part|ch)[-_/ ]?(\d+(?:\.\d+)?)/i.exec(i.url) ||
-      /(?:chapter|chap|episode|ep|part)[-_/ ]?(\d+(?:\.\d+)?)/i.exec(i.title || "") ||
-      /(\d+(?:\.\d+)?)\.html?$/i.exec(i.url) ||
-      /[-_/](\d+(?:\.\d+)?)\/?$/.exec(new URL(i.url).pathname);
-    return m ? parseFloat(m[1]) : null;
-  };
-  const decorated = items.map((item, idx) => ({ item, idx, n: numOf(item) }));
-  const numberedItems = decorated.filter((d) => d.n !== null);
-  const numbered = numberedItems.length;
-  // Only reorder a newest-first (descending) list; ascending or
-  // volume-reset lists keep page order.
-  const descending = numbered >= 2 && numberedItems[0].n > numberedItems[numberedItems.length - 1].n;
-  if (descending && numbered >= Math.max(3, items.length * 0.6)) {
-    decorated.sort((a, b) => (a.n ?? Infinity) - (b.n ?? Infinity) || a.idx - b.idx);
-    return decorated.map((d) => d.item);
+  const decorated = items.map((item, idx) => ({ item, idx, n: chapterNumber(item) }));
+  const numbers = decorated.map((d) => d.n).filter((n) => n !== null);
+  if (numbers.length < Math.max(3, items.length * 0.6)) return items;
+  // Only reorder a newest-first (descending) list; ascending lists keep
+  // page order.
+  if (numbers[0] <= numbers.at(-1) && new Set(numbers).size === numbers.length) return items;
+  // Numbers that start again in each volume cannot be sorted by: turn a
+  // newest-first list around as a whole instead.
+  if (new Set(numbers).size < numbers.length * 0.9) {
+    const falls = numbers.filter((n, i) => i && n < numbers[i - 1]).length;
+    const rises = numbers.filter((n, i) => i && n > numbers[i - 1]).length;
+    return falls > rises ? items.toReversed() : items;
   }
-  return items;
+  if (numbers[0] <= numbers.at(-1)) return items;
+  decorated.sort((x, y) => (x.n ?? Infinity) - (y.n ?? Infinity) || x.idx - y.idx);
+  return decorated.map((d) => d.item);
 }
 
 /**
@@ -530,22 +607,10 @@ export function sortChapterLinks(items) {
 export function heuristicTocLinks(doc, pageUrl) {
   const all = collectTocLinks(doc, pageUrl, ["a[href]"]).filter((i) => !UTILITY_URL_RE.test(i.url));
   if (all.length < 3) return [];
-  let slug = "";
-  try {
-    const segs = new URL(pageUrl).pathname.split("/").filter(Boolean);
-    slug = segs.reduce((a, b) => (b.length > a.length ? b : a), "");
-  } catch {
-    /* ignore */
-  }
+  const slug = bookSlug(pageUrl);
   const groups = new Map();
   for (const item of all) {
-    let path;
-    try {
-      path = new URL(item.url).pathname;
-    } catch {
-      continue;
-    }
-    const template = path.replace(/\d+/g, "#");
+    const template = linkShape(item.url);
     if (!groups.has(template)) groups.set(template, []);
     groups.get(template).push(item);
   }
@@ -566,7 +631,7 @@ export function heuristicTocLinks(doc, pageUrl) {
     }
   }
   const winner = best || desperate;
-  if (winner) return sortChapterLinks(winner.items);
+  if (winner) return sortChapterLinks(withNeighbours(all, winner.items));
   // Fallback: unique-slug chapters (story collections, unnumbered posts).
   // When no URL template repeats enough to form a cluster, a set of direct
   // children of the book's own path - same-origin links exactly one segment

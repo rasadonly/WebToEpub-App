@@ -59,6 +59,13 @@ function humanizeForSpeech(sentence: string): string {
     .trim();
 }
 
+type SpineLookup = { get(href: string): { href?: string } | null };
+
+/** The sections currently on screen; missing in some epub.js managers. */
+function shownContents(r: Rendition): { document?: Document }[] {
+  return (r as unknown as { getContents?: () => { document?: Document }[] }).getContents?.() || [];
+}
+
 type TtsPara = { text: string; el: Element | null };
 
 function extractParagraphsFromDoc(doc: Document | null | undefined): TtsPara[] {
@@ -236,7 +243,7 @@ export function EpubReaderModal({ open, onClose }: EpubReaderModalProps) {
       // Repaint live: overwrite any already-rendered iframe backgrounds so
       // toggling dark mode doesn't leave white gaps between chapters.
       try {
-        const contentsList: any[] = (r as any).getContents?.() || [];
+        const contentsList = shownContents(r);
         contentsList.forEach((c) => {
           try {
             if (c?.document) applyReaderDocumentTheme(c.document, name);
@@ -253,7 +260,7 @@ export function EpubReaderModal({ open, onClose }: EpubReaderModalProps) {
       renditionRef.current?.destroy();
       viewerRef.current.innerHTML = '';
 
-      const opts: any = {
+      const opts: Record<string, unknown> = {
         width: '100%',
         height: '100%',
         allowScriptedContent: false,
@@ -272,7 +279,7 @@ export function EpubReaderModal({ open, onClose }: EpubReaderModalProps) {
       const rendition = book.renderTo(viewerRef.current, opts);
       renditionRef.current = rendition;
       // Inject TTS highlight styling into every rendered section (iframe).
-      rendition.hooks.content.register((contents: any) => {
+      rendition.hooks.content.register((contents: { document: Document }) => {
         try {
           const doc: Document = contents.document;
           applyReaderDocumentTheme(doc, themeRef.current);
@@ -295,7 +302,7 @@ export function EpubReaderModal({ open, onClose }: EpubReaderModalProps) {
       void 0;
       applyTheme(rendition, theme, fontSize, fontFamily);
 
-      rendition.on('relocated', (loc: any) => {
+      rendition.on('relocated', (loc: { start?: { percentage?: number; cfi?: string; href?: string } } | undefined) => {
         const pct = loc?.start?.percentage ?? 0;
         setProgress(Math.round(pct * 100));
         const href = loc?.start?.href;
@@ -377,7 +384,7 @@ export function EpubReaderModal({ open, onClose }: EpubReaderModalProps) {
   const collectCurrentParagraphs = useCallback((): TtsPara[] => {
     const r = renditionRef.current;
     if (!r) return [];
-    const contents: any[] = (r as any).getContents?.() || [];
+    const contents = shownContents(r);
     const paras: TtsPara[] = [];
     for (const c of contents) {
       const doc: Document | undefined = c?.document;
@@ -856,8 +863,8 @@ export function EpubReaderModal({ open, onClose }: EpubReaderModalProps) {
                   let target: string = href;
                   try {
                     const spineItem =
-                      (b.spine as any).get(href) ||
-                      (b.spine as any).get(href.split('#')[0]);
+                      (b.spine as unknown as SpineLookup).get(href) ||
+                      (b.spine as unknown as SpineLookup).get(href.split('#')[0]);
                     if (spineItem?.href) {
                       const hash = href.includes('#') ? '#' + href.split('#')[1] : '';
                       target = spineItem.href + hash;

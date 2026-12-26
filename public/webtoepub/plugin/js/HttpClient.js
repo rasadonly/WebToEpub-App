@@ -839,6 +839,8 @@ HttpClient.CORS_PROXIES = [
 ];
 HttpClient.corsProxyUrl = HttpClient.CORS_PROXIES[0].url;
 HttpClient.enableCorsProxy = true;
+// Some parsers list their host here when they load; without the set they crash.
+HttpClient.blockedSites = new Set();
 
 class FetchResponseHandler {
     isHtml() {

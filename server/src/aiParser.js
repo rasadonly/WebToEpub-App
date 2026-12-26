@@ -18,6 +18,7 @@ export function aiEnabled() {
 /** Strip scripts/styles/noise and collapse long text so the model sees DOM structure instantly. */
 export function simplifyHtml(html) {
   return String(html || "")
+    .replace(/<head\b[\s\S]*?<\/head>|<nav\b[\s\S]*?<\/nav>|<footer\b[\s\S]*?<\/footer>/gi, "")
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
     .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "")
     .replace(/<svg\b[^<]*(?:(?!<\/svg>)<[^<]*)*<\/svg>/gi, "")
@@ -62,16 +63,15 @@ const NV_KEY = process.env.NVIDIA_API_KEY || "";
 // rotates its free models.
 // ---------------------------------------------------------------------------
 const NV_BASE = "https://integrate.api.nvidia.com/v1";
+// Same list as supabase/functions/ai-parse, where it was verified live.
 const NV_PREFERRED_MODELS = [
-  "meta/llama-3.3-70b-instruct",
-  "meta/llama-3.1-70b-instruct",
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "deepseek-ai/deepseek-v4.1-flash",
+  "google/gemma-4-31b-it",
+  "nvidia/nemotron-3-super-120b-a12b",
   "nvidia/llama-3.1-nemotron-70b-instruct",
-  "qwen/qwen2.5-72b-instruct",
-  "openai/gpt-oss-120b",
-  "openai/gpt-oss-20b",
-  "mistralai/mixtral-8x7b-instruct-v0.1",
-  "meta/llama-3.1-405b-instruct",
-  "meta/llama-3.1-8b-instruct",
+  "mistralai/mistral-large-2-instruct",
+  "nvidia/nemotron-nano-3-30b-a3b",
 ];
 const NV_MODEL_TTL_MS = 60 * 60 * 1000; // working-model + catalog cache
 const NV_DEAD_TTL_MS = 30 * 60 * 1000; // how long a 404ing model stays skipped
@@ -191,7 +191,11 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
   }
 }
 
-async function chatJson(system, user, timeoutMs = 15000) {
+const AI_PAUSE_MS = 2 * 60 * 1000; // after an outage, so every book does not wait for it
+let aiPausedUntil = 0;
+
+async function chatJson(system, user) {
+  if (Date.now() < aiPausedUntil) return null;
   const messages = [
     { role: "system", content: system },
     { role: "user", content: user },
@@ -219,7 +223,10 @@ async function chatJson(system, user, timeoutMs = 15000) {
     }
   }
 
-  if (!res) return null;
+  if (!res) {
+    aiPausedUntil = Date.now() + AI_PAUSE_MS;
+    return null;
+  }
 
   try {
     const json = await res.json();
@@ -251,7 +258,7 @@ Return JSON: {"content":"selector for the element holding the story text","title
 Prefer a single specific selector for "content". Never return "body".
 
 HTML:
-${simplifyHtml(html).slice(0, 6000)}`
+${simplifyHtml(html).slice(0, 16000)}`
   );
 
   let result = null;
@@ -265,7 +272,7 @@ ${simplifyHtml(html).slice(0, 6000)}`
       };
     }
   }
-  if (host) selectorCache.set(host, result);
+  if (host && parsed) selectorCache.set(host, result); // an outage is not an answer
   return result;
 }
 
@@ -285,11 +292,11 @@ export async function aiTocSelectors(html, url) {
     `Given this web-novel TABLE OF CONTENTS page, identify how to collect chapter links.
 URL: ${url}
 
-Return JSON: {"toc":["css selector matching the chapter <a> links, most specific first"],"nextPage":"selector for the next TOC page link or empty string"}
+Return JSON: {"toc":["css selector matching the chapter <a> links, most specific first"]}
 The "toc" selectors must match anchor elements (or their direct container). Exclude navigation, recommendations and footer links.
 
 HTML:
-${simplifyHtml(html).slice(0, 6000)}`
+${simplifyHtml(html).slice(0, 16000)}`
   );
 
   let result = null;
@@ -304,10 +311,10 @@ ${simplifyHtml(html).slice(0, 6000)}`
       .map((s) => s.trim())
       .filter(Boolean);
     if (toc.length) {
-      result = { toc, nextPage: typeof parsed.nextPage === "string" ? parsed.nextPage.trim() : "" };
+      result = { toc };
     }
   }
-  if (host) tocCache.set(host, result);
+  if (host && parsed) tocCache.set(host, result);
   return result;
 }
 
@@ -345,7 +352,8 @@ export async function aiFilterChapterLinks(links, pageUrl) {
 
 Below is a numbered list of links the site's own parser collected from it.
 Return ONLY the numbers of the links that are chapters of THIS book, in
-reading order. Keep range posts (e.g. "Chapter 1-200") and part posts.
+reading order. Keep range posts (e.g. "Chapter 1-200"), part posts, and
+prologues, epilogues, side stories and extras of this book.
 ${stem ? `Book identifier from the page URL: "${stem}". This book's chapter links normally contain that identifier in their URL. A link without it is almost certainly another book's chapter - exclude it even if its title says "Chapter N", unless its title unambiguously continues this book's own chapter sequence.` : ""}
 EXCLUDE: site navigation, login/account/edit/history links, links to
 other books or series, author pages, ads, recommendations, "read now"

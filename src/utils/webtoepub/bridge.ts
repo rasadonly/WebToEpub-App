@@ -3,6 +3,10 @@ import { getBackendUrl } from '@/utils/backend';
 import { getRecentDownloads } from '@/utils/recentDownloads';
 import { SUPPORTED_HOST_SET } from '../supportedHosts';
 
+// Objects of the plugin engine in the hidden iframe: plain, untyped JavaScript.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type EngineObject = any;
+
 /**
  * Bridge to the vendored WebToEpub engine (public/webtoepub/index.html).
  *
@@ -234,12 +238,12 @@ async function ensureIframe(): Promise<EngineWindow> {
         if (ready && win.main && win.parserFactory) {
           try {
             const backendEnabled = localStorage.getItem('backendEnabled') !== 'false';
-            if (backendEnabled && (win as any).HttpClient) {
+            if (backendEnabled && (win as EngineObject).HttpClient) {
               const base = (localStorage.getItem('backendUrl') || 'https://link-to-epub-37130-dfa858b712fc.herokuapp.com').replace(/\/$/, '');
               const herokuProxy = { name: 'Heroku Proxy', url: `${base}/api/proxy?url=` };
-              const HttpClient = (win as any).HttpClient;
+              const HttpClient = (win as EngineObject).HttpClient;
               if (HttpClient.CORS_PROXIES) {
-                HttpClient.CORS_PROXIES = HttpClient.CORS_PROXIES.filter((p: any) => p.name !== 'Heroku Proxy');
+                HttpClient.CORS_PROXIES = HttpClient.CORS_PROXIES.filter((p: EngineObject) => p.name !== 'Heroku Proxy');
                 HttpClient.CORS_PROXIES.unshift(herokuProxy);
                 HttpClient.corsProxyUrl = herokuProxy.url;
               }
@@ -547,7 +551,7 @@ export async function enginePackEpub(
   // throttle (> 500ms) are rate-sensitive and get a small pool; everything
   // else fetches 10 chapters per group with a short pause between groups.
   try {
-    const p = win.parser as any;
+    const p = win.parser as EngineObject;
     const host = (() => { try { return new URL(orderedChapters[0]?.url || metadata.tocUrl || '').hostname; } catch { return ''; } })();
     const RATE_LIMITED = /(freewebnovel\.com|novelfull(l)?\.(net|com)|allnovelfull|allnovelnext|allnovel\.org|novelfire\.net|novelhall\.com|scribblehub\.com|novelgo\.id|novgo\.net|novelcodex\.com|novel-?next\.(com|net)|novel-?bin\.(com|net)|novelbin\.(com|me|net)|novelmax\.net|novelgate\.net|novelhulk\.net|fanfiction\.net|archiveofourown\.org|akknovel\.com|readlightnovel\.me)$/i;
     const siteThrottle = Number(p.minimumThrottle) || 500;
@@ -593,7 +597,7 @@ export async function enginePackEpub(
   // programmatic downloads initiated from an offscreen/hidden iframe.
   // We replace Download.save entirely so the engine never performs its own
   // anchor click (which produced a second, empty file).
-  const iframeWin = win as unknown as Window & { URL: typeof URL; Download?: any };
+  const iframeWin = win as unknown as Window & { URL: typeof URL; Download?: EngineObject };
   const origCreateObjectURL = iframeWin.URL.createObjectURL.bind(iframeWin.URL);
   let downloadIntercepted = false;
 
@@ -652,7 +656,7 @@ export async function enginePackEpub(
 
   try {
     // Hook ErrorLog so we can extract the specific error if it fails
-    const winAny = win as any;
+    const winAny = win as EngineObject;
     if (winAny.ErrorLog && Array.isArray(winAny.ErrorLog.queue)) {
       winAny.ErrorLog.queue.length = 0;
     }
@@ -758,7 +762,7 @@ export async function engineSearch(
   onProgress?: (site: string, status: string, progress?: SearchProgress) => void
 ): Promise<EngineSearchResult[]> {
   const win = await ensureIframe();
-  const SSE: any = (win as any).SiteSearchEngine;
+  const SSE: EngineObject = (win as EngineObject).SiteSearchEngine;
   if (!SSE) throw new Error('Search engine not ready');
   const myToken = ++searchCancelToken;
   const isLive = () => myToken === searchCancelToken;
@@ -766,11 +770,11 @@ export async function engineSearch(
   // Search only the verified-working sites (the 2026-10-30 prune set).
   // The engine's lists are already filtered to this set; this allowlist is
   // a second guard so results can never come from a non-working site.
-  const allSites: any[] = [...(SSE.PRIMARY_SITES || []), ...(SSE.SECONDARY_SITES || [])]
-    .filter((s: any) => SUPPORTED_HOST_SET.has(String(s.hostname || '').toLowerCase().replace(/^www\./, '')));
+  const allSites: EngineObject[] = [...(SSE.PRIMARY_SITES || []), ...(SSE.SECONDARY_SITES || [])]
+    .filter((s: EngineObject) => SUPPORTED_HOST_SET.has(String(s.hostname || '').toLowerCase().replace(/^www\./, '')));
 
   // Non-blocking down-hosts check: grab local cache instantly without waiting for network/Supabase
-  let downHosts = new Set<string>();
+  const downHosts = new Set<string>();
   try {
     const raw = localStorage.getItem('siteHealthCache_v1');
     if (raw) {
@@ -785,7 +789,7 @@ export async function engineSearch(
   } catch { /* ignore */ }
 
   const sites = downHosts.size
-    ? allSites.filter((s: any) => !downHosts.has(String(s.hostname || '').toLowerCase()))
+    ? allSites.filter((s: EngineObject) => !downHosts.has(String(s.hostname || '').toLowerCase()))
     : allSites;
 
   const seen = new Set<string>();
@@ -925,13 +929,13 @@ export async function engineFetchChapter(
   const win = await ensureIframe();
   if (!win.parserFactory || !win.HttpClient) throw new Error('Engine not ready');
 
-  let parser: any = null;
+  let parser: EngineObject = null;
   try {
     parser = win.parserFactory.fetch?.(url);
   } catch {
     /* ignore */
   }
-  if (!parser) parser = (win as any).parser;
+  if (!parser) parser = (win as EngineObject).parser;
   if (!parser) throw new Error('No parser found for chapter');
 
   let dom: Document | null = null;
@@ -1138,7 +1142,7 @@ export function cleanBookTitle(raw: string): string {
     // Trailing site-name segment after |, em/en dash, or hyphen — only when
     // the tail looks like a site/brand (short + site keyword, or a single
     // CamelCase brand word). A longer descriptive subtitle is kept.
-    const m = t.match(/^(.*)[\s]*[|—–\-]\s*([^|—–\-]{1,40})$/);
+    const m = t.match(/^(.*)[\s]*[|—–-]\s*([^|—–-]{1,40})$/);
     if (m) {
       const head = m[1].trim();
       const tail = m[2].trim();

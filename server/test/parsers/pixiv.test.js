@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { bodyPixivNovel, tocPixivNovel } from "../../src/parsers/pixiv.js";
 import { mockSite } from "./_harness.js";
+import { fetchChapterLinks } from "../../src/fetcher.js";
 
 const SITE = "https://novel.pixiv.net";
 const AJAX = "https://www.pixiv.net/ajax/novel";
@@ -35,4 +36,15 @@ test("pixiv: reads the text from the API without its markup", async (t) => {
 test("pixiv: a work without text is an error", async (t) => {
   mockSite(t, { [`${AJAX}/55`]: { body: { content: "" } } });
   await assert.rejects(bodyPixivNovel(`${SITE}/works/55`), /no readable content/);
+});
+
+test("pixiv: older www.pixiv.net addresses open the same series", async (t) => {
+  const series = { body: [{ id: "11", title: "One" }, { id: "12", title: "Two" }] };
+  mockSite(t, {
+    "https://www.pixiv.net/ajax/novel/series/5/content_titles?last_order=0&order_by=asc": series,
+    "https://www.pixiv.net/ajax/novel/11": { body: { title: "One", seriesNavData: { seriesId: 5 } } },
+  });
+  for (const url of ["https://www.pixiv.net/novel/series/5", "https://www.pixiv.net/novel/show.php?id=11"]) {
+    assert.deepEqual((await fetchChapterLinks(url)).map((i) => i.title), ["One", "Two"]);
+  }
 });

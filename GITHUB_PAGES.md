@@ -7,7 +7,7 @@ This project is configured to build and deploy to GitHub Pages automatically.
 - `vite.config.ts` uses `base: './'` so bundled asset URLs work under any subpath (e.g. `https://<user>.github.io/<repo>/`).
 - `src/App.tsx` uses `HashRouter` instead of `BrowserRouter`. GitHub Pages has no server-side SPA rewrite; hash routes (`/#/route`) work on any subpath without extra config.
 - `public/.nojekyll` is included so Vite's `assets/` folder isn't stripped by Jekyll.
-- `.github/workflows/deploy-pages.yml` builds and deploys on every push to `main`.
+- `.github/workflows/deploy-pages.yml` builds and deploys on every push to `main` of `rasadonly/WebToEpub-App`. It is the only deploy workflow; other branches and copies of the repository never deploy.
 - The workflow copies `index.html` to `404.html` as an extra SPA safety net.
 
 ## One-time setup

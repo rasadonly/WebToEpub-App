@@ -1,5 +1,7 @@
 name: Deploy to GitHub Pages
 
+# Publishes linktoepub.com. Only the main branch of rasadonly/WebToEpub-App may
+# deploy: copies of the repo and other branches skip both jobs.
 on:
   push:
     branches: [main]
@@ -16,25 +18,27 @@ concurrency:
 
 jobs:
   build:
+    if: github.repository == 'rasadonly/WebToEpub-App' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
         with:
-          bun-version: latest
+          node-version: 20
+          cache: npm
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: npm ci
 
       - name: Build
         env:
-          # Backend (Lovable Cloud) credentials are safe to ship — they are the
+          # Backend (Supabase) credentials are safe to ship — they are the
           # public anon key + project URL. Add them as GitHub repository secrets.
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_SUPABASE_PROJECT_ID: ${{ secrets.VITE_SUPABASE_PROJECT_ID }}
-        run: bun run build
+        run: npm run build
 
       - name: Copy index.html to 404.html (SPA fallback)
         run: cp dist/index.html dist/404.html

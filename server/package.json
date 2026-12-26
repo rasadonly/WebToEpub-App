@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test test_download.js test_workPool.js test_guard.js test_content.js test/parsers/*.test.js",
+    "test": "node --test test_download.js test_workPool.js test_guard.js test_content.js test_generic_toc.js test/parsers/*.test.js",
     "test:stealth": "python3 -m unittest test_stealth",
     "test:download": "node --test test_download.js"
   },

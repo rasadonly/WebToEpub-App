@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -83,6 +83,7 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
   const [library, setLibrary] = useState<{ totalBooks: number; totalBytes: number; recent: LibraryEntry[] } | null>(null);
   const [libraryLoading, setLibraryLoading] = useState(false);
   const [librarySearch, setLibrarySearch] = useState('');
+  const secretTimer = useRef<number>();
   const [siteHealth, setSiteHealth] = useState<SiteHealth[] | null>(null);
   const [siteHealthLoading, setSiteHealthLoading] = useState(false);
   const [busyJobId, setBusyJobId] = useState<string | null>(null);
@@ -306,8 +307,8 @@ export function AdminPanel({ open, onOpenChange, hideTrigger }: { open?: boolean
                 setAdminSecret(e.target.value.trim());
                 // Re-list jobs as soon as the secret changes; without
                 // this the panel stayed blank after pasting it (22 Dec).
-                window.clearTimeout((window as any).__adminSecretTimer);
-                (window as any).__adminSecretTimer = window.setTimeout(() => { refreshJobs(); }, 600);
+                window.clearTimeout(secretTimer.current);
+                secretTimer.current = window.setTimeout(() => { refreshJobs(); }, 600);
               }}
             />
           </div>
