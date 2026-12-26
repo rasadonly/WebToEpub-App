@@ -108,7 +108,7 @@ export function extractCustomHandlers(fetcher) {
   }
 
   // ---- 6. fetchBookMeta host conditionals -> meta fn ----
-  const metaSrc = sliceBetween(fetcher, "export async function fetchBookMeta", "async function fetchPagesComplete");
+  const metaSrc = sliceBetween(fetcher, "export async function fetchBookMeta", null) // Step 7: fetchPagesComplete moved to fetch/http.js; fetcher is last in concat;
   const metaRules = []; // {pattern, fn}
   {
     const lines = metaSrc.split("\n");

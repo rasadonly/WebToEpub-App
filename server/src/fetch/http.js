@@ -772,3 +772,55 @@ export async function smartGetText(url, timeoutMs = 7000, deadlineMs = 17000) {
 export async function getJson(url, timeoutMs) {
   return (await httpGet(url, { Accept: "application/json" }, timeoutMs)).json();
 }
+
+/** Bounded-concurrency map that preserves input order. */
+// TOC pagination must not silently truncate: a failed page retried
+// once, then the whole TOC fails honestly instead of shipping a
+// partial book (audit round 4, 22 Dec 2026).
+export async function fetchPagesComplete(items, concurrency, fn, label = "chapter list") {
+  const attempt = async (list) => mapPool(list, concurrency, async (it) => {
+    try { return await fn(it); } catch { return ""; }
+  });
+  let htmls = await attempt(items);
+  const failedIdx = htmls.map((h, i) => (h ? -1 : i)).filter((i) => i >= 0);
+  if (failedIdx.length) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const retried = await attempt(failedIdx.map((i) => items[i]));
+    retried.forEach((h, k) => { if (h) htmls[failedIdx[k]] = h; });
+    const still = htmls.filter((h) => !h).length;
+    if (still) {
+      throw new Error(`Incomplete ${label}: ${still} of ${items.length} pages could not be loaded — please try again`);
+    }
+  }
+  return htmls;
+}
+
+export async function retryTocPage(fn, collected, label = "chapter list") {
+  try {
+    return await fn();
+  } catch (e) {
+    await new Promise((r) => setTimeout(r, 2000));
+    try {
+      return await fn();
+    } catch {
+      if (collected > 0) {
+        throw new Error(`Incomplete ${label}: a page could not be loaded after retry — please try again`);
+      }
+      return null;
+    }
+  }
+}
+
+export async function mapPool(items, concurrency, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(concurrency, items.length || 1) }, async () => {
+    while (true) {
+      const i = next++;
+      if (i >= items.length) return;
+      out[i] = await fn(items[i], i);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}

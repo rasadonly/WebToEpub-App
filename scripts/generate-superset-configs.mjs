@@ -27,7 +27,7 @@ if (domains.includes("webnovel.com")) {
 
 const cfgPath = join(ROOT, "server/src/siteConfigs.json");
 const cfg = JSON.parse(readFileSync(cfgPath, "utf8"));
-const fetcher = readFileSync(join(ROOT, "server/src/fetcher.js"), "utf8") + "\n" + readFileSync(join(ROOT, "server/src/fetch/http.js"), "utf8") + "\n" + readFileSync(join(ROOT, "server/src/fetch/generic.js"), "utf8"); // Step 7 plumbing split
+const fetcher = readFileSync(join(ROOT, "server/src/fetch/generic.js"), "utf8") + "\n" + readFileSync(join(ROOT, "server/src/fetch/http.js"), "utf8") + "\n" + readFileSync(join(ROOT, "server/src/fetcher.js"), "utf8"); // Step 7 plumbing split
 const custom = extractCustomHandlers(fetcher);
 const idx = loadPluginSelectorIndex(ROOT);
 

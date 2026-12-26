@@ -594,3 +594,35 @@ export function heuristicTocLinks(doc, pageUrl) {
   return [];
 }
 
+
+// Shared parser helpers (Step 7 pure move).
+export const textOf = (el) => (el?.textContent || "").replace(/\s+/g, " ").trim();
+
+export async function tryText(url) {
+  try {
+    return await getText(url);
+  } catch {
+    return "";
+  }
+}
+
+/** Collect links from an HTML string with a selector, keeping order. */
+export function linksFrom(html, base, selector, titleSelector) {
+  const out = [];
+  if (!html) return out;
+  parseHtml(html)
+    .querySelectorAll(selector)
+    .forEach((a) => {
+      const href = a.getAttribute("href");
+      if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
+      const title = titleSelector ? textOf(a.querySelector(titleSelector)) || textOf(a) : textOf(a);
+      out.push({ url: absoluteUrl(base, href), title });
+    });
+  return out;
+}
+
+export function dedupeByUrl(items) {
+  const seen = new Set();
+  return items.filter((i) => i.url && !seen.has(i.url) && seen.add(i.url));
+}
+

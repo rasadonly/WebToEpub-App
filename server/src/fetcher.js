@@ -9,9 +9,9 @@ import { firecrawlEnabled, firecrawlHost, firecrawlFetchHtml, firecrawlScrapeHtm
 import { recordToc, recordTocAiFilter, recordContent, recordFetch } from "./telemetry.js";
 import { parseHtml, unwrapProxyUrl, absoluteUrl, stripInside, sanitizeHtml, splitSelectors, extractWithSelector, cleanChapterContent } from "./fetch/html.js";
 export { parseHtml, unwrapProxyUrl };
-import { UA, DEFAULT_HEADERS, PROXIES, buildUrl, sleep, throttle, blockedHosts, looksLikeChallenge, httpGet, getText, smartGetText, getJson, jarCookieHeader, jarStore, peerFetchHtmlLocal, httpPostText, warmJar, peerPostHtml, stealthGet, stealthAvailable, decodeBodyText } from "./fetch/http.js";
-export { smartGetText, jarCookieHeader, jarStore, peerFetchHtmlLocal, httpPostText, warmJar, peerPostHtml, stealthGet, stealthAvailable, decodeBodyText };
-import { detectChapterSelectors, bodyByDensity, bodyGeneric, lookupSiteConfig, supportedDomains, collectTocLinks, tocPageUrls, tocSetScore, sortChapterLinks, heuristicTocLinks, CHAPTERISH_RE } from "./fetch/generic.js";
+import { UA, DEFAULT_HEADERS, PROXIES, buildUrl, sleep, throttle, blockedHosts, looksLikeChallenge, httpGet, getText, smartGetText, getJson, jarCookieHeader, jarStore, peerFetchHtmlLocal, httpPostText, warmJar, peerPostHtml, stealthGet, stealthAvailable, decodeBodyText, fetchPagesComplete, retryTocPage, mapPool } from "./fetch/http.js";
+export { mapPool, smartGetText, jarCookieHeader, jarStore, peerFetchHtmlLocal, httpPostText, warmJar, peerPostHtml, stealthGet, stealthAvailable, decodeBodyText };
+import { detectChapterSelectors, bodyByDensity, bodyGeneric, lookupSiteConfig, supportedDomains, collectTocLinks, tocPageUrls, tocSetScore, sortChapterLinks, heuristicTocLinks, CHAPTERISH_RE, textOf, tryText, linksFrom, dedupeByUrl } from "./fetch/generic.js";
 export { detectChapterSelectors, lookupSiteConfig, supportedDomains };
 
 
@@ -3574,36 +3574,6 @@ async function tocFromConfig(url, config, linkSelector, out = null) {
 // These sites paginate their TOC or serve it from a JSON/AJAX endpoint, so the
 // static selector table alone only ever sees the first page (or nothing).
 // Ported from the matching WebToEpub parsers.
-
-const textOf = (el) => (el?.textContent || "").replace(/\s+/g, " ").trim();
-
-async function tryText(url) {
-  try {
-    return await getText(url);
-  } catch {
-    return "";
-  }
-}
-
-/** Collect links from an HTML string with a selector, keeping order. */
-function linksFrom(html, base, selector, titleSelector) {
-  const out = [];
-  if (!html) return out;
-  parseHtml(html)
-    .querySelectorAll(selector)
-    .forEach((a) => {
-      const href = a.getAttribute("href");
-      if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
-      const title = titleSelector ? textOf(a.querySelector(titleSelector)) || textOf(a) : textOf(a);
-      out.push({ url: absoluteUrl(base, href), title });
-    });
-  return out;
-}
-
-function dedupeByUrl(items) {
-  const seen = new Set();
-  return items.filter((i) => i.url && !seen.has(i.url) && seen.add(i.url));
-}
 
 // --- ScribbleHub: TOC paginated with ?toc=N, newest first ---
 async function tocScribbleHub(url) {
@@ -9344,54 +9314,3 @@ export async function fetchBookMeta(tocUrl) {
   }
 }
 
-/** Bounded-concurrency map that preserves input order. */
-// TOC pagination must not silently truncate: a failed page retried
-// once, then the whole TOC fails honestly instead of shipping a
-// partial book (audit round 4, 22 Dec 2026).
-async function fetchPagesComplete(items, concurrency, fn, label = "chapter list") {
-  const attempt = async (list) => mapPool(list, concurrency, async (it) => {
-    try { return await fn(it); } catch { return ""; }
-  });
-  let htmls = await attempt(items);
-  const failedIdx = htmls.map((h, i) => (h ? -1 : i)).filter((i) => i >= 0);
-  if (failedIdx.length) {
-    await new Promise((r) => setTimeout(r, 2000));
-    const retried = await attempt(failedIdx.map((i) => items[i]));
-    retried.forEach((h, k) => { if (h) htmls[failedIdx[k]] = h; });
-    const still = htmls.filter((h) => !h).length;
-    if (still) {
-      throw new Error(`Incomplete ${label}: ${still} of ${items.length} pages could not be loaded — please try again`);
-    }
-  }
-  return htmls;
-}
-
-async function retryTocPage(fn, collected, label = "chapter list") {
-  try {
-    return await fn();
-  } catch (e) {
-    await new Promise((r) => setTimeout(r, 2000));
-    try {
-      return await fn();
-    } catch {
-      if (collected > 0) {
-        throw new Error(`Incomplete ${label}: a page could not be loaded after retry — please try again`);
-      }
-      return null;
-    }
-  }
-}
-
-export async function mapPool(items, concurrency, fn) {
-  const out = new Array(items.length);
-  let next = 0;
-  const workers = Array.from({ length: Math.min(concurrency, items.length || 1) }, async () => {
-    while (true) {
-      const i = next++;
-      if (i >= items.length) return;
-      out[i] = await fn(items[i], i);
-    }
-  });
-  await Promise.all(workers);
-  return out;
-}
