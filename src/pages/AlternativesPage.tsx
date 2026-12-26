@@ -96,7 +96,7 @@ export default function AlternativesPage() {
           <h2 className="text-2xl font-bold text-foreground">Why Readers Are Switching to LinkToEpub</h2>
           <p className="text-muted-foreground leading-relaxed">
             The classic <em>WebToEpub Chrome extension</em> is legendary, but browser extensions don't run on iPhones, iPads, or standard mobile Chrome/Safari. 
-            <strong>LinkToEpub</strong> ports the full {SUPPORTED_SITE_COUNT}-site parser engine into a modern web application accessible from any device.
+            <strong>LinkToEpub</strong> supports {SUPPORTED_SITE_COUNT} sites in a web app you can open on any device.
           </p>
 
           <div className="grid sm:grid-cols-3 gap-4 pt-2">

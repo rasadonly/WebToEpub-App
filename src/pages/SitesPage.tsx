@@ -32,7 +32,7 @@ export default function SitesPage() {
 
         <h1 className="text-3xl font-bold mb-2">Supported Sites</h1>
         <p className="text-muted-foreground mb-8">
-          {SUPPORTED_SITE_COUNT} sites work out of the box. Just paste the novel's main page URL — not a chapter link.
+          {SUPPORTED_SITE_COUNT} sites are supported. Just paste the novel's main page URL — not a chapter link.
           If your site isn't in the list, paste it anyway. The AI fallback picks up most novel sites automatically.
         </p>
 
