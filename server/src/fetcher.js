@@ -564,6 +564,8 @@ export function assertNotPremium(url) {
 }
 
 export async function fetchChapterLinks(tocUrl, linkSelector = "") {
+  // Links copied from a page we served carry our own proxy in front.
+  if (PROXIES.some((p) => p && tocUrl.startsWith(p))) tocUrl = unwrapProxyUrl(tocUrl);
   assertNotPremium(tocUrl);
   try {
     return await fetchChapterLinksInner(tocUrl, linkSelector);

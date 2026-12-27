@@ -63,3 +63,10 @@ test("noveli: moves to the next proxy when one answers with a web page", async (
   assert.deepEqual((await tocNoveli(`${SITE}/novel/demo`)).map((i) => i.title), ["Arrival"]);
   assert.equal(calls, 2);
 });
+
+test("noveli: a chapter caught in a block is read once the block is over", async (t) => {
+  let calls = 0;
+  mockSite(t, { [`${API}/chapters/one-3`]: () => (++calls < 3 ? new Response("<h1>Blocked by anti-bot protection</h1>", { status: 502 }) : { chapter: { title: "Arrival", paragraphs: [{ text: STORY }] } }) });
+  assert.equal(await bodyNoveli(`${SITE}/novel/demo/one-3`), `<p>${STORY}</p>`);
+  assert.equal(calls, 3);
+});

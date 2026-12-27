@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ChapterItem } from '@/hooks/useEpubConverter';
+import { BookPart, slowSiteEstimate, suggestedParts } from '@/utils/slowSites';
 import {
   ArrowUp,
   ArrowDown,
@@ -20,7 +21,8 @@ import {
 interface ChapterManagerProps {
   chapters: ChapterItem[];
   onChange: (chapters: ChapterItem[]) => void;
-  onGenerate: (selected: ChapterItem[]) => void;
+  /** `part` is set when exactly one suggested part of a long book is selected. */
+  onGenerate: (selected: ChapterItem[], part?: BookPart) => void;
   isGenerating: boolean;
   /** True while chapters are still streaming in from the TOC fetch. */
   isStreaming?: boolean;
@@ -180,6 +182,24 @@ export default function ChapterManager({
     [chapters, selected]
   );
 
+  // Slow sites: say how long it takes and offer parts of about half an hour.
+  const firstUrl = chapters[0]?.url || '';
+  const estimate = isStreaming ? null : slowSiteEstimate(firstUrl, selectedList.length || chapters.length);
+  const parts = isStreaming ? [] : suggestedParts(firstUrl, chapters.length);
+  const activePart = parts.find(
+    p => selectedList.length === p.end - p.start + 1 &&
+      selectedList[0] === chapters[p.start - 1] &&
+      selectedList[selectedList.length - 1] === chapters[p.end - 1]
+  );
+  const selectPart = (p: BookPart) => {
+    rangeTouchedRef.current = true;
+    setRangeStart(p.start);
+    setRangeEnd(p.end);
+    setRangeStartText(String(p.start));
+    setRangeEndText(String(p.end));
+    setSelected(new Set(chapters.slice(p.start - 1, p.end).map(c => c.id)));
+  };
+
   return (
     <Card ref={cardRef} className="w-full max-w-2xl mx-auto p-4 sm:p-6 bg-gradient-card shadow-card border-0 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
@@ -201,7 +221,7 @@ export default function ChapterManager({
           </p>
         </div>
         <Button
-          onClick={() => onGenerate(selectedList)}
+          onClick={() => onGenerate(selectedList, activePart)}
           disabled={isGenerating || isStreaming || selectedList.length === 0}
           className="bg-gradient-primary hover:shadow-glow transition-smooth"
         >
@@ -214,6 +234,36 @@ export default function ChapterManager({
           )}
         </Button>
       </div>
+
+      {estimate && (
+        <div className="p-3 bg-muted/40 rounded-lg space-y-2 text-sm">
+          <p>
+            {estimate.host} limits how fast chapters can be downloaded.{' '}
+            {(selectedList.length || chapters.length).toLocaleString()} chapters take about{' '}
+            <strong>{estimate.time}</strong>, or longer when others are using the same site.
+            You can close this page while the server works.
+          </p>
+          {parts.length > 0 && (
+            <>
+              <p>For a quicker first book, download one part at a time:</p>
+              <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
+                {parts.map(p => (
+                  <Button
+                    key={p.start}
+                    type="button"
+                    size="sm"
+                    variant={activePart === p ? 'default' : 'outline'}
+                    aria-pressed={activePart === p}
+                    onClick={() => selectPart(p)}
+                  >
+                    {p.start.toLocaleString()}–{p.end.toLocaleString()}
+                  </Button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Bulk actions */}
       <div className="flex flex-wrap gap-2">

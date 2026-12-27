@@ -17,7 +17,8 @@ export async function searchNovelphoenix(query, limit = 10) {
   const html = await smartGetText(
     `https://novelphoenix.com/search?keyword=${encodeURIComponent(q)}&type=title&page=1`,
     7000,
-    17000
+    17000,
+    { urgent: true }
   );
   const doc = parseHtml(html);
   const inPopular = (el) => {

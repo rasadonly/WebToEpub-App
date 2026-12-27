@@ -25,22 +25,125 @@ const within = (promise, ms, fallback) =>
 const normUrl = (u) => String(u || "").split("#")[0].replace(/\/$/, "");
 const chapterish = (i) => CHAPTERISH_RE.test(i.url) || CHAPTERISH_RE.test(i.title || "");
 
-/** A list that starts at chapter 30 is usually a "latest chapters" box. */
-function looksPartial(items) {
-  const numbers = items.map(chapterNumber).filter((n) => n !== null);
-  return numbers.length >= items.length * 0.6 && Math.min(...numbers) > 2;
+const NAMED_NUMBER = /(?:^|[^a-z])(?:chapter|chap|episode|ch)[-_/. ]{0,2}(\d+)(?!\d)|第\s*(\d+)\s*[章节節話话回]/i;
+/** The number a chapter gives itself ("Chapter 12", /chapter-12), or null.
+ *  The title counts first: numbers in addresses are often database ids. */
+function namedNumber({ url, title }) {
+  const m = NAMED_NUMBER.exec(title || "") || NAMED_NUMBER.exec(new URL(url).pathname);
+  return m ? Number(m[1] || m[2]) : null;
 }
 
-/** Links called "All chapters", "Table of contents"… that stay on this book. */
+/** How many chapters the list should have, going by its highest numbers, when
+ *  that is far more than were found; otherwise 0. */
+export function expectedCount(items) {
+  const numbers = items.map(namedNumber).filter((n) => n !== null).sort((x, y) => x - y);
+  if (numbers.length < items.length * 0.6 || numbers.length < 3) return 0;
+  // In a long list not the very highest: one odd title must not make it look short.
+  const span = numbers[Math.floor((numbers.length - 1) * (numbers.length > 200 ? 0.95 : 1))] - numbers[0] + 1;
+  return span <= 20_000 && span > items.length * 1.5 + 5 ? span : 0;
+}
+
+/** A list that starts at chapter 30, or jumps from 10 to 1,600, is usually the
+ *  book page's box of first and latest chapters. */
+function looksPartial(items) {
+  const numbers = items.map(chapterNumber).filter((n) => n !== null);
+  return (numbers.length >= items.length * 0.6 && Math.min(...numbers) > 2) || expectedCount(items) > 0;
+}
+
+const LIST_LINK = /^(?:点击阅读|(?:查看)?(?:全部|所有|更多)?章[节節](?:目[录錄]|列表)?|目[录錄])$|^(?:(?:view|see|show|read|browse)\s+)?(?:(?:all|full|complete)\s+)?(?:[\d,.]+\s+)?(?:chapters|chapters? (?:list|index)|table of contents|contents|toc|catalog(?:ue)?|index)\s*(?:\(\s*[\d,.]+\s*(?:chapters?)?\s*\))?\s*[→»>]*$/i;
+
+/** Links called "All chapters", "Catalogue (120 Chapters)"… that stay on this
+ *  book: its name or its number is in their address. */
 function listPageLinks(doc, pageUrl) {
-  const slug = bookSlug(pageUrl);
+  const names = [bookSlug(pageUrl), ...(new URL(pageUrl).pathname.match(/\d{4,}/g) || [])].filter(Boolean);
   const out = new Set();
   for (const a of doc.querySelectorAll("a[href]")) {
-    if (!/^(?:点击阅读|(?:查看)?(?:全部|所有|更多)?章[节節](?:目[录錄]|列表)?|目[录錄])$|^(?:(?:view|see|show|read)?\s*(?:all|full|complete)\s+)?(?:chapters|chapters? (?:list|index)|table of contents|toc)\s*(?:\(\d+\))?$/i.test(textOf(a))) continue;
+    if (!LIST_LINK.test(textOf(a).replace(/^[([（]|[)\]）]$/g, "").replace(/^\s*查看/, "")) && !LIST_LINK.test(textOf(a))) continue;
     const url = absoluteUrl(pageUrl, a.getAttribute("href"));
-    if (/^https?:/.test(url) && slug && url.includes(slug) && normUrl(url) !== normUrl(pageUrl)) out.add(normUrl(url));
+    if (/^https?:/.test(url) && names.some((n) => url.includes(n)) && normUrl(url) !== normUrl(pageUrl)) out.add(normUrl(url));
   }
   return [...out].slice(0, 2);
+}
+
+/** Chapter links that a page carries only in its scripts (React and similar). */
+function scriptLinks(html, pageUrl, known) {
+  const slug = bookSlug(pageUrl);
+  const shapes = new Set(known.map((i) => linkShape(i.url)));
+  const site = new URL(pageUrl).origin;
+  const out = new Map(known.map((i) => [i.url, i]));
+  for (const [, path] of html.replace(/\\u002F|\\+\//gi, "/").matchAll(/["'\\]((?:https?:\/\/[^"'\\\s<>/]+)?\/[^"'\\\s<>]{3,250})["'\\]/g)) {
+    let url;
+    try { url = new URL(path, pageUrl); } catch { continue; }
+    if (url.origin !== site || out.has(url.href)) continue;
+    const alike = shapes.size ? shapes.has(linkShape(url.href)) : slug && url.href.includes(slug) && CHAPTERISH_RE.test(url.href);
+    if (alike && !tocPageLike(url.href)) out.set(url.href, { url: url.href, title: "" });
+  }
+  return [...out.values()];
+}
+
+/** The list that a page loads on its own: from an address in its scripts that
+ *  names chapters, or from where the many "novelfull" style sites keep it. */
+async function ajaxLinks(html, pageUrl) {
+  const { origin } = new URL(pageUrl);
+  const addresses = new Set();
+  const id = /data-novel-id=["']([\w-]+)["']/i.exec(html)?.[1];
+  if (id) {
+    addresses.add(`${origin}/ajax/chapter-archive?novelId=${id}`);
+    addresses.add(`${origin}/ajax-chapter-option?novelId=${id}`);
+  }
+  for (const [, address] of html.matchAll(/["'](\/(?:[\w/.-]*\/)?(?:ajax|api)\/[\w/.-]*chapters?[\w/.-]*(?:\?[\w=&%.-]*)?)["']/gi)) {
+    if (addresses.size < 4 && !/\$|report|comment|=$/i.test(address)) addresses.add(origin + address);
+  }
+  for (const address of addresses) {
+    try {
+      const list = (await smartGetText(address, 12000, 20000)).replace(/<\/?template\b[^>]*>/gi, "");
+      const found = collectTocLinks(parseHtml(list), pageUrl, ["a[href], option[value]"]);
+      if (found.length >= 3 && found.some(chapterish)) return found;
+    } catch {
+      /* not this address */
+    }
+  }
+  return [];
+}
+
+/**
+ * Fills the gap of a book page that links only its first and latest chapters,
+ * when addresses differ by nothing but the chapter number. A few of the
+ * missing pages are opened first: they must exist and hold text.
+ */
+async function fillNumbers(items, expected) {
+  // Some sites put one 0 before every number, long ones too: that is no padding.
+  const zero = items.every((i) => /[^\d]0\d+(?:\/|\.html?)?$/.test(i.url)) ? "0" : "";
+  const address = new RegExp(`^(.*[^\\d]${zero})(\\d+)(\\/?|\\.html?)$`);
+  const parts = items.map((i) => ({ i, m: address.exec(i.url) })).filter(({ m }) => m);
+  const groups = new Map();
+  for (const part of parts) {
+    const key = `${part.m[1]}#${part.m[3]}`;
+    groups.set(key, [...(groups.get(key) || []), part]);
+  }
+  const group = [...groups.values()].sort((a, b) => b.length - a.length)[0];
+  if (!group || group.length < 3 || group.length < items.length * 0.6) return null;
+  // The number must be the chapter's own, or nearly so, not a database id.
+  if (group.some(({ m }) => m[2].length > 1 && m[2][0] === "0")) return null;
+  if (group.filter(({ i, m }) => Math.abs((namedNumber(i) ?? -99) - Number(m[2])) <= 5).length < group.length * 0.8) return null;
+  const known = new Map(group.map(({ i, m }) => [Number(m[2]), i]));
+  const top = Math.max(...known.keys());
+  if (Math.min(...known.keys()) > 1 || top > 20_000 || top < expected * 0.9) return null;
+  const [, before, , after] = group[0].m;
+  const at = (n) => `${before}${n}${after}`;
+  const missing = Array.from({ length: top }, (_, k) => k + 1).filter((n) => !known.has(n));
+  const probes = new Set([0, 0.33, 0.66, 1].map((f) => missing[Math.floor(f * (missing.length - 1))]));
+  const real = await mapPool([...probes], 4, async (n) => {
+    try {
+      const text = textOf(parseHtml(await smartGetText(at(n), 12000, 25000)).body);
+      return text.length > 800 && new RegExp(`(?<!\\d)${n}(?!\\d)`).test(text);
+    } catch {
+      return false;
+    }
+  });
+  if (!real.every(Boolean)) return null;
+  const others = items.filter((i) => !group.some((g) => g.i === i));
+  return [...Array.from({ length: top }, (_, k) => known.get(k + 1) || { url: at(k + 1), title: `Chapter ${k + 1}` }), ...others];
 }
 
 /** Collects from further pages the links that look like the ones found on the
@@ -190,11 +293,21 @@ export async function tocFromConfig(url, config, linkSelector, out = null) {
 
     consider(collectTocLinks(doc, pageUrl, selectors),
       { doc, pageUrl, layer: configured ? "config" : "generic", collect: bySelectors(selectors) });
+    // Where the page fetches its list itself, what it shows is only a taste.
+    if (!configured) consider(await ajaxLinks(html, pageUrl), { doc, pageUrl, layer: "ajax", collect: null });
     if (enough()) break;
 
     const similar = heuristicTocLinks(doc, pageUrl);
     if (similar.length) consider(similar, { doc, pageUrl, layer: "heuristic", collect: likeThese(similar) });
     if (enough()) break;
+
+    if (!configured) {
+      const inScripts = scriptLinks(html, pageUrl, best.pageUrl === pageUrl ? best.items : []);
+      if (inScripts.length >= Math.max(5, best.items.length + 3)) {
+        consider(sortChapterLinks(inScripts), { doc, pageUrl, layer: "script", collect: null });
+        if (enough()) break;
+      }
+    }
 
     if (best.score >= STRONG) continue; // only looking for a fuller list now
 
@@ -223,7 +336,15 @@ export async function tocFromConfig(url, config, linkSelector, out = null) {
   if (!best.items.length) return [];
 
   // Not under the deadline above: once a list has won, all of it is the answer.
+  const found = best.items.length;
   if (best.collect) await addPages(best.items, best.doc, best.pageUrl, best.collect);
+  const expected = configured || best.items.length > found ? 0 : expectedCount(best.items);
+  if (expected) {
+    const filled = await fillNumbers(best.items, expected);
+    if (!filled) throw incompleteError(`chapter list: only ${best.items.length} of about ${expected} chapters could be found`);
+    if (out) out.layer = "numbered";
+    return filled;
+  }
   const items = await withoutStrays(best.items, best.pageUrl);
   if (out) out.layer = best.layer;
   return sortChapterLinks(items);

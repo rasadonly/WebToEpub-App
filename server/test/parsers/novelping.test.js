@@ -41,3 +41,9 @@ test("novelping: decodes symbols in titles", async (t) => {
   mockSite(t, { [ARCHIVE]: `<a href="/book/demo/chapter-1" title="King&#039;s &amp; Co"></a>` });
   assert.deepEqual((await tocNovelPing(BOOK)).map((i) => i.title), ["King's & Co"]);
 });
+
+test("novelping: keeps chapters that are named by volume, or by name only", async (t) => {
+  const names = ["vol1-chapter1-briefing", "vol1-chapter2-camp", "vol1-interlude", "vol2-chapter1-dawn", "chapter-69-dusk"];
+  mockSite(t, { [ARCHIVE]: `<template>${names.map((n) => `<a href="/book/demo/${n}" title="${n}"></a>`).join("")}</template>` });
+  assert.deepEqual((await tocNovelPing(BOOK)).map((i) => i.title), names);
+});

@@ -357,6 +357,18 @@ function linkTitle(a) {
   return bare || full;
 }
 
+/** Links that only turn or sort the list they stand in. */
+function ownListLink(url, pageUrl) {
+  if (!url.includes("?")) return false;
+  try {
+    const u = new URL(url);
+    return u.pathname === new URL(pageUrl).pathname
+      && [...u.searchParams.keys()].every((k) => k === pageParamOf(u) || /^(?:order|sort|dir|direction|tab)$/i.test(k));
+  } catch {
+    return false;
+  }
+}
+
 /** Turns anchors matched by a config's TOC selectors into chapter entries. */
 export function collectTocLinks(doc, pageUrl, selectors) {
   const out = [];
@@ -377,7 +389,7 @@ export function collectTocLinks(doc, pageUrl, selectors) {
       if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
       const abs = absoluteUrl(pageUrl, href);
       if (site && siteOf(abs) !== site) return;
-      if (NON_CHAPTER.test(abs)) return;
+      if (NON_CHAPTER.test(abs) || ownListLink(abs, pageUrl)) return;
       const title = linkTitle(a) || a.getAttribute?.("title") || "";
       const known = seen.get(abs);
       if (known) {
@@ -412,6 +424,26 @@ const PAGINATION_SELECTORS = [
   "select#pagination option[value]",
 ].join(", ");
 
+/** The query parameter that holds a list page's number: page, p, chapters_page… */
+function pageParamOf(u) {
+  return [...u.searchParams.keys()].find((k) => /^(?:p|pg|page|pageno|page_?num(?:ber)?|(?:toc|list|chapters?)[-_]?page)$/i.test(k)
+    && /^\d+$/.test(u.searchParams.get(k)));
+}
+
+/** A link from the page to another page of its own list, whatever its pager
+ *  looks like: the same address with a page number added. */
+function ownPageLink(url, pageUrl) {
+  const u = new URL(url);
+  const own = new URL(pageUrl).pathname.replace(/\/$/, "");
+  const path = u.pathname.replace(/\/$/, "");
+  if (path === own) return Boolean(pageParamOf(u));
+  if (!path.startsWith(`${own}/`)) return false;
+  const rest = path.slice(own.length);
+  // /catalog/123/2 is a page of a list; /book/123/2 is more likely chapter 2.
+  return /^\/page[/-]\d+$/i.test(rest) || (/^\/\d+$/.test(rest) && LIST_PATH.test(own));
+}
+const LIST_PATH = /\/(?:catalog(?:ue)?|chapters?|chapter-?list|toc|contents|mulu)(?:\/|$)/i;
+
 /** Extracts the page number encoded in a URL, or 0. */
 function pageNumberOf(absUrl) {
   let u;
@@ -420,12 +452,8 @@ function pageNumberOf(absUrl) {
   } catch {
     return 0;
   }
-  const q =
-    u.searchParams.get("page") ||
-    u.searchParams.get("p") ||
-    u.searchParams.get("pageNo") ||
-    u.searchParams.get("pg");
-  if (q && /^\d+$/.test(q)) return Number(q);
+  const key = pageParamOf(u);
+  if (key) return Number(u.searchParams.get(key));
   const m =
     /\/page[/-](\d+)/i.exec(u.pathname) ||
     /[?&](?:page|p|pg)=(\d+)/i.exec(u.search) ||
@@ -437,11 +465,11 @@ function pageNumberOf(absUrl) {
 /** Builds the URL of page `n` from a template URL that already has a page marker. */
 function pageUrlTemplate(sampleUrl, n) {
   const u = new URL(sampleUrl);
-  for (const key of ["page", "p", "pageNo", "pg"]) {
-    if (u.searchParams.has(key)) {
-      u.searchParams.set(key, String(n));
-      return u.href;
-    }
+  u.hash = "";
+  const key = pageParamOf(u);
+  if (key) {
+    u.searchParams.set(key, String(n));
+    return u.href;
   }
   if (/\/page[/-]\d+/i.test(u.pathname)) {
     u.pathname = u.pathname.replace(/\/page([/-])\d+/i, `/page$1${n}`);
@@ -449,6 +477,10 @@ function pageUrlTemplate(sampleUrl, n) {
   }
   if (/[-_/]trang[-_/]\d+/i.test(u.pathname)) {
     u.pathname = u.pathname.replace(/([-_/]trang[-_/])\d+/i, `$1${n}`);
+    return u.href;
+  }
+  if (LIST_PATH.test(u.pathname) && /\/\d+\/\d+\/?$/.test(u.pathname)) {
+    u.pathname = u.pathname.replace(/\d+(\/?)$/, `${n}$1`);
     return u.href;
   }
   u.searchParams.set("page", String(n));
@@ -473,16 +505,21 @@ export function tocPages(doc, pageUrl) {
   const site = siteOf(pageUrl);
   let firstPage = 2;
 
-  for (const a of doc.querySelectorAll(PAGINATION_SELECTORS)) {
+  const pagers = new Set(doc.querySelectorAll(PAGINATION_SELECTORS));
+  for (const a of new Set([...pagers, ...doc.querySelectorAll("a[href], option[value]")])) {
     const href = a.getAttribute("href") || a.getAttribute("value");
     if (!href || href.startsWith("#") || href.startsWith("javascript:")) continue;
     const url = absoluteUrl(pageUrl, href);
-    if (siteOf(url) !== site) continue;
-    const n = pageNumberOf(url);
+    if (!/^https?:/.test(url) || siteOf(url) !== site) continue;
+    const own = ownPageLink(url, pageUrl);
+    // Pagers have countless class names: a link that is plainly another page
+    // of this very list counts wherever it stands.
+    if (!pagers.has(a) && !own) continue;
+    const n = pageNumberOf(url) || (own ? Number(/(\d+)\/?$/.exec(new URL(url).pathname)?.[1] || 0) : 0);
     const text = (a.textContent || "").trim();
     if (n === 1 && text === "2") firstPage = 1; // pages counted from 0
     if (n >= firstPage) {
-      const linked = new URL(url).pathname === pathname || Boolean(slug && url.includes(slug));
+      const linked = own || new URL(url).pathname === pathname || Boolean(slug && url.includes(slug));
       explicit.push({ url, n, linked });
       if (linked) {
         linkedMax = Math.max(linkedMax, n);

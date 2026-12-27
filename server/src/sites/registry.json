@@ -40,7 +40,7 @@
     "majorBodySelectorKeys": 86,
     "metaRules": 9,
     "throttlePatterns": 17,
-    "cfProtectedPatterns": 13
+    "cfProtectedPatterns": 12
    }
   }
  },
@@ -27384,7 +27384,7 @@
      "bodySelector": "#content",
      "metaFn": null,
      "throttled": false,
-     "cfProtected": true
+     "cfProtected": false
     },
     "siteConfig": null,
     "pluginParserFiles": [],

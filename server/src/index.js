@@ -31,6 +31,7 @@ import {
 } from "./fetcher.js";
 import { guardedFetch, publicUrlErrorAsync } from "./fetch/guard.js";
 import { looksLikeChallenge } from "./fetch/http.js";
+import { pacedSite } from "./fetch/paced.js";
 import { SEARCH_SITES } from "./search/index.js";
 import { searchAll, searchSite } from "./search/all.js";
 import { createAttemptLimit } from "./attemptLimit.js";
@@ -1185,7 +1186,10 @@ app.post("/api/jobs", async (req, res) => {
 const MAX_ACTIVE_JOBS = Number(process.env.MAX_ACTIVE_JOBS || DEFAULT_MAX_ACTIVE_JOBS);
 let activeJobs = 0;
 const JOB_IDLE_MS = Number(process.env.JOB_IDLE_MS || 5 * 60 * 1000);
-const JOB_MAX_MS = Number(process.env.JOB_MAX_MS || 60 * 60 * 1000);
+// A book may take as long as it needs while chapters keep coming. This only
+// ends a job whose chapter list or packing hangs: those steps report
+// themselves alive on a timer, so the idle limit above cannot see it.
+const JOB_STEP_MAX_MS = Number(process.env.JOB_STEP_MAX_MS || 60 * 60 * 1000);
 // Other backends running this same service (comma-separated base URLs —
 // the Northflank URL on Heroku and the Heroku URL on Northflank). On
 // restart, before resuming a job, this backend asks each peer whether it
@@ -1216,19 +1220,14 @@ function pumpJobs() {
       pumpJobs();
     };
     const startedAt = Date.now();
-    // Big books need more than the 1 h default: noveli's 1,583-chapter
-    // My Longevity Simulation hit the watchdog at 60:07 with every
-    // chapter processed but no EPUB (2026-12-09). Jobs over 1,000
-    // chapters get twice the default limit.
-    const jobMaxMs = (job.total || 0) > 1000 ? 2 * JOB_MAX_MS : JOB_MAX_MS;
     const watchdog = setInterval(() => {
       const idle = Date.now() - (job.lastProgressAt || job.updatedAt || startedAt);
-      const total = Date.now() - startedAt;
-      if (job.status === "cancelled" || idle > JOB_IDLE_MS || total > jobMaxMs) {
+      const sinceStep = Date.now() - (job.lastStepAt || startedAt);
+      if (job.status === "cancelled" || idle > JOB_IDLE_MS || sinceStep > JOB_STEP_MAX_MS) {
         job.stopped = true;
         if (job.status !== "done" && job.status !== "cancelled") {
           job.status = "error";
-          job.error = idle > JOB_IDLE_MS ? "Stalled: no progress for too long" : "Took too long";
+          job.error = "Stalled: no progress for too long";
           job.updatedAt = Date.now();
           persistJob(job, true);
         }
@@ -1289,6 +1288,7 @@ async function runJob(job, spec) {
   // The heartbeat only keeps updatedAt fresh for the UI; it must NOT
   // feed the idle watchdog or a wedged job looks alive forever.
   job.lastProgressAt = Date.now();
+  job.lastStepAt = Date.now(); // a resumed job carries the old time
   const heartbeat = setInterval(() => {
     job.updatedAt = Date.now();
   }, 30_000);
@@ -1320,6 +1320,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   const touch = () => {
     job.updatedAt = Date.now();
     job.lastProgressAt = Date.now();
+    job.lastStepAt = Date.now();
     persistJob(job);
   };
 
@@ -1457,12 +1458,9 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   // noveli.to is the same story (2026-11-26): its chapter-detail API
   // rate-limits after a burst of ~8 requests — at 16 concurrent fetches
   // half the chapters came back empty and the anti-bot rule killed the job.
-  // 2-at-a-time stays under the burst limit.
-  // 2026-12-09: pool 2 proved too slow for big books — My Longevity
-  // Simulation (1,583 ch) hit the 1 h watchdog at 60:07 with every chapter
-  // processed but no EPUB. 4-at-a-time is still under the ~8 burst limit
-  // and halves the fetch time, so noveli gets its own pool of 4; the other
-  // gentle sites stay at 2.
+  // 2026-12-27: the limit is on requests per 10 s, not on how many run at
+  // once, so noveli.to and novelphoenix.com are paced across all jobs in
+  // fetch/paced.js; the pool only keeps a few chapters waiting for a turn.
   // 2026-11-30: same burst-rate-limit pattern verified live on four more
   // sites — shanghaifantasy.com (died at 35-36%), czbooks.net (4-6%),
   // mydramanovel.com (55-61%), mochistar.org (63-98%) — while sequential
@@ -1482,7 +1480,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   // trip it (3 jobs failed 2026-12-09, 71 chapters). So it goes fully
   // sequential (pool 1) plus the 2000 ms HOST_THROTTLE gap. trxs.cc
   // failed 25/25 at pool 16 the same day, so it joins the gentle pool.
-  const isNoveli = /noveli\.to/i.test(list[0]?.url || "");
+  const paced = pacedSite(URL.canParse(list[0]?.url || "") ? new URL(list[0].url).hostname : "");
   // Firecrawl session hosts fetch through one paced browser session, so
   // they run solo like ShanghaiFantasy (its session queue also serializes).
   const solo = /shanghaifantasy\.com|fanfiction\.net|trxs\.cc|fanmtl\.com|fannovel\.com|fannovels\.com|fansmtl\.com|novelcool\.com/i.test(list[0]?.url || "");
@@ -1491,7 +1489,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   // and the job dies mid-book; batches of 25 with pauses between jobs
   // converted cleanly, so 2-at-a-time stays under the burst limit.
   const gentle = /snowytranslations\.com|novelping\.com|trxs\.cc|czbooks\.net|mydramanovel\.com|mochistar\.org|novelnice\.com/i.test(list[0]?.url || "");
-  const poolSize = isNoveli ? 4 : solo ? 1 : gentle ? 2 : CONCURRENCY;
+  const poolSize = paced ? 6 : solo ? 1 : gentle ? 2 : CONCURRENCY;
 
   // Bot-wall pause (2026-12-09): sites like shanghaifantasy.com wall the
   // shared proxy IPs with a Turnstile/Cloudflare check when the request
@@ -1656,6 +1654,8 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
         return { title: c.title || `Chapter ${i + 1}`, file };
       } catch {
         return null;
+      } finally {
+        touch(); // a long retry pass is progress, not a stall
       }
     });
     let recovered = 0;

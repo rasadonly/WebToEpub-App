@@ -2,7 +2,9 @@
 // Moved verbatim from fetcher.js (Step 7, pure move; only proxyMap path adjusted).
 import fs from "node:fs";
 import { recordFetch } from "../telemetry.js";
+import { firecrawlHost } from "../firecrawlSession.js";
 import { assertPublicUrl, guardedFetch } from "./guard.js";
+import { learnPace, noteAnswer, pacedGet, pacedSite } from "./paced.js";
 
 export const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36";
@@ -368,9 +370,6 @@ const CF_PROTECTED = [
   /(^|\.)novelgo\.id$/i,
   /(^|\.)novelfire\.(net|com|io)$/i,
   /(^|\.)novelbuddy\.(com|io)$/i,
-  // Direct fetch 403s from datacenter IPs (verified live 2026-12-05) —
-  // the Lovable proxy serves the pages fine, so proxies go first.
-  /(^|\.)novelphoenix\.com$/i,
   /(^|\.)hako\.vn$/i,
   /(^|\.)docln\.(net|sbs)$/i,
   // Next.js app that renders chapter text client-side
@@ -391,6 +390,9 @@ const CF_PROTECTED = [
   // the same calls work locally. Proxies first. (2026-11-24, Heroku v149.)
   /(^|\.)wuxiadreams\.com$/i,
 ];
+
+// The other public proxies are closed or change the page.
+const PACED_ROUTES = new Set(["", PROXIES[1], PROXIES[2]]);
 
 function isCfProtected(host) {
   return CF_PROTECTED.some((re) => re.test(host));
@@ -566,6 +568,15 @@ export async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
       headers: { "content-type": "text/html; charset=utf-8" },
     });
 
+  // Sites that block fast callers have one shared allowance and wait a block
+  // out; the retry sweeps below would only keep the block alive.
+  const paced = async () => htmlResponse(await pacedGet(url, {
+    headers: extra,
+    timeoutMs: Math.max(timeoutMs, 15000),
+    urgent: Boolean(opts.urgent),
+  }));
+  if (pacedSite(host)) return await paced();
+
   // Pacing only protects the site from *our* IP. When direct access is already
   // blocked every request goes through proxies, so don't serialize them —
   // that turned 100-page chapter lists (NovelFull) into 30s+ timeouts.
@@ -662,6 +673,7 @@ export async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
                 continue; // this route is blocked — try the next one
               }
               if (!proxy) blockedHosts.delete(host);
+              noteAnswer(host);
               recordFetch(route.kind);
               return new Response(text, {
                 status: 200,
@@ -718,6 +730,9 @@ export async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
       // in a row each saw 2+ routes serve a challenge page — or a single
       // sweep saw 4+ — more retries will not get through. Fail fast with a
       // clear error instead of churning through every fallback for minutes.
+      // A site that answered a moment ago blocks our speed, not us: go on at
+      // a pace it accepts. Firecrawl's own sites have their route for this.
+      if (challenged && !firecrawlHost(host) && learnPace(host, proxyOrderFor(host).filter((p) => PACED_ROUTES.has(p)))) return await paced();
       if (challenged >= 2) wallSweeps++;
       else wallSweeps = 0;
       if (wallSweeps >= 2 || challenged >= 4) {
@@ -762,11 +777,14 @@ export async function getText(url) {
 }
 
 /** Smart fetch with proxy/route fallbacks (used by /api/proxy when blocked). */
-export async function smartGetText(url, timeoutMs = 7000, deadlineMs = 17000) {
+export async function smartGetText(url, timeoutMs = 7000, deadlineMs = 17000, opts = {}) {
   let t;
+  // On a paced site the wait for a turn counts too, so allow for it. Urgent
+  // callers (search, chapter lists) go first and keep their own limit.
+  if (!opts.urgent && pacedSite(new URL(url).hostname)) deadlineMs = Math.max(deadlineMs, 150_000);
   const deadline = new Promise((_, rej) => { t = setTimeout(() => rej(new Error("deadline")), deadlineMs); });
   try {
-    return await Promise.race([httpGet(url, {}, timeoutMs).then((r) => r.text()), deadline]);
+    return await Promise.race([httpGet(url, {}, timeoutMs, opts).then((r) => r.text()), deadline]);
   } finally { clearTimeout(t); }
 }
 
