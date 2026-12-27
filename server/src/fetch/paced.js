@@ -27,12 +27,6 @@ export function pacedSite(host) {
   return SITES.find((s) => h === s.host || h.endsWith(`.${s.host}`)) || null;
 }
 
-/** Shortest time (ms) the site's pace allows for this many requests. */
-export function pacedDurationMs(host, requests) {
-  const site = pacedSite(host);
-  return site ? Math.ceil(requests / site.max) * site.windowMs : 0;
-}
-
 function stateOf(site) {
   let st = states.get(site.host);
   if (!st) {

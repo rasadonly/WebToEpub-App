@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CF_WORKER, DIRECT, LOVABLE, pacedDurationMs, pacedGet, pacedSite } from "./src/fetch/paced.js";
+import { CF_WORKER, DIRECT, LOVABLE, pacedGet, pacedSite } from "./src/fetch/paced.js";
 import { smartGetText } from "./src/fetch/http.js";
 import { fetchChapterContent } from "./src/fetcher.js";
 import { mockSite, prose, textOf } from "./test/parsers/_harness.js";
@@ -12,11 +12,9 @@ const proxyWall = () => new Response("<h1>Blocked by anti-bot protection</h1>", 
 // Lets the shared allowance of the previous test run out (waits run 50x faster).
 const settle = () => new Promise((r) => setTimeout(r, 12_000));
 
-test("paced: knows its sites and how long a book takes", () => {
+test("paced: knows its sites", () => {
   assert.ok(pacedSite("www.noveli.to") && pacedSite("novelphoenix.com"));
   assert.equal(pacedSite("notnoveli.to"), null);
-  assert.equal(pacedDurationMs("noveli.to", 600), 1_050_000);
-  assert.equal(pacedDurationMs("example.com", 600), 0);
 });
 
 test("paced: never sends more than the allowance in one window", async (t) => {

@@ -31,7 +31,7 @@ import {
 } from "./fetcher.js";
 import { guardedFetch, publicUrlErrorAsync } from "./fetch/guard.js";
 import { looksLikeChallenge } from "./fetch/http.js";
-import { pacedDurationMs, pacedSite } from "./fetch/paced.js";
+import { pacedSite } from "./fetch/paced.js";
 import { SEARCH_SITES } from "./search/index.js";
 import { searchAll, searchSite } from "./search/all.js";
 import { createAttemptLimit } from "./attemptLimit.js";
@@ -1186,7 +1186,10 @@ app.post("/api/jobs", async (req, res) => {
 const MAX_ACTIVE_JOBS = Number(process.env.MAX_ACTIVE_JOBS || DEFAULT_MAX_ACTIVE_JOBS);
 let activeJobs = 0;
 const JOB_IDLE_MS = Number(process.env.JOB_IDLE_MS || 5 * 60 * 1000);
-const JOB_MAX_MS = Number(process.env.JOB_MAX_MS || 60 * 60 * 1000);
+// A book may take as long as it needs while chapters keep coming. This only
+// ends a job whose chapter list or packing hangs: those steps report
+// themselves alive on a timer, so the idle limit above cannot see it.
+const JOB_STEP_MAX_MS = Number(process.env.JOB_STEP_MAX_MS || 60 * 60 * 1000);
 // Other backends running this same service (comma-separated base URLs —
 // the Northflank URL on Heroku and the Heroku URL on Northflank). On
 // restart, before resuming a job, this backend asks each peer whether it
@@ -1217,26 +1220,14 @@ function pumpJobs() {
       pumpJobs();
     };
     const startedAt = Date.now();
-    // Big books need more than the 1 h default: noveli's 1,583-chapter
-    // My Longevity Simulation hit the watchdog at 60:07 with every
-    // chapter processed but no EPUB (2026-12-09). Jobs over 1,000
-    // chapters get twice the default limit. A paced site (fetch/paced.js)
-    // sets its own speed, and other jobs there share it: allow three times
-    // what the book needs on its own. job.total is known once the list is.
-    let bookHost = "";
-    try { bookHost = new URL(spec?.tocUrl || spec?.providedChapters?.[0]?.url || "").hostname; } catch { /* ignore */ }
-    const jobMaxMs = () => Math.max(
-      (job.total || 0) > 1000 ? 2 * JOB_MAX_MS : JOB_MAX_MS,
-      3 * pacedDurationMs(bookHost, job.total || 0)
-    );
     const watchdog = setInterval(() => {
       const idle = Date.now() - (job.lastProgressAt || job.updatedAt || startedAt);
-      const total = Date.now() - startedAt;
-      if (job.status === "cancelled" || idle > JOB_IDLE_MS || total > jobMaxMs()) {
+      const sinceStep = Date.now() - (job.lastStepAt || startedAt);
+      if (job.status === "cancelled" || idle > JOB_IDLE_MS || sinceStep > JOB_STEP_MAX_MS) {
         job.stopped = true;
         if (job.status !== "done" && job.status !== "cancelled") {
           job.status = "error";
-          job.error = idle > JOB_IDLE_MS ? "Stalled: no progress for too long" : "Took too long";
+          job.error = "Stalled: no progress for too long";
           job.updatedAt = Date.now();
           persistJob(job, true);
         }
@@ -1297,6 +1288,7 @@ async function runJob(job, spec) {
   // The heartbeat only keeps updatedAt fresh for the UI; it must NOT
   // feed the idle watchdog or a wedged job looks alive forever.
   job.lastProgressAt = Date.now();
+  job.lastStepAt = Date.now(); // a resumed job carries the old time
   const heartbeat = setInterval(() => {
     job.updatedAt = Date.now();
   }, 30_000);
@@ -1328,6 +1320,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   const touch = () => {
     job.updatedAt = Date.now();
     job.lastProgressAt = Date.now();
+    job.lastStepAt = Date.now();
     persistJob(job);
   };
 
@@ -1661,6 +1654,8 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
         return { title: c.title || `Chapter ${i + 1}`, file };
       } catch {
         return null;
+      } finally {
+        touch(); // a long retry pass is progress, not a stall
       }
     });
     let recovered = 0;

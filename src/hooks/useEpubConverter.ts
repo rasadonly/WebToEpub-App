@@ -24,6 +24,7 @@ import {
   BackendJob,
 } from '@/utils/backend';
 import { saveRecentDownload } from '@/utils/recentDownloads';
+import { BookPart, partTitle } from '@/utils/slowSites';
 
 
 export interface ChapterItem {
@@ -277,7 +278,7 @@ export function useEpubConverter() {
 
 
   const generateFromChapters = useCallback(
-    async (orderedChapters: ChapterItem[]) => {
+    async (orderedChapters: ChapterItem[], part?: BookPart) => {
       if (!pendingData) return;
       const data = pendingData;
       try {
@@ -287,12 +288,14 @@ export function useEpubConverter() {
           throw new Error('No chapters selected.');
         }
 
+        const bookTitle = data.metadata.title || 'Novel';
+        const title = part ? partTitle(bookTitle, part) : bookTitle;
         const meta = {
-          title: data.metadata.title || 'Novel',
+          title,
           author: data.metadata.author || 'Unknown Author',
           description: data.metadata.description || '',
           language: data.metadata.language || 'en',
-          fileName: data.metadata.fileName || `${data.metadata.title || 'novel'}.epub`,
+          fileName: part ? `${title}.epub` : data.metadata.fileName || `${data.metadata.title || 'novel'}.epub`,
           coverUrl: data.metadata.coverUrl || '',
           tocUrl: data.tocUrl,
         };
