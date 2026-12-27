@@ -80,6 +80,15 @@ test("a category the blog finds only in its full list is still read whole", asyn
   assert.equal((await tocBlogArchive(`${site}/category/tale/`)).length, 2);
 });
 
+test("a contents page of scheduled chapter rows gives only the released ones", async (t) => {
+  const site = "https://tales-h.blogspot.com";
+  const page = `${site}/p/tale.html?m=1`;
+  const row = (n, release) => `<div class="chapter-row" data-release="${release}" data-title="Chapter ${n}" data-url="${site}/2026/04/chapter-${n}.html"></div>`;
+  mockSite(t, { [page]: `<meta name="generator" content="blogger"><div class="post-body">${
+    [1, 2, 3, 4, 5].map((n) => row(n, "2026-01-01T16:30:00Z")).join("")}${row(6, "2999-01-01T16:30:00Z")}</div>` });
+  assert.deepEqual((await tocBlogPage(page)).map((i) => i.title), [1, 2, 3, 4, 5].map((n) => `Chapter ${n}`));
+});
+
 test("a chapter whose first link is only a picture keeps its name", async (t) => {
   const page = "https://tales-g.example.com/tale/";
   mockSite(t, { [page]: `<link href="/wp-content/x.css"><div class="entry-content"><a href="/2026/01/01/c1/"><img src="a.jpg"></a>${

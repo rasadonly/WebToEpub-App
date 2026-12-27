@@ -120,10 +120,20 @@ export function chaptersInText(doc, url) {
   for (const el of doc.querySelectorAll(AROUND_TEXT)) el.remove();
   for (const text of PAGE_TEXT) {
     // Several posts with links are a front page, not one book's page.
-    const counts = [...doc.querySelectorAll(text)].map((el) => el.querySelectorAll("a[href]").length);
+    const counts = [...doc.querySelectorAll(text)].map((el) => el.querySelectorAll("a[href], [data-url]").length);
     if (Math.max(0, ...counts) < counts.reduce((sum, n) => sum + n, 0) * 0.8) continue;
     const seen = new Set();
-    const links = collectTocLinks(doc, url, [`${text} a[href]`]).filter(({ url: u, title }) =>
+    // Some contents pages keep chapters in rows a script turns into links
+    // once their release time passes (data-url/data-title/data-release);
+    // rows still scheduled are not chapters yet and stay out.
+    const rows = [...doc.querySelectorAll(`${text} [data-url]`)].flatMap((el) => {
+      const release = Date.parse(el.getAttribute?.("data-release") || "");
+      if (Number.isFinite(release) && release > Date.now()) return [];
+      try {
+        return [{ url: new URL(el.getAttribute("data-url"), url).href, title: el.getAttribute?.("data-title") || plainText(el.textContent) }];
+      } catch { return []; }
+    });
+    const links = [...collectTocLinks(doc, url, [`${text} a[href]`]), ...rows].filter(({ url: u, title }) =>
       title && !MENU_LINK.test(title) && !/[?&](?:share|replytocom)=|\/wp-content\/|\/search\/label\/|\.(?:png|jpe?g|gif|webp|pdf|epub)$/i.test(u)
       && !`${pageOf(url)}/`.startsWith(`${pageOf(u)}/`) // the page itself, or one above it
       && !seen.has(pageOf(u)) && seen.add(pageOf(u)));
