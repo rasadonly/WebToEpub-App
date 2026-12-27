@@ -84,3 +84,26 @@ test("paced: the ordinary fetch and the chapter reader use the allowance too", a
   assert.equal(calls, 2);
   assert.match(await smartGetText(PAGE, 5000, 12000, { urgent: true }), /Phoenix line 1/);
 });
+
+test("paced: a site that answers and then blocks is slowed down, and no chapter is lost", async (t) => {
+  await settle();
+  const site = "https://bursty.example.com";
+  let recent = [];
+  mockSite(t, Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`${site}/${i}`, () => {
+    const now = performance.now();
+    recent = recent.filter((at) => now - at < 10_000 / 50);
+    recent.push(now);
+    return recent.length > 12 ? new Response("<title>Just a moment...</title>", { status: 403 }) : `<p>${prose(`Page${i}`)}</p>`;
+  }])));
+  assert.equal(pacedSite("bursty.example.com"), null);
+  await smartGetText(`${site}/0`);
+  const all = await Promise.all(Array.from({ length: 30 }, (_, i) => smartGetText(`${site}/${i}`, 7000, 75000)));
+  assert.ok(all.every((text, i) => text.includes(`Page${i} line 1`)));
+  assert.ok(pacedSite("bursty.example.com"));
+});
+
+test("paced: a site that never answered is reported as blocked at once", async (t) => {
+  mockSite(t, { "https://shut.example.com/1": () => new Response("<title>Just a moment...</title>", { status: 403 }) });
+  await assert.rejects(smartGetText("https://shut.example.com/1", 7000, 75000), (e) => e.blocked === true);
+  assert.equal(pacedSite("shut.example.com"), null);
+});

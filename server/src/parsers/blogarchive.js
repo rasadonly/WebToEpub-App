@@ -3,7 +3,8 @@
 // own markup; the blog's own feed gives every post, with its date.
 // A table-of-contents page of such a blog is an ordinary page whose own text
 // links to the chapters; menus, recent posts and comments around it do not count.
-import { CHAPTERISH_RE, chapterNumber, collectTocLinks, sortChapterLinks } from "../fetch/generic.js";
+import { CHAPTERISH_RE, chapterNumber, collectTocLinks, sortChapterLinks, tocPages } from "../fetch/generic.js";
+import { expectedCount } from "../fetch/genericToc.js";
 import { parseHtml, plainText } from "../fetch/html.js";
 import { fetchPagesComplete, getJson, getText } from "../fetch/http.js";
 
@@ -90,6 +91,7 @@ const AROUND_TEXT = ".sharedaddy, #jp-post-flair, .jp-relatedposts, nav, aside, 
 const THEME_LIST = ".story__chapters, .eplister, .wp-manga-chapter, #chapterlist"; // read by genericToc
 const DATED_POST = /\/(?:19|20)\d\d\/\d\d?\/(?:\d\d?\/)?[^/]+/; // the address of a blog post
 const MENU_LINK = /^\W*(?:home|index|toc|table of contents|all novels.*|(?:previous|prev|next)(?: (?:chapter|page|post))?)\W*$/i;
+const SITE_SECTION = /\/(?:genres?|(?:novel-)?tags?|(?:novel-)?genre|library|authors?)(?:\/|\?|$)|[?&](?:status|genre|sort)=/i;
 const pageOf = (u) => u.split(/[?#]/)[0].replace(/\/$/, "");
 
 /** The chapters linked from the text of a blog's contents page; [] when the
@@ -99,7 +101,17 @@ export async function tocBlogPage(url) {
   if (ARCHIVE.test(pathname) || pathname.startsWith("/search/")) return []; // shows only the latest posts
   const html = await getText(url);
   if (!/wp-content|wp-includes|\bblogger\b|wordpress/i.test(html)) return [];
-  return chaptersInText(parseHtml(html), url);
+  const doc = parseHtml(html);
+  // Novel sites run on WordPress too. A list with pages of its own, or one that
+  // jumps from the first chapters to the latest, is not a blogger's contents
+  // page: genericToc reads the whole of it.
+  if (tocPages(doc, url).some((p) => p.linked)) return [];
+  const items = chaptersInText(doc, url);
+  if (expectedCount(items)) return [];
+  // Where the chapters live below the book's address, other links are not of it.
+  const inside = items.filter((i) => pageOf(i.url).startsWith(`${pageOf(url)}/`));
+  if (inside.length >= items.length * 0.4 && inside.length >= 3) return inside;
+  return items.filter((i) => !SITE_SECTION.test(i.url));
 }
 
 /** The chapters linked from the text of a parsed contents page. */

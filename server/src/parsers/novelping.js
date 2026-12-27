@@ -1,5 +1,6 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { absoluteUrl, extractWithSelector, parseHtml, plainText, unwrapProxyUrl } from "../fetch/html.js";
+import { sortChapterLinks } from "../fetch/generic.js";
 import { getText, smartGetText } from "../fetch/http.js";
 
 // --- NovelPing ---
@@ -42,29 +43,30 @@ export async function tocNovelPing(url) {
   // match finds 0 links there (verified: 0 matches on Lovable HTML vs
   // 1,625 on direct/CF-Worker HTML).
   const anchorRe = /<a[^>]*href="([^"]*)"[^>]*>/gi;
-  const chapterRe = new RegExp(
-    `\\/book\\/${slug}\\/chapter-(\\d+)(?:-|$)`,
-    "i"
-  );
+  // Not only /chapter-12-name: some books use /vol2-chapter6-name, or a name
+  // alone. Whatever the archive lists below this book is a chapter of it.
+  const book = `/book/${slug}/`;
   let m;
   while ((m = anchorRe.exec(html)) !== null) {
     const href = unwrapProxyUrl(m[1]);
-    const cm = href.match(chapterRe);
-    if (!cm) continue;
     const abs = absoluteUrl(NOVELPING_ORIGIN, href);
+    if (!abs.startsWith(NOVELPING_ORIGIN + book)) continue;
+    const cm = abs.slice((NOVELPING_ORIGIN + book).length).match(/^chapter-(\d+)(?:-|$)/i);
     if (seen.has(abs)) continue;
     seen.add(abs);
     const titleAttr = m[0].match(/title="([^"]*)"/i);
     out.push({
       url: abs,
       title:
-        (titleAttr ? plainText(titleAttr[1]) : "") || `Chapter ${cm[1]}`,
-      _num: parseInt(cm[1], 10),
+        (titleAttr ? plainText(titleAttr[1]) : "") || (cm ? `Chapter ${cm[1]}` : ""),
+      ...(cm ? { _num: parseInt(cm[1], 10) } : {}),
     });
   }
   if (!out.length)
     throw new Error("NovelPing: no chapters found for this book");
-  out.sort((x, y) => (x._num ?? 0) - (y._num ?? 0));
+  // Numbers start again in each volume, so only a plain list is sorted by them.
+  if (out.some((c) => c._num === undefined)) return sortChapterLinks(out.map(({ url: u, title }) => ({ url: u, title })));
+  out.sort((x, y) => x._num - y._num);
   return out;
 }
 

@@ -182,3 +182,70 @@ test("the Fictioneer theme's locked chapters are left out", async (t) => {
   mockSite(t, { [BOOK]: `<section class="story__chapters"><ol>${range(1, 6).map((n) => li(n)).join("")}${li(7, "_password")}</ol></section>` });
   assert.equal((await tocFromConfig(BOOK, null, "")).length, 6);
 });
+
+test("a pager is followed whatever its class names are", async (t) => {
+  const pages = `<div class="zz-1">${link("/book/demo-tale?chapters_page=2#list", "2")}${link("/book/demo-tale?chapters_page=4#list", "Last")}${link("/book/demo-tale?order=desc", "Newest")}</div>`;
+  mockSite(t, {
+    [BOOK]: chapters(1, 10) + pages,
+    ...Object.fromEntries([2, 3, 4].map((p) => [`${BOOK}?chapters_page=${p}`, chapters(p * 10 - 9, p * 10)])),
+  });
+  assert.deepEqual(await list(), numbered(1, 40));
+});
+
+test("a catalogue link that names the book by its number leads to the list", async (t) => {
+  const page = (p) => range(p * 10 - 9, p * 10).map((n) => link(`/read/Demo_2100000385/Chapter-${n}_76${n}`, `Chapter ${n}`)).join("");
+  mockSite(t, {
+    [`${SITE}/book_info/2100000385/Demo-Tale`]: link("/catalog/2100000385", "Catalogue ( 30   Chapters )") + link("/read/Demo_2100000385/Chapter-1_761", "Read Now"),
+    [`${SITE}/catalog/2100000385`]: page(1) + link("/catalog/2100000385/2", "2") + link("/catalog/2100000385/3", "3"),
+    [`${SITE}/catalog/2100000385/2`]: page(2),
+    [`${SITE}/catalog/2100000385/3`]: page(3),
+  });
+  const items = await tocFromConfig(`${SITE}/book_info/2100000385/Demo-Tale`, null, "");
+  assert.deepEqual(items.map((i) => i.title), range(1, 30).map((n) => `Chapter ${n}`));
+});
+
+test("a list the page loads on its own is read", async (t) => {
+  mockSite(t, {
+    [BOOK]: `<div data-novel-id="demo"></div>${chapters(1, 30)}`,
+    [`${SITE}/ajax/chapter-archive?novelId=demo`]: `<div><template>${chapters(1, 90)}</template></div>`,
+  });
+  assert.deepEqual(await list(), numbered(1, 90));
+});
+
+test("a list kept only in the page's scripts is read", async (t) => {
+  mockSite(t, { [BOOK]: `<p>Loading</p><script>push("${range(1, 12).map((n) => `{\\"href\\":\\"/book/demo-tale/chapter-${n}\\"}`).join(",")}")</script>` });
+  assert.deepEqual(await list(), numbered(1, 12));
+});
+
+const FULL = (n) => `<html><body><p>Chapter ${n}</p>${"<p>An invented sentence for testing only.</p>".repeat(30)}</body></html>`;
+
+test("a page with only the first and latest chapters is filled in by number", async (t) => {
+  mockSite(t, { [BOOK]: chapters(1, 5) + chapters(58, 60), ...Object.fromEntries(range(6, 57).map((n) => [`${BOOK}/chapter-${n}`, FULL(n)])) });
+  assert.deepEqual(await list(), numbered(1, 60));
+});
+
+test("when the chapters between cannot be found, the list is an error, not a short book", async (t) => {
+  mockSite(t, { [BOOK]: chapters(1, 5) + chapters(58, 60) });
+  await assert.rejects(tocFromConfig(BOOK, null, ""), /^Error: Incomplete chapter list: only 8 of about 60/);
+});
+
+test("one odd number in a long list does not make it look short", async (t) => {
+  mockSite(t, { [BOOK]: chapters(1, 250) + link("/book/demo-tale/chapter-9000", "Chapter 9000") });
+  assert.equal((await list()).length, 251);
+});
+
+test("a novel site built on WordPress is not mistaken for a blog", async (t) => {
+  const menu = ["/genres/action", "/novel-tag/magic", "/book/other-tale"].map((p) => link(p)).join("");
+  mockSite(t, {
+    [BOOK]: `<link href="/wp-content/x.css"><main>${menu}${chapters(1, 10)}${link("/book/demo-tale?chapters_page=2", "2")}</main>`,
+    [`${BOOK}?chapters_page=2`]: `<main>${menu}${chapters(11, 20)}</main>`,
+  });
+  const urls = (await fetchChapterLinks(BOOK)).map((i) => i.url.replace(`${BOOK}/`, ""));
+  assert.deepEqual(urls, [BOOK, ...numbered(1, 20)]);
+});
+
+test("a link copied with our own proxy in front is read as the page itself", async (t) => {
+  mockSite(t, { [BOOK]: chapters(1, 10) });
+  const pasted = `https://loveable-proxy-forwebtoepub.lovable.app/api/proxy?url=${encodeURIComponent(BOOK)}`;
+  assert.equal((await fetchChapterLinks(pasted))[1].url, `${BOOK}/chapter-1`);
+});

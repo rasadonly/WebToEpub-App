@@ -2,8 +2,9 @@
 // Moved verbatim from fetcher.js (Step 7, pure move; only proxyMap path adjusted).
 import fs from "node:fs";
 import { recordFetch } from "../telemetry.js";
+import { firecrawlHost } from "../firecrawlSession.js";
 import { assertPublicUrl, guardedFetch } from "./guard.js";
-import { pacedGet, pacedSite } from "./paced.js";
+import { learnPace, noteAnswer, pacedGet, pacedSite } from "./paced.js";
 
 export const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36";
@@ -390,6 +391,9 @@ const CF_PROTECTED = [
   /(^|\.)wuxiadreams\.com$/i,
 ];
 
+// The other public proxies are closed or change the page.
+const PACED_ROUTES = new Set(["", PROXIES[1], PROXIES[2]]);
+
 function isCfProtected(host) {
   return CF_PROTECTED.some((re) => re.test(host));
 }
@@ -566,13 +570,12 @@ export async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
 
   // Sites that block fast callers have one shared allowance and wait a block
   // out; the retry sweeps below would only keep the block alive.
-  if (pacedSite(host)) {
-    return htmlResponse(await pacedGet(url, {
-      headers: extra,
-      timeoutMs: Math.max(timeoutMs, 15000),
-      urgent: Boolean(opts.urgent),
-    }));
-  }
+  const paced = async () => htmlResponse(await pacedGet(url, {
+    headers: extra,
+    timeoutMs: Math.max(timeoutMs, 15000),
+    urgent: Boolean(opts.urgent),
+  }));
+  if (pacedSite(host)) return await paced();
 
   // Pacing only protects the site from *our* IP. When direct access is already
   // blocked every request goes through proxies, so don't serialize them —
@@ -670,6 +673,7 @@ export async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
                 continue; // this route is blocked — try the next one
               }
               if (!proxy) blockedHosts.delete(host);
+              noteAnswer(host);
               recordFetch(route.kind);
               return new Response(text, {
                 status: 200,
@@ -726,6 +730,9 @@ export async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
       // in a row each saw 2+ routes serve a challenge page — or a single
       // sweep saw 4+ — more retries will not get through. Fail fast with a
       // clear error instead of churning through every fallback for minutes.
+      // A site that answered a moment ago blocks our speed, not us: go on at
+      // a pace it accepts. Firecrawl's own sites have their route for this.
+      if (challenged && !firecrawlHost(host) && learnPace(host, proxyOrderFor(host).filter((p) => PACED_ROUTES.has(p)))) return await paced();
       if (challenged >= 2) wallSweeps++;
       else wallSweeps = 0;
       if (wallSweeps >= 2 || challenged >= 4) {

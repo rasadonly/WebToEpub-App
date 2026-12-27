@@ -7,7 +7,7 @@
 // 10 s (6 per 10.5 s ran clean), novelphoenix.com after ~15 (13 ran clean).
 import { recordFetch } from "../telemetry.js";
 import { assertPublicUrl, guardedFetch } from "./guard.js";
-import { DEFAULT_HEADERS, buildUrl, looksLikeChallenge } from "./http.js";
+import { DEFAULT_HEADERS, buildUrl, decodeBodyText, looksLikeChallenge } from "./http.js";
 
 export const LOVABLE = "https://loveable-proxy-forwebtoepub.lovable.app/api/proxy?url=";
 export const CF_WORKER = "https://epub-cors-proxy.telegram-cf-proxy.workers.dev/api/proxy?url=";
@@ -22,9 +22,41 @@ const MAX_WALLS = 5;
 
 const states = new Map(); // host -> { used, resting, queue, preferred }
 
+// Any other site that answers and then starts to block is slowed down the same
+// way for a while (27 Dec 2026: czbooks.net and asianovel.net jobs died after
+// 20 and 61 chapters; 8 requests per 10.5 s ran clean on both).
+const LEARNED = { max: 8, windowMs: 10_500, keepMs: 30 * 60_000 };
+const learned = new Map(); // host -> { host, max, windowMs, routes, until }
+const lastAnswer = new Map(); // host -> when a page last came through
+const hopeless = new Map(); // host -> until when pacing is not worth trying
+
 export function pacedSite(host) {
   const h = String(host || "").toLowerCase();
-  return SITES.find((s) => h === s.host || h.endsWith(`.${s.host}`)) || null;
+  const fixed = SITES.find((s) => h === s.host || h.endsWith(`.${s.host}`));
+  if (fixed) return fixed;
+  const site = learned.get(h);
+  if (site && site.until < Date.now()) { learned.delete(h); return null; }
+  return site || null;
+}
+
+function remember(map, host, value) {
+  if (map.size > 2000) map.clear();
+  map.set(host, value);
+}
+
+/** The ordinary fetch got a page from this host. */
+export function noteAnswer(host) {
+  remember(lastAnswer, host, Date.now());
+}
+
+/** The ordinary fetch met a block. True when the host answered shortly before,
+ *  so that it is our speed it objects to: it is paced from now on. */
+export function learnPace(host, routes) {
+  if (pacedSite(host)) return true;
+  if (Date.now() - (lastAnswer.get(host) || 0) > 10 * 60_000 || (hopeless.get(host) || 0) > Date.now()) return false;
+  remember(learned, host, { host, ...LEARNED, routes, until: Date.now() + LEARNED.keepMs });
+  console.log(`[paced] ${host} blocks fast requests, slowing down`);
+  return true;
 }
 
 function stateOf(site) {
@@ -64,7 +96,7 @@ async function fetchRoute(route, url, headers, timeoutMs) {
     headers,
     signal: AbortSignal.timeout(timeoutMs),
   });
-  const text = await r.text();
+  const { text, declared, bad } = await decodeBodyText(r);
   // Only a web page can be a challenge: a chapter sent as JSON may well
   // mention a turnstile in its story.
   if (r.status === 429 || (/^\s*</.test(text) && looksLikeChallenge(text)) ||
@@ -72,6 +104,7 @@ async function fetchRoute(route, url, headers, timeoutMs) {
     throw Object.assign(new Error("Cloudflare challenge"), { wall: true });
   }
   if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
+  if (declared && bad > 40) throw new Error("Lossy route (charset corruption)");
   return text;
 }
 
@@ -81,7 +114,7 @@ async function fetchRoute(route, url, headers, timeoutMs) {
  * by throwing (a proxy's own page, say), which moves on to the next route.
  */
 export async function pacedGet(url, {
-  routes = [CF_WORKER, LOVABLE, DIRECT],
+  routes = null,
   headers = {},
   timeoutMs = 30_000,
   urgent = false,
@@ -90,10 +123,10 @@ export async function pacedGet(url, {
   await assertPublicUrl(url);
   const site = pacedSite(new URL(url).hostname);
   if (!site) throw new Error("Not a paced site");
+  routes = routes || site.routes || [CF_WORKER, LOVABLE, DIRECT];
   const st = stateOf(site);
   const key = routes.join(" ");
-  const first = routes.indexOf(st.preferred.get(key));
-  let at = Math.max(0, first);
+  let at = Math.max(0, routes.indexOf(st.preferred.get(key)));
   let walls = 0;
   let failures = 0;
   let notFound = null;
@@ -108,15 +141,25 @@ export async function pacedGet(url, {
         ...headers,
       }, timeoutMs));
       st.preferred.set(key, route);
+      if (site.until) site.until = Date.now() + LEARNED.keepMs;
       recordFetch(route ? "proxy" : "direct");
       return out;
     } catch (e) {
       if (e?.addressNotAllowed) throw e;
       lastErr = e;
       if (e?.wall) {
+        // A block on the route that works is about speed: wait, and use the
+        // same route again. Others may be shut for good, so they only get a
+        // turn when waiting did not help.
+        const working = st.preferred.get(key);
+        if (working === undefined && walls + 1 < routes.length) {
+          walls++;
+          continue;
+        }
+        if (route === working || working === undefined) rest(site, st);
         walls++;
-        failures = 0; // the other routes deserve another try after the wait
-        rest(site, st);
+        failures = 0;
+        if (working !== undefined && (route !== working || walls < 3)) at = routes.indexOf(working);
       } else {
         failures++;
         if (e?.status === 404) {
@@ -127,6 +170,7 @@ export async function pacedGet(url, {
     }
   }
   if (walls) {
+    if (learned.delete(site.host)) remember(hopeless, site.host, Date.now() + 10 * 60_000);
     throw Object.assign(
       new Error("Site is blocked by anti-bot protection (Cloudflare challenge) on all routes"),
       { blocked: true }
