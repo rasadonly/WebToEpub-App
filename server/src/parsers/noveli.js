@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { buildUrl, sleep } from "../fetch/http.js";
+import { CF_WORKER, DIRECT, LOVABLE, pacedGet } from "../fetch/paced.js";
 import { fetchChapterContent } from "./_shared.js";
 
 // --- Noveli.to (noveli.to / "Novelito"): a Vite SPA whose pages are
@@ -30,49 +30,30 @@ export const NOVELI_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 
 // noveli.to sits behind Cloudflare, which blocks the Heroku server's
-// datacenter IP (403) even with a browser User-Agent. Route the API
-// calls through a CORS proxy instead. Proxy behaviour is endpoint-
-// specific (verified live 2026-11-08): the self-hosted CF Worker
-// proxy opens the list/meta/search endpoints but noveli.to refuses
-// chapter DETAIL through it ("direct chapter extraction is not
-// permitted"), while the Lovable proxy opens all four endpoints.
-// So try Lovable first, then the CF Worker, then direct (direct works
-// from non-Heroku environments).
-export const NOVELI_PROXIES = [
-  "https://loveable-proxy-forwebtoepub.lovable.app/api/proxy?url=",
-  "https://epub-cors-proxy.telegram-cf-proxy.workers.dev/api/proxy?url=",
-  "",
-];
+// datacenter IP (403) even with a browser User-Agent, so the API is called
+// through a proxy. The CF Worker proxy opens the list/meta/search endpoints
+// but not chapters (noveli.to answers 403 there), so chapters skip it: a
+// refused request still uses up the site's small allowance. Direct works
+// from non-Heroku environments.
+const LIST_ROUTES = [LOVABLE, CF_WORKER, DIRECT];
+const CHAPTER_ROUTES = [LOVABLE, DIRECT];
 
-export async function noveliGet(path, novelSlug) {
-  const target = `${NOVELI_API}${path}`;
-  let lastErr = null;
-  for (let pi = 0; pi < NOVELI_PROXIES.length; pi++) {
-    const proxy = NOVELI_PROXIES[pi];
-    try {
-      const res = await fetch(buildUrl(proxy, target), {
-        headers: {
-          "User-Agent": NOVELI_UA,
-          Accept: "application/json",
-          Referer: novelSlug
-            ? `https://noveli.to/novel/${novelSlug}`
-            : "https://noveli.to/",
-        },
-        signal: AbortSignal.timeout(30000),
-      });
-      if (!res.ok)
-        throw new Error(`Noveli API HTTP ${res.status} for ${path}`);
-      return await res.json(); // a proxy's HTML page moves on to the next proxy
-    } catch (e) {
-      lastErr = e;
-      // noveli.to rate-limits chapter detail after a burst of ~8 requests
-      // (2026-11-26: a 16-concurrent job failed half its chapters, while
-      // sequential fetches all succeeded). Don't burn through the remaining
-      // proxies in the same second — pause so the throttle window can pass.
-      if (pi < NOVELI_PROXIES.length - 1) await sleep(2000);
-    }
-  }
-  throw lastErr || new Error(`Noveli API failed for ${path}`);
+// More than ~7 requests in 10 s get every request blocked for the next 10 s
+// (that is how jobs lost half their chapters), so all calls share the
+// site's allowance and wait a block out: see fetch/paced.js.
+export async function noveliGet(path, novelSlug, { chapter = false } = {}) {
+  return pacedGet(`${NOVELI_API}${path}`, {
+    routes: chapter ? CHAPTER_ROUTES : LIST_ROUTES,
+    urgent: !chapter,
+    headers: {
+      "User-Agent": NOVELI_UA,
+      Accept: "application/json",
+      Referer: novelSlug
+        ? `https://noveli.to/novel/${novelSlug}`
+        : "https://noveli.to/",
+    },
+    parse: JSON.parse, // a proxy's HTML page moves on to the next proxy
+  });
 }
 
 export function noveliNovelSlug(url) {
@@ -152,7 +133,8 @@ export async function bodyNoveli(url) {
     );
   const data = await noveliGet(
     `/novels/${encodeURIComponent(novelSlug)}/chapters/${encodeURIComponent(chapterSlug)}`,
-    novelSlug
+    novelSlug,
+    { chapter: true }
   );
   const paras = data?.chapter?.paragraphs || [];
   const texts = paras

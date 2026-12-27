@@ -20,3 +20,23 @@ test("novelphoenix: a book with no chapters is an error", async (t) => {
   mockSite(t, { [`${BOOK}/chapters?page=1`]: `<p>Coming soon</p>` });
   await assert.rejects(tocNovelphoenix(BOOK), /no chapters found/);
 });
+
+test("novelphoenix: reads all the pages named in the range picker", async (t) => {
+  const picker = [1, 2, 3].map((n) => `<option value="http://novelphoenix.com/novel/demo/chapters?page=${n}">${n}</option>`).join("");
+  mockSite(t, {
+    [`${BOOK}/chapters?page=1`]: `<select>${picker}</select>${list(1, 100)}`,
+    [`${BOOK}/chapters?page=2`]: list(101, 200),
+    [`${BOOK}/chapters?page=3`]: list(201, 230),
+  });
+  const items = await tocNovelphoenix(BOOK);
+  assert.deepEqual(items.map((i) => i.title), Array.from({ length: 230 }, (_, i) => `Part ${i + 1}`));
+});
+
+test("novelphoenix: an empty page in the middle fails instead of giving a short book", async (t) => {
+  mockSite(t, {
+    [`${BOOK}/chapters?page=1`]: `<a href="/novel/demo/chapters?page=3">Last</a>${list(1, 100)}`,
+    [`${BOOK}/chapters?page=2`]: `<p>Nothing</p>`,
+    [`${BOOK}/chapters?page=3`]: list(201, 230),
+  });
+  await assert.rejects(tocNovelphoenix(BOOK), /page 2 came back empty/);
+});

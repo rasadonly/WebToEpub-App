@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import { recordFetch } from "../telemetry.js";
 import { assertPublicUrl, guardedFetch } from "./guard.js";
+import { pacedGet, pacedSite } from "./paced.js";
 
 export const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36";
@@ -368,9 +369,6 @@ const CF_PROTECTED = [
   /(^|\.)novelgo\.id$/i,
   /(^|\.)novelfire\.(net|com|io)$/i,
   /(^|\.)novelbuddy\.(com|io)$/i,
-  // Direct fetch 403s from datacenter IPs (verified live 2026-12-05) —
-  // the Lovable proxy serves the pages fine, so proxies go first.
-  /(^|\.)novelphoenix\.com$/i,
   /(^|\.)hako\.vn$/i,
   /(^|\.)docln\.(net|sbs)$/i,
   // Next.js app that renders chapter text client-side
@@ -565,6 +563,16 @@ export async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
       status: 200,
       headers: { "content-type": "text/html; charset=utf-8" },
     });
+
+  // Sites that block fast callers have one shared allowance and wait a block
+  // out; the retry sweeps below would only keep the block alive.
+  if (pacedSite(host)) {
+    return htmlResponse(await pacedGet(url, {
+      headers: extra,
+      timeoutMs: Math.max(timeoutMs, 15000),
+      urgent: Boolean(opts.urgent),
+    }));
+  }
 
   // Pacing only protects the site from *our* IP. When direct access is already
   // blocked every request goes through proxies, so don't serialize them —
@@ -762,11 +770,14 @@ export async function getText(url) {
 }
 
 /** Smart fetch with proxy/route fallbacks (used by /api/proxy when blocked). */
-export async function smartGetText(url, timeoutMs = 7000, deadlineMs = 17000) {
+export async function smartGetText(url, timeoutMs = 7000, deadlineMs = 17000, opts = {}) {
   let t;
+  // On a paced site the wait for a turn counts too, so allow for it. Urgent
+  // callers (search, chapter lists) go first and keep their own limit.
+  if (!opts.urgent && pacedSite(new URL(url).hostname)) deadlineMs = Math.max(deadlineMs, 150_000);
   const deadline = new Promise((_, rej) => { t = setTimeout(() => rej(new Error("deadline")), deadlineMs); });
   try {
-    return await Promise.race([httpGet(url, {}, timeoutMs).then((r) => r.text()), deadline]);
+    return await Promise.race([httpGet(url, {}, timeoutMs, opts).then((r) => r.text()), deadline]);
   } finally { clearTimeout(t); }
 }
 
