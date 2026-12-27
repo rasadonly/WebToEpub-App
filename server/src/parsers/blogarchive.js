@@ -3,7 +3,7 @@
 // own markup; the blog's own feed gives every post, with its date.
 // A table-of-contents page of such a blog is an ordinary page whose own text
 // links to the chapters; menus, recent posts and comments around it do not count.
-import { CHAPTERISH_RE, chapterNumber, collectTocLinks, sortChapterLinks, tocPages } from "../fetch/generic.js";
+import { CHAPTERISH_RE, chapterNumber, collectTocLinks, hiddenTocLinks, sortChapterLinks, tocPages } from "../fetch/generic.js";
 import { expectedCount } from "../fetch/genericToc.js";
 import { parseHtml, plainText } from "../fetch/html.js";
 import { fetchPagesComplete, getJson, getText } from "../fetch/http.js";
@@ -99,9 +99,17 @@ const pageOf = (u) => u.split(/[?#]/)[0].replace(/\/$/, "");
 export async function tocBlogPage(url) {
   const { pathname } = new URL(url);
   if (ARCHIVE.test(pathname) || pathname.startsWith("/search/")) return []; // shows only the latest posts
-  const html = await getText(url);
+  let html = await getText(url);
   if (!/wp-content|wp-includes|\bblogger\b|wordpress/i.test(html)) return [];
-  const doc = parseHtml(html);
+  let doc = parseHtml(html);
+  // A mobile address (?m=1) can serve a template without the chapter list;
+  // the plain address is the same page with its list.
+  if (/[?&]m=1(?:&|$)/.test(url) && !chaptersInText(parseHtml(html), url).length) {
+    try {
+      const plain = await getText(url.replace(/([?&])m=1&?/, "$1").replace(/[?&]$/, ""));
+      if (/wp-content|wp-includes|\bblogger\b|wordpress/i.test(plain)) { html = plain; doc = parseHtml(plain); }
+    } catch { /* keep the mobile page */ }
+  }
   // Novel sites run on WordPress too. A list with pages of its own, or one that
   // jumps from the first chapters to the latest, is not a blogger's contents
   // page: genericToc reads the whole of it.
@@ -120,20 +128,15 @@ export function chaptersInText(doc, url) {
   for (const el of doc.querySelectorAll(AROUND_TEXT)) el.remove();
   for (const text of PAGE_TEXT) {
     // Several posts with links are a front page, not one book's page.
-    const counts = [...doc.querySelectorAll(text)].map((el) => el.querySelectorAll("a[href], [data-url]").length);
+    const counts = [...doc.querySelectorAll(text)].map((el) => el.querySelectorAll("a[href], [data-url], [data-href], [data-link], [onclick]").length);
     if (Math.max(0, ...counts) < counts.reduce((sum, n) => sum + n, 0) * 0.8) continue;
     const seen = new Set();
     // Some contents pages keep chapters in rows a script turns into links
-    // once their release time passes (data-url/data-title/data-release);
-    // rows still scheduled are not chapters yet and stay out.
-    const rows = [...doc.querySelectorAll(`${text} [data-url]`)].flatMap((el) => {
-      const release = Date.parse(el.getAttribute?.("data-release") || "");
-      if (Number.isFinite(release) && release > Date.now()) return [];
-      try {
-        return [{ url: new URL(el.getAttribute("data-url"), url).href, title: el.getAttribute?.("data-title") || plainText(el.textContent) }];
-      } catch { return []; }
-    });
-    const links = [...collectTocLinks(doc, url, [`${text} a[href]`]), ...rows].filter(({ url: u, title }) =>
+    // (data-url/data-href/onclick); scheduled or locked rows stay out.
+    const rows = hiddenTocLinks(doc, url, text);
+    const links = [...collectTocLinks(doc, url, [`${text} a[href]`]), ...rows]
+      .map((i) => ({ ...i, url: i.url.replace(/([?&])m=1&/, "$1").replace(/[?&]m=1$/, "") }))
+      .filter(({ url: u, title }) =>
       title && !MENU_LINK.test(title) && !/[?&](?:share|replytocom)=|\/wp-content\/|\/search\/label\/|\.(?:png|jpe?g|gif|webp|pdf|epub)$/i.test(u)
       && !`${pageOf(url)}/`.startsWith(`${pageOf(u)}/`) // the page itself, or one above it
       && !seen.has(pageOf(u)) && seen.add(pageOf(u)));

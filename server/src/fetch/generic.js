@@ -369,6 +369,55 @@ function ownListLink(url, pageUrl) {
   }
 }
 
+const HIDDEN_URL_ATTRS = ["data-url", "data-href", "data-link", "data-chapter-url", "data-target"];
+const RELEASE_ATTRS = ["data-release", "data-release-date", "data-date", "data-time", "data-datetime", "data-publish", "data-published-at"];
+const ONCLICK_URL = /(?:window\.)?location(?:\.href)?\s*=\s*["']([^"']+)["']|location\.(?:assign|replace)\(\s*["']([^"']+)["']\s*\)/;
+
+/** A url a script would navigate to, from an onclick or javascript: href. */
+function scriptNavUrl(code) {
+  const m = ONCLICK_URL.exec(code || "");
+  return m?.[1] || m?.[2] || "";
+}
+
+/** Rows a script turns into links: data-url/data-href/… attributes, or an
+ *  onclick that navigates. Rows still scheduled, or marked locked/premium,
+ *  are not chapters yet and stay out. `scope` limits the search to one part
+ *  of the page (a blog contents page's own text). */
+export function hiddenTocLinks(doc, pageUrl, scope = "") {
+  const site = siteOf(pageUrl);
+  const out = [];
+  const seen = new Set();
+  const at = scope ? `${scope} ` : "";
+  let nodes;
+  try {
+    nodes = doc.querySelectorAll(`${at}[data-url], ${at}[data-href], ${at}[data-link], ${at}[data-chapter-url], ${at}[onclick]`);
+  } catch {
+    return [];
+  }
+  nodes.forEach((el) => {
+    const cls = String(el.getAttribute?.("class") || "");
+    if (/(^|[\s_-])(_password|_future|locked|premium)([\s_-]|$)/i.test(cls)) return;
+    if (/^(?:true|1|yes)$/i.test(el.getAttribute?.("data-locked") || "")) return;
+    for (const attr of RELEASE_ATTRS) {
+      const when = Date.parse(el.getAttribute?.(attr) || "");
+      if (Number.isFinite(when) && when > Date.now()) return;
+    }
+    let href = "";
+    for (const attr of HIDDEN_URL_ATTRS) {
+      const v = el.getAttribute?.(attr) || "";
+      if (v && (/^(?:https?:)?\/\//i.test(v) || v.startsWith("/") || v.startsWith("./") || v.startsWith("../"))) { href = v; break; }
+    }
+    if (!href) href = scriptNavUrl(el.getAttribute?.("onclick"));
+    if (!href || href.startsWith("#")) return;
+    const abs = absoluteUrl(pageUrl, href);
+    if (!/^https?:/.test(abs) || (site && siteOf(abs) !== site)) return;
+    if (NON_CHAPTER.test(abs) || ownListLink(abs, pageUrl) || seen.has(abs)) return;
+    seen.add(abs);
+    out.push({ url: abs, title: el.getAttribute?.("data-title") || el.getAttribute?.("data-name") || linkTitle(el) || el.getAttribute?.("title") || "" });
+  });
+  return out;
+}
+
 /** Turns anchors matched by a config's TOC selectors into chapter entries. */
 export function collectTocLinks(doc, pageUrl, selectors) {
   const out = [];
@@ -385,8 +434,9 @@ export function collectTocLinks(doc, pageUrl, selectors) {
     }
 
     nodes.forEach((a) => {
-      const href = a.getAttribute?.("href") || a.getAttribute?.("value");
-      if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
+      let href = a.getAttribute?.("href") || a.getAttribute?.("value");
+      if (href?.startsWith("javascript:")) href = scriptNavUrl(href);
+      if (!href || href.startsWith("#")) return;
       const abs = absoluteUrl(pageUrl, href);
       if (site && siteOf(abs) !== site) return;
       if (NON_CHAPTER.test(abs) || ownListLink(abs, pageUrl)) return;
@@ -655,7 +705,10 @@ export function sortChapterLinks(items) {
  * under the book's own path. Returns [] when no group qualifies.
  */
 export function heuristicTocLinks(doc, pageUrl) {
-  const all = collectTocLinks(doc, pageUrl, ["a[href]"]).filter((i) => !UTILITY_URL_RE.test(i.url));
+  const anchors = collectTocLinks(doc, pageUrl, ["a[href]"]);
+  const known = new Set(anchors.map((i) => i.url));
+  const all = [...anchors, ...hiddenTocLinks(doc, pageUrl).filter((i) => !known.has(i.url))]
+    .filter((i) => !UTILITY_URL_RE.test(i.url));
   if (all.length < 3) return [];
   const slug = bookSlug(pageUrl);
   const groups = new Map();

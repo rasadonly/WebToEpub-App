@@ -6,7 +6,7 @@ import { aiEnabled, aiFilterChapterLinks, aiTocSelectors } from "../aiParser.js"
 import { tocMadara } from "../parsers/madara.js";
 import { recordTocAiFilter } from "../telemetry.js";
 import {
-  bookSlug, chapterNumber, CHAPTERISH_RE, collectTocLinks, heuristicTocLinks, linkShape, sortChapterLinks, textOf, tocPageLike, tocPages, tocSetScore, withNeighbours,
+  bookSlug, chapterNumber, CHAPTERISH_RE, collectTocLinks, heuristicTocLinks, hiddenTocLinks, linkShape, sortChapterLinks, textOf, tocPageLike, tocPages, tocSetScore, withNeighbours,
 } from "./generic.js";
 import { absoluteUrl, parseHtml } from "./html.js";
 import { fetchPagesComplete, getText, incompleteError, isIncomplete, looksLikeChallenge, mapPool, smartGetText } from "./http.js";
@@ -300,6 +300,15 @@ export async function tocFromConfig(url, config, linkSelector, out = null) {
     const similar = heuristicTocLinks(doc, pageUrl);
     if (similar.length) consider(similar, { doc, pageUrl, layer: "heuristic", collect: likeThese(similar) });
     if (enough()) break;
+
+    // Chapters kept in rows a script turns into links (data-url, onclick…).
+    if (!configured) {
+      const hidden = hiddenTocLinks(doc, pageUrl);
+      if (hidden.length >= 5 && hidden.filter(chapterish).length >= hidden.length * 0.6) {
+        consider(sortChapterLinks(hidden), { doc, pageUrl, layer: "hidden", collect: null });
+        if (enough()) break;
+      }
+    }
 
     if (!configured) {
       const inScripts = scriptLinks(html, pageUrl, best.pageUrl === pageUrl ? best.items : []);
