@@ -24,10 +24,10 @@ type Tab = 'community' | 'my-downloads' | 'archive';
 const INITIAL_VISIBLE = 80;
 const LOAD_MORE = 80;
 
-const TABS: { id: Tab; label: string; icon: typeof BookOpen }[] = [
-  { id: 'community', label: 'Community', icon: BookOpen },
-  { id: 'my-downloads', label: 'My Books', icon: HardDriveDownload },
-  { id: 'archive', label: 'Archive.org', icon: Archive },
+const TABS: { id: Tab; label: string; heading: string; icon: typeof BookOpen }[] = [
+  { id: 'community', label: 'Community', heading: 'Community Library', icon: BookOpen },
+  { id: 'my-downloads', label: 'My Books', heading: 'My Books', icon: HardDriveDownload },
+  { id: 'archive', label: 'Archive.org', heading: 'Archive.org', icon: Archive },
 ];
 
 function formatSize(bytes?: number) {
@@ -83,8 +83,8 @@ function formatDate(iso?: string) {
 /* ── Skeleton row placeholder ──────────────────────────────── */
 function SkeletonCard() {
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-card border border-border animate-pulse">
-      <div className="w-10 h-10 rounded-lg bg-muted shrink-0" />
+    <div className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border animate-pulse">
+      <div className="w-10 h-12 rounded-md bg-muted shrink-0" />
       <div className="flex-1 space-y-2">
         <div className="h-3 bg-muted rounded w-3/5" />
         <div className="h-3 bg-muted rounded w-1/4" />
@@ -126,10 +126,10 @@ interface BookCardProps {
   const hasCover = Boolean(book.coverUrl) && !imgFailed;
 
   return (
-    <div className="group flex items-center gap-3 px-3 py-2.5 rounded-xl bg-card border border-border hover:border-primary/40 hover:bg-muted/30 transition-colors min-w-0">
+    <div className="group flex items-center gap-3 p-3 rounded-xl bg-card border border-border hover:border-primary/40 hover:bg-muted/30 transition-colors min-w-0">
       {/* Compact monogram chip (no cover art in this library) */}
       <div
-        className="w-10 h-10 shrink-0 rounded-lg relative overflow-hidden flex items-center justify-center"
+        className="w-10 h-12 shrink-0 rounded-md relative overflow-hidden flex items-center justify-center"
         style={{ background: `linear-gradient(140deg, hsl(${hue}deg 45% 32%), hsl(${hueEnd}deg 50% 18%))` }}
       >
         {hasCover ? (
@@ -141,7 +141,7 @@ interface BookCardProps {
             onError={() => setImgFailed(true)}
           />
         ) : (
-          <span aria-hidden="true" className="font-serif font-bold text-base text-white/85 select-none">
+          <span aria-hidden="true" className="font-display font-bold text-lg text-white/90 select-none">
             {(cleanTitle.trim()[0] || '?').toUpperCase()}
           </span>
         )}
@@ -149,10 +149,10 @@ interface BookCardProps {
 
       {/* Info */}
       <div className="flex-1 min-w-0">
-        <h3 className="font-serif font-semibold text-sm leading-snug break-words line-clamp-none sm:line-clamp-1" title={book.title}>
+        <h3 className="font-sans font-semibold text-sm sm:text-base tracking-normal leading-snug break-words line-clamp-3 sm:line-clamp-1" title={book.title}>
           {cleanTitle}
         </h3>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted-foreground min-w-0">
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground min-w-0">
           {chapterLabel && (
             <span className="shrink-0 px-1.5 py-px rounded bg-primary/10 text-primary font-semibold tabular-nums">
               {chapterLabel}
@@ -181,15 +181,16 @@ interface BookCardProps {
         disabled={state === 'loading'}
         aria-label={`Download ${book.title}`}
         className={cn(
-          'shrink-0 text-[11px] font-semibold min-w-[4.75rem]',
-          state === 'done' && 'bg-green-600 hover:bg-green-600 text-white',
+          'shrink-0 text-xs font-semibold min-w-[5rem] gap-1.5',
+          state === 'idle' && 'border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground',
+          state === 'done' && 'border-success bg-success text-success-foreground hover:bg-success hover:text-success-foreground',
         )}
-        variant={state === 'loading' ? 'outline' : 'default'}
+        variant="outline"
       >
         {state === 'loading' && progress > 0 && <span className="tabular-nums">{progress}%</span>}
-        {state === 'loading' && progress === 0 && <RefreshCw className="w-3 h-3 animate-spin" />}
-        {state === 'done' && <CheckCircle2 className="w-3 h-3 mr-1" />}
-        {state === 'idle' && <Download className="w-3 h-3 mr-1" />}
+        {state === 'loading' && progress === 0 && <RefreshCw className="animate-spin" />}
+        {state === 'done' && <CheckCircle2 />}
+        {state === 'idle' && <Download />}
         {state === 'done' ? 'Done' : state === 'idle' ? 'EPUB' : ''}
       </Button>
     </div>
@@ -322,69 +323,78 @@ export function LibraryModal({ open, onClose }: LibraryModalProps) {
 
   return createPortal(
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Library"
       className="fixed inset-0 z-[100] bg-background flex flex-col overflow-x-hidden"
       style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       {/* ── Header ── */}
-      <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-border bg-card">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-            <BookOpen className="w-4 h-4 text-primary" />
+      <div className="px-4 sm:px-6 pt-3 bg-card">
+        <div className="flex items-center justify-between gap-3 sm:gap-6 max-w-6xl mx-auto w-full">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+              <BookOpen className="w-5 h-5 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-display text-base sm:text-lg font-bold tracking-tight leading-tight truncate">{TABS.find((t) => t.id === tab)?.heading}</h2>
+              <p className="text-xs text-muted-foreground tabular-nums">{loading && books.length === 0 ? 'Loading…' : `${filtered.length.toLocaleString()} ${filtered.length === 1 ? 'book' : 'books'}`}</p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h2 className="font-display text-sm sm:text-base font-bold tracking-tight truncate">Community Library</h2>
-            <p className="text-[10px] text-muted-foreground">{filtered.length.toLocaleString()} books</p>
+
+          {/* Desktop search */}
+          <form className="hidden sm:flex items-center gap-2 flex-1 min-w-0 max-w-md" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); setQuery(searchText.current.trim()); }}>
+            <Input
+              ref={searchRef}
+              defaultValue={searchText.current}
+              onChange={(e) => updateSearchDraft(e.target.value)}
+              enterKeyHint="search"
+              placeholder="Search titles…"
+              aria-label="Search titles"
+              className="min-w-0 h-10 focus-visible:ring-offset-0"
+            />
+            <Button type="submit" className="shrink-0">
+              <Search />
+              Search
+            </Button>
+          </form>
+
+          <div className="flex items-center gap-1.5">
+            <Button variant="ghost" size="icon" onClick={() => load(tab)} disabled={loading} title="Refresh" aria-label="Refresh" className="hover:bg-muted hover:text-foreground">
+              <RefreshCw className={cn('w-4 h-4', loading && 'animate-spin')} />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" className="hover:bg-muted hover:text-foreground">
+              <X className="w-4 h-4" />
+            </Button>
           </div>
-        </div>
-
-        {/* Desktop search */}
-        <form className="hidden sm:flex items-center gap-2 flex-1 min-w-0 max-w-sm" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); setQuery(searchText.current.trim()); }}>
-          <Input
-            ref={searchRef}
-            defaultValue={searchText.current}
-            onChange={(e) => updateSearchDraft(e.target.value)}
-            enterKeyHint="search"
-            placeholder="Search titles…"
-            className="min-w-0 h-9 text-xs"
-          />
-          <Button type="submit" size="sm" className="h-9 shrink-0">
-            <Search className="w-3.5 h-3.5 mr-1.5" />
-            Search
-          </Button>
-        </form>
-
-        <div className="flex items-center gap-1.5">
-          <Button variant="ghost" size="icon" onClick={() => load(tab)} disabled={loading} title="Refresh" className="h-8 w-8">
-            <RefreshCw className={cn('w-4 h-4', loading && 'animate-spin')} />
-          </Button>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" className="h-8 w-8">
-            <X className="w-4 h-4" />
-          </Button>
         </div>
       </div>
 
       {/* ── Tabs ── */}
-      <div className="flex gap-1 px-3 sm:px-5 pt-2 border-b border-border overflow-x-auto no-scrollbar bg-card/50">
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => { setTab(id); setQuery(''); updateSearchDraft(''); }}
-            className={cn(
-              'flex items-center gap-1.5 px-3 py-2 text-[11px] sm:text-xs font-semibold transition-all whitespace-nowrap shrink-0 border-b-2',
-              tab === id
-                ? 'text-primary border-b-primary bg-primary/5'
-                : 'text-muted-foreground hover:text-foreground border-b-transparent hover:bg-muted/50'
-            )}
-          >
-            <Icon className="w-3.5 h-3.5" />
-            {label}
-          </button>
-        ))}
+      <div className="px-4 sm:px-6 pt-2 border-b border-border bg-card">
+        <div className="flex gap-6 overflow-x-auto no-scrollbar max-w-6xl mx-auto w-full">
+          {TABS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              aria-current={tab === id ? 'true' : undefined}
+              onClick={() => { setTab(id); setQuery(''); updateSearchDraft(''); }}
+              className={cn(
+                'flex items-center gap-1.5 py-2.5 text-sm font-medium transition-colors whitespace-nowrap shrink-0 border-b-2',
+                tab === id
+                  ? 'text-primary border-b-primary'
+                  : 'text-muted-foreground hover:text-foreground border-b-transparent'
+              )}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Mobile search */}
-      <div className="flex sm:hidden px-3 py-2 border-b border-border">
+      <div className="flex sm:hidden px-4 py-3 border-b border-border bg-card">
         <form className="flex items-center gap-2 flex-1 min-w-0" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); setQuery(searchText.current.trim()); }}>
           <Input
             ref={mobileSearchRef}
@@ -392,10 +402,11 @@ export function LibraryModal({ open, onClose }: LibraryModalProps) {
             onChange={(e) => updateSearchDraft(e.target.value)}
             enterKeyHint="search"
             placeholder="Search titles…"
-            className="min-w-0 h-9 text-xs"
+            aria-label="Search titles"
+            className="min-w-0 h-10 focus-visible:ring-offset-0"
           />
-          <Button type="submit" size="sm" className="h-9 shrink-0">
-            <Search className="w-3.5 h-3.5 mr-1.5" />
+          <Button type="submit" className="shrink-0">
+            <Search />
             Search
           </Button>
         </form>

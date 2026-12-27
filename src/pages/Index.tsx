@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { SUPPORTED_SITE_COUNT } from '@/utils/supportedHosts';
 import { trackPageView } from '@/utils/analytics';
 
 const Index = () => {
@@ -145,7 +146,7 @@ const Index = () => {
         )}
 
         {/* ── FAQ Section (matches JSON-LD in index.html) ── */}
-        <section className="pt-8 sm:pt-16 pb-4">
+        <section className="pt-2 sm:pt-4 pb-4">
           <h2 className="font-display text-xl sm:text-2xl font-bold text-center mb-6">
             Frequently Asked Questions
           </h2>
@@ -157,7 +158,7 @@ const Index = () => {
               },
               {
                 q: 'Which web novel sites are supported?',
-                a: 'LinkToEpub supports 404 sites including NovelFull, NovelFire, Scribble Hub, FreeWebNovel, WebNovel and many more.',
+                a: `LinkToEpub supports ${SUPPORTED_SITE_COUNT} sites including NovelFull, NovelFire, Scribble Hub, FreeWebNovel, NovelBuddy and many more.`,
               },
               {
                 q: 'Is LinkToEpub free?',

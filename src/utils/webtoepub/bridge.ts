@@ -710,21 +710,6 @@ export async function engineAbort(): Promise<void> {
 }
 
 /**
- * Returns the list of hostnames the engine has parsers for.
- * Useful for the "Supported Sites" screen to auto-populate.
- */
-export async function engineListSupportedHosts(): Promise<string[]> {
-  const win = await ensureIframe();
-  const factory = win.parserFactory;
-  if (!factory) return [];
-  // Only the verified-working sites are advertised as supported. The engine
-  // still carries parsers for other hosts, but they are not listed anywhere —
-  // this matches the /sites page and the search allowlist.
-  return (Array.from(factory.parsers.keys()) as string[])
-    .filter(h => SUPPORTED_HOST_SET.has(h.toLowerCase().replace(/^www\./, '')));
-}
-
-/**
  * Search novel sites via the engine's SiteSearchEngine.
  * Streams partial results; callbacks stop firing after cancelSearch().
  */
@@ -1303,59 +1288,47 @@ export function libraryGetCommunity(onUpdate?: (books: LibraryBook[]) => void): 
 
 /** Warm the cache while the user is idle so the Library tab opens instantly. */
 export function prefetchCommunityLibrary(): void {
+  // A copy saved within the hour is good enough until the Library is opened.
+  const saved = readPersisted();
+  if (saved && Date.now() - saved.at < 3600_000) return;
   libraryGetCommunity().catch(() => {});
+}
+
+async function fetchBackendLibrary(): Promise<(HFTreeEntry & { repoId: string })[]> {
+  const base = getBackendUrl();
+  if (!base) throw new Error('no backend');
+  const controller = new AbortController();
+  // 8 s to start answering, then 30 s for the list itself on a slow phone.
+  let timer = window.setTimeout(() => controller.abort(), 8_000);
+  try {
+    const r = await fetch(`${base}/api/library`, { signal: controller.signal });
+    if (!r.ok) throw new Error(`${r.status}`);
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => controller.abort(), 30_000);
+    const d = (await r.json()) as { repo: string; f: [string, number | null][] };
+    if (!Array.isArray(d?.f) || !d.f.length) throw new Error('empty');
+    return d.f.map(([path, size]) => ({
+      type: 'file', path, size: size ?? undefined, repoId: d.repo || HF_COMMUNITY_REPO_ID,
+    }));
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
 async function loadCommunity(): Promise<LibraryBook[]> {
   const list: (HFTreeEntry & { repoId: string })[] = [];
 
-  // Race the backend index (/api/library) against a direct HF tree fetch.
-  // Whichever responds first wins; the other is ignored. This means a cold
-  // Heroku dyno (20 s wake-up) no longer blocks the UI — HF direct kicks in
-  // after ~2-4 s if the backend is slow.
-  const base = getBackendUrl();
-  const backendPromise: Promise<(HFTreeEntry & { repoId: string })[]> = base
-    ? withTimeout(`${base}/api/library`, { cache: 'no-store' }, 6_000)
-        .then(async (r) => {
-          if (!r.ok) throw new Error(`${r.status}`);
-          const d = (await r.json()) as { repo: string; f: [string, number | null][] };
-          if (!Array.isArray(d?.f) || !d.f.length) throw new Error('empty');
-          return d.f.map(([p, size]) => ({
-            type: 'file' as const,
-            path: p,
-            size: size ?? undefined,
-            repoId: d.repo || HF_COMMUNITY_REPO_ID,
-          }));
-        })
-    : Promise.reject(new Error('no backend'));
-
-  const hfPromise: Promise<(HFTreeEntry & { repoId: string })[]> = Promise.allSettled(
-    HF_COMMUNITY_REPOS.map((r) => fetchCommunityTree(r))
-  ).then((results) => {
-    const out: (HFTreeEntry & { repoId: string })[] = [];
-    results.forEach((res, i) => {
-      if (res.status === 'fulfilled' && Array.isArray(res.value)) {
-        for (const e of res.value) out.push({ ...e, repoId: HF_COMMUNITY_REPOS[i] });
-      }
-    });
-    if (!out.length) throw new Error('empty hf listing');
-    return out;
-  });
-
-  // Use whichever source responds first with a non-empty list.
+  // Our server sends the whole list in one compressed answer. Listing it from
+  // Hugging Face takes a request per upload day and soon hits its rate limit,
+  // so that is only the fallback when the server is asleep or down.
   try {
-    const sources = [backendPromise, hfPromise];
-    const entries = await new Promise<Awaited<typeof backendPromise>>((resolve, reject) => {
-      let failed = 0;
-      for (const p of sources) {
-        Promise.resolve(p).then(resolve as (v: unknown) => void, (e) => {
-          if (++failed === sources.length) reject(e);
-        });
-      }
-    });
-    list.push(...entries);
+    list.push(...(await fetchBackendLibrary()));
   } catch {
-    // Both failed — last resort: sequential fallback already tried inside fetchCommunityTree.
+    const results = await Promise.allSettled(HF_COMMUNITY_REPOS.map((r) => fetchCommunityTree(r)));
+    results.forEach((res, i) => {
+      if (res.status !== 'fulfilled') return;
+      for (const e of res.value) list.push({ ...e, repoId: HF_COMMUNITY_REPOS[i] });
+    });
   }
 
   return buildCommunityBooks(list);

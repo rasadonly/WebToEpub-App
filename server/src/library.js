@@ -6,6 +6,7 @@
 // Requires HF_LIBRARY_TOKEN (or HUGGINGFACE_TOKEN) with write scope. Without it
 // the upload is silently skipped — conversions keep working exactly as before.
 
+import { publicJob } from "./jobOwner.js";
 import { createHash } from "node:crypto";
 
 const REPO = process.env.HF_LIBRARY_REPO || "prasaduser/webtoepub-library";
@@ -205,7 +206,7 @@ export async function uploadToLibraryWithJobState(buffer, filename, meta, job, s
   const { oid, size } = await runInPool(() => lfsUploadEpub(buffer, path));
 
   const statePath = `${JOB_STATE_PREFIX}${job.id}.json`;
-  const stateContent = Buffer.from(JSON.stringify({ job, spec }), "utf8").toString("base64");
+  const stateContent = Buffer.from(JSON.stringify({ job: publicJob(job), spec }), "utf8").toString("base64");
   const lines = [
     JSON.stringify({
       key: "header",
@@ -265,7 +266,7 @@ export async function deleteFromLibrary(path) {
 export async function saveJobState(job, spec) {
   if (!libraryEnabled()) throw new Error("HUGGINGFACE_TOKEN not configured");
   const path = `${JOB_STATE_PREFIX}${job.id}.json`;
-  const content = Buffer.from(JSON.stringify({ job, spec }), "utf8").toString("base64");
+  const content = Buffer.from(JSON.stringify({ job: publicJob(job), spec }), "utf8").toString("base64");
   const lines = [
     JSON.stringify({ key: "header", value: { summary: `Save job state ${job.id}`, description: job.title || "" } }),
     // The commit API's file operation carries base64 content plus an
@@ -306,7 +307,7 @@ export async function saveJobStatesBatch(entries) {
         key: "file",
         value: {
           path: `${JOB_STATE_PREFIX}${job.id}.json`,
-          content: Buffer.from(JSON.stringify({ job, spec: spec || null }), "utf8").toString("base64"),
+          content: Buffer.from(JSON.stringify({ job: publicJob(job), spec: spec || null }), "utf8").toString("base64"),
           encoding: "base64",
         },
       })

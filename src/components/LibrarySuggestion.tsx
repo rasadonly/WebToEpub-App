@@ -85,8 +85,8 @@ export default function LibrarySuggestion({ query }: Props) {
           return (
             <div key={b.id} className="flex items-center gap-3 p-2.5 rounded-xl bg-background border border-border hover:border-primary/30 transition-all">
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-foreground truncate">{b.title}</p>
-                {b.size ? <p className="text-[10px] text-muted-foreground mt-0.5">{(b.size / 1_048_576).toFixed(1)} MB</p> : null}
+                <p className="text-sm font-semibold text-foreground line-clamp-2">{b.title}</p>
+                {b.size ? <p className="text-xs text-muted-foreground mt-0.5">{(b.size / 1_048_576).toFixed(1)} MB</p> : null}
               </div>
               <Button
                 type="button"
@@ -96,16 +96,16 @@ export default function LibrarySuggestion({ query }: Props) {
                 variant={state === 'done' ? 'outline' : 'default'}
                 className={state === 'done' ? 'text-green-600 border-green-600/30' : ''}
               >
-                {state === 'loading' && <Loader2 className="w-3 h-3 animate-spin mr-1" />}
-                {state === 'done' && <CheckCircle2 className="w-3 h-3 mr-1" />}
-                {!state && <Download className="w-3 h-3 mr-1" />}
+                {state === 'loading' && <Loader2 className="animate-spin" />}
+                {state === 'done' && <CheckCircle2 />}
+                {!state && <Download />}
                 {state === 'loading' ? 'Downloading' : state === 'done' ? 'Done!' : 'Download'}
               </Button>
             </div>
           );
         })}
       </div>
-      <p className="mt-2 text-[10px] text-muted-foreground">Not the right book? Dismiss — your search keeps going.</p>
+      <p className="mt-2 text-xs text-muted-foreground">Not the right book? Dismiss — your search keeps going.</p>
     </Card>
   );
 }
