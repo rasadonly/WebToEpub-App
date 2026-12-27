@@ -34,6 +34,8 @@ import { bodyReadAllNovel, tocReadAllNovel } from "./parsers/readallnovel.js";
 import { NOVELROLL_ORIGIN, bodyNovelRoll, tocNovelRoll } from "./parsers/novelroll.js";
 import { NOVELPING_AJAX, NOVELPING_ORIGIN, bodyNovelPing, tocNovelPing } from "./parsers/novelping.js";
 import { tocBlogArchive, tocBlogPage } from "./parsers/blogarchive.js";
+import { bodyBornToBeNovel, tocBornToBeNovel } from "./parsers/borntobenovel.js";
+import { bodyRaeiNovels, tocRaeiNovels } from "./parsers/raeinovels.js";
 import { tocCrescentMoon } from "./parsers/crescentmoon.js";
 import { bodyNovelArrow, tocNovelArrow } from "./parsers/novelarrow.js";
 import { tocNovelFull } from "./parsers/novelfull.js";
@@ -442,6 +444,8 @@ export function siteKey(hostname) {
   if (host.includes("novelnow.com")) return "novelnow";
   if (host.includes("xiaxuenovels.xyz")) return "xiaxuenovels";
   if (host.includes("novelphoenix.com")) return "novelphoenix";
+  if (host.includes("borntobenovel.com")) return "borntobenovel";
+  if (host.includes("raeinovels.com")) return "raeinovels";
   if (host.includes("truyenfull.")) return "truyenfull";
   if (host.includes("skynovels.net")) return "skynovels";
   if (host.includes("chireads.com")) return "chireads";
@@ -598,6 +602,10 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
         return tocNovGo(tocUrl);
       case "novelbuddy":
         return tocNovelBuddy(tocUrl);
+      case "borntobenovel":
+        return tocBornToBeNovel(tocUrl);
+      case "raeinovels":
+        return tocRaeiNovels(tocUrl);
       case "lncrawl":
         return tocLncrawl(tocUrl);
       case "noveli":
@@ -985,6 +993,10 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyNovGo(chapterUrl);
       case "novelbuddy":
         return bodyNovelBuddy(chapterUrl);
+      case "borntobenovel":
+        return bodyBornToBeNovel(chapterUrl);
+      case "raeinovels":
+        return bodyRaeiNovels(chapterUrl);
       case "lncrawl":
         return bodyLncrawl(chapterUrl);
       case "noveli":

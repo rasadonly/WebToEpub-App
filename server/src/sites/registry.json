@@ -22,21 +22,21 @@
    "localWorkerDomains": 14,
    "localWorkerKeys": 15,
    "duplicateCounts": {
-    "single-plugin": 250,
+    "single-plugin": 249,
     "generic-only": 308,
-    "custom-superset": 119,
+    "custom-superset": 120,
     "single-custom": 65,
     "exact-duplicate": 79,
     "single-config": 2,
     "partial-overlap": 1
    },
-   "customHandlerDomains": 184,
+   "customHandlerDomains": 185,
    "generatedWrappers": 39,
    "customInventory": {
-    "siteKeyRules": 92,
+    "siteKeyRules": 94,
     "majorSiteRules": 72,
-    "tocHandlerKeys": 134,
-    "bodyHandlerKeys": 68,
+    "tocHandlerKeys": 136,
+    "bodyHandlerKeys": 70,
     "majorBodySelectorKeys": 86,
     "metaRules": 9,
     "throttlePatterns": 17,
@@ -32133,9 +32133,17 @@
    "domain": "raeinovels.com",
    "supported": false,
    "conversion": {
-    "owner": "plugin",
-    "customFetcher": false,
-    "custom": null,
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "raeinovels",
+     "tocFn": "tocRaeiNovels",
+     "bodyFn": "bodyRaeiNovels",
+     "bodySelector": null,
+     "metaFn": null,
+     "throttled": false,
+     "cfProtected": false
+    },
     "siteConfig": null,
     "pluginParserFiles": [
      "RaeiNovelsParser.js"
@@ -32147,7 +32155,7 @@
     "neverDelete": false,
     "frontendSiteConfig": false,
     "configPluginOverlap": null,
-    "duplicateClass": "single-plugin"
+    "duplicateClass": "custom-superset"
    },
    "search": {
     "engine": false,
