@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CF_WORKER, DIRECT, LOVABLE, pacedGet, pacedSite } from "./src/fetch/paced.js";
-import { smartGetText } from "./src/fetch/http.js";
+import { looksLikeChallenge, smartGetText } from "./src/fetch/http.js";
 import { fetchChapterContent } from "./src/fetcher.js";
 import { mockSite, prose, textOf } from "./test/parsers/_harness.js";
 
@@ -47,7 +47,7 @@ test("paced: every request caught in a block is retried after it, none is lost",
 test("paced: a site that stays blocked is reported as blocked", async (t) => {
   const requests = mockSite(t, { [API]: wall });
   await assert.rejects(pacedGet(API), (e) => e.blocked === true);
-  assert.equal(requests.length, 5);
+  assert.equal(requests.length, 6); // escalating rests wait a long wall out
   await settle();
 });
 
@@ -106,4 +106,58 @@ test("paced: a site that never answered is reported as blocked at once", async (
   mockSite(t, { "https://shut.example.com/1": () => new Response("<title>Just a moment...</title>", { status: 403 }) });
   await assert.rejects(smartGetText("https://shut.example.com/1", 7000, 75000), (e) => e.blocked === true);
   assert.equal(pacedSite("shut.example.com"), null);
+});
+
+const plain429 = () => new Response("Too Many Requests", { status: 429, headers: { "content-type": "text/plain" } });
+
+test("paced: a plain 429 teaches pacing, and a CF host is paced without the dead direct route", async (t) => {
+  let walls = 0;
+  mockSite(t, {
+    "https://novgo.net/0": `<p>${prose("NovGo")}</p>`,
+    // No challenge markers at all: 5 routes in the ordinary sweep, then
+    // both paced proxy routes, then the wall lifts during the rest.
+    "https://novgo.net/1": () => (++walls <= 7 ? plain429() : `<p>${prose("NovGoNext")}</p>`),
+  });
+  assert.equal(pacedSite("novgo.net"), null);
+  await smartGetText("https://novgo.net/0", 7000, 75000);
+  assert.match(await smartGetText("https://novgo.net/1", 7000, 75000), /NovGoNext line 1/);
+  assert.deepEqual(pacedSite("novgo.net")?.routes, [CF_WORKER, LOVABLE]);
+});
+
+test("paced: a Cloudflare Error 1015 page is a challenge and teaches pacing", async (t) => {
+  assert.equal(looksLikeChallenge("<title>Error 1015</title>You are being rate limited"), true);
+  assert.equal(looksLikeChallenge("<title>Chapter 1015</title>She climbed the stairs."), false);
+  let walls = 0;
+  const wall1015 = () => new Response(
+    "<html><head><title>Error 1015</title></head><body>You are being rate limited</body></html>",
+    { status: 403, headers: { "content-type": "text/html" } }
+  );
+  mockSite(t, {
+    "https://ratelimited.example.com/0": `<p>${prose("Limited")}</p>`,
+    "https://ratelimited.example.com/1": () => (++walls <= 8 ? wall1015() : `<p>${prose("LimitedNext")}</p>`),
+  });
+  await smartGetText("https://ratelimited.example.com/0", 7000, 75000);
+  assert.match(await smartGetText("https://ratelimited.example.com/1", 7000, 75000), /LimitedNext line 1/);
+  assert.ok(pacedSite("ratelimited.example.com"));
+});
+
+test("paced: exhausting the walls keeps the learned pacing and recovers, no hopeless ban", async (t) => {
+  let mode = "ok";
+  let walls = 0;
+  mockSite(t, {
+    "https://walled.example.com/0": `<p>${prose("Walled")}</p>`,
+    "https://walled.example.com/1": () => (mode === "wall" && ++walls <= 7 ? plain429() : `<p>${prose("WalledNext")}</p>`),
+    "https://walled.example.com/2": () => (mode === "wall" ? plain429() : `<p>${prose("WalledBack")}</p>`),
+  });
+  await smartGetText("https://walled.example.com/0", 7000, 75000);
+  mode = "wall";
+  assert.match(await smartGetText("https://walled.example.com/1", 7000, 75000), /WalledNext line 1/);
+  assert.ok(pacedSite("walled.example.com"));
+  // The wall now outlasts every escalating rest: still blocked, but the
+  // pacing must survive for the retry instead of being forgotten/banned.
+  await assert.rejects(smartGetText("https://walled.example.com/2", 7000, 75000), (e) => e.blocked === true);
+  assert.ok(pacedSite("walled.example.com"), "learned pacing forgotten after wall exhaustion");
+  mode = "ok";
+  assert.match(await pacedGet("https://walled.example.com/2"), /WalledBack line 1/);
+  assert.ok(pacedSite("walled.example.com"));
 });

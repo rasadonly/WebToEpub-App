@@ -48,3 +48,17 @@ test("pixiv: older www.pixiv.net addresses open the same series", async (t) => {
     assert.deepEqual((await fetchChapterLinks(url)).map((i) => i.title), ["One", "Two"]);
   }
 });
+
+test("pixiv: a restricted series fails honestly, not as doomed chapters", async (t) => {
+  mockSite(t, {
+    [`${AJAX}/series/9/content_titles?last_order=0&order_by=asc`]: { body: [{ id: "21", title: "-----", available: false }, { id: "22", title: "-----", available: false }] },
+  });
+  await assert.rejects(tocPixivNovel(`${SITE}/series/9`), /restricted/);
+});
+
+test("pixiv: restricted works are left out of a readable series", async (t) => {
+  mockSite(t, {
+    [`${AJAX}/series/9/content_titles?last_order=0&order_by=asc`]: { body: [{ id: "21", title: "One", available: true }, { id: "22", title: "-----", available: false }] },
+  });
+  assert.deepEqual((await tocPixivNovel(`${SITE}/series/9`)).map((i) => i.title), ["One"]);
+});

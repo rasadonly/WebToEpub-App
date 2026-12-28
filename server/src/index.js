@@ -1061,7 +1061,7 @@ app.get("/api/toc/stream", async (req, res) => {
 // Premium/paywalled sites we deliberately do not support (his word
 // 22 Dec 2026: webnovel is premium, they will never allow scraping —
 // warn the user and leave it). Checked before any fetch work starts.
-const UNSUPPORTED_PREMIUM_HOSTS = ["webnovel.com"];
+const UNSUPPORTED_PREMIUM_HOSTS = ["webnovel.com", "wbnv.in"];
 function premiumSiteWarning(url) {
   let host = "";
   try { host = new URL(String(url || "")).hostname.toLowerCase(); } catch { return null; }

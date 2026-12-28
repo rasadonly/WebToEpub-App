@@ -441,7 +441,11 @@ export function looksLikeChallenge(text) {
     // chapter content (the old code returned it as a "successful" fetch
     // and the parser then found nothing → "Chapter content appears to be
     // empty").
-    /turnstile|rl-unlock|browsing very quickly/i.test(head)
+    /turnstile|rl-unlock|browsing very quickly/i.test(head) ||
+    // Cloudflare's rate-limit wall (Error 1015, seen on novgo.net
+    // 2026-12-28): anchored on "Error" so a chapter numbered 1015 in a
+    // title is not mistaken for the wall.
+    /Error\s*1015|you are being rate limited/i.test(head)
   );
 }
 
@@ -690,18 +694,22 @@ export async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
           if (r.status === 401 || r.status === 403 || r.status === 429 || r.status === 502) {
             // Bot walls often serve the challenge page WITH the error status,
             // and some proxies report the origin's wall in their own words.
-            // 2026-12-09: 429 included — shanghaifantasy.com serves its
-            // Turnstile rate-limit wall with 429, and a plain 429 without
-            // challenge markers still does not count (looksLikeChallenge
-            // is what increments).
+            // 2026-12-28: a plain 429 from any route is wall evidence by
+            // itself (novgo.net's rate-limit wall carried no challenge
+            // markers, so it never taught pacing and every sweep hammered
+            // the wall again). Other statuses still need the markers.
+            let wall = r.status === 429;
             try {
               const body = await r.text();
               if (looksLikeChallenge(body) || /blocked by anti-bot|anti-bot protection/i.test(body.slice(0, 5000))) {
-                challenged++;
-                sawChallenge = true;
+                wall = true;
               }
             } catch {
-              /* body unreadable — not evidence either way */
+              /* body unreadable — the status alone still counts for 429 */
+            }
+            if (wall) {
+              challenged++;
+              sawChallenge = true;
             }
           }
           lastErr = new Error(`HTTP ${r.status}`);
@@ -732,7 +740,13 @@ export async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
       // clear error instead of churning through every fallback for minutes.
       // A site that answered a moment ago blocks our speed, not us: go on at
       // a pace it accepts. Firecrawl's own sites have their route for this.
-      if (challenged && !firecrawlHost(host) && learnPace(host, proxyOrderFor(host).filter((p) => PACED_ROUTES.has(p)))) return await paced();
+      // Direct is dead weight for a CF-protected host (the interstitial
+      // always answers there), so paced retries only use the proxies
+      // that can actually open it.
+      const pacedRoutes = proxyOrderFor(host).filter(
+        (p) => PACED_ROUTES.has(p) && (p !== "" || !isCfProtected(host))
+      );
+      if (challenged && !firecrawlHost(host) && learnPace(host, pacedRoutes)) return await paced();
       if (challenged >= 2) wallSweeps++;
       else wallSweeps = 0;
       if (wallSweeps >= 2 || challenged >= 4) {
@@ -781,7 +795,8 @@ export async function smartGetText(url, timeoutMs = 7000, deadlineMs = 17000, op
   let t;
   // On a paced site the wait for a turn counts too, so allow for it. Urgent
   // callers (search, chapter lists) go first and keep their own limit.
-  if (!opts.urgent && pacedSite(new URL(url).hostname)) deadlineMs = Math.max(deadlineMs, 150_000);
+  // Escalating paced rests can take ~3 minutes to wait a long wall out.
+  if (!opts.urgent && pacedSite(new URL(url).hostname)) deadlineMs = Math.max(deadlineMs, 240_000);
   const deadline = new Promise((_, rej) => { t = setTimeout(() => rej(new Error("deadline")), deadlineMs); });
   try {
     return await Promise.race([httpGet(url, {}, timeoutMs, opts).then((r) => r.text()), deadline]);

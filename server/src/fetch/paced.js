@@ -1,7 +1,8 @@
 // Fetching for sites whose Cloudflare rule blocks an address that asks too
-// fast. Such a block lasts ~10 s and swallows every quick retry, so all
-// requests to the site (every job, the reader, search) share one allowance
-// here, and a blocked request waits the block out instead of failing.
+// fast. Such a block lasts ~10 s (a 1015 rate-limit wall can last ~60 s)
+// and swallows every quick retry, so all requests to the site (every job,
+// the reader, search) share one allowance here, and a blocked request
+// waits the block out instead of failing.
 //
 // Measured 27 Dec 2026, per address: noveli.to blocks after ~7 requests in
 // 10 s (6 per 10.5 s ran clean), novelphoenix.com after ~15 (13 ran clean).
@@ -18,7 +19,8 @@ const SITES = [
   { host: "novelphoenix.com", max: 13, windowMs: 10_200 },
 ];
 const REST_MS = 11_000;
-const MAX_WALLS = 5;
+const REST_MAX_MS = 60_000;
+const MAX_WALLS = 6;
 
 const states = new Map(); // host -> { used, resting, queue, preferred }
 
@@ -28,7 +30,6 @@ const states = new Map(); // host -> { used, resting, queue, preferred }
 const LEARNED = { max: 8, windowMs: 10_500, keepMs: 30 * 60_000 };
 const learned = new Map(); // host -> { host, max, windowMs, routes, until }
 const lastAnswer = new Map(); // host -> when a page last came through
-const hopeless = new Map(); // host -> until when pacing is not worth trying
 
 export function pacedSite(host) {
   const h = String(host || "").toLowerCase();
@@ -53,7 +54,7 @@ export function noteAnswer(host) {
  *  so that it is our speed it objects to: it is paced from now on. */
 export function learnPace(host, routes) {
   if (pacedSite(host)) return true;
-  if (Date.now() - (lastAnswer.get(host) || 0) > 10 * 60_000 || (hopeless.get(host) || 0) > Date.now()) return false;
+  if (Date.now() - (lastAnswer.get(host) || 0) > 10 * 60_000) return false;
   remember(learned, host, { host, ...LEARNED, routes, until: Date.now() + LEARNED.keepMs });
   console.log(`[paced] ${host} blocks fast requests, slowing down`);
   return true;
@@ -62,7 +63,7 @@ export function learnPace(host, routes) {
 function stateOf(site) {
   let st = states.get(site.host);
   if (!st) {
-    st = { used: 0, resting: false, queue: [], preferred: new Map() };
+    st = { used: 0, resting: false, queue: [], preferred: new Map(), wallStreak: 0, lastRestAt: 0 };
     states.set(site.host, st);
   }
   return st;
@@ -85,10 +86,18 @@ function takeTurn(site, st, urgent) {
   });
 }
 
+// Rests escalate while the wall holds (11 s doubling to a 60 s cap) so a
+// long 1015 wall is waited out instead of re-tripped every 11 s; a success
+// or a quiet spell resets the escalation. Only paced hosts ever rest, so
+// healthy sites keep full speed.
 function rest(site, st) {
   if (st.resting) return;
+  if (Date.now() - st.lastRestAt > 10 * 60_000) st.wallStreak = 0;
+  const ms = Math.min(REST_MAX_MS, REST_MS * 2 ** st.wallStreak);
+  st.wallStreak++;
+  st.lastRestAt = Date.now();
   st.resting = true;
-  setTimeout(() => { st.resting = false; pump(site, st); }, REST_MS);
+  setTimeout(() => { st.resting = false; pump(site, st); }, ms);
 }
 
 async function fetchRoute(route, url, headers, timeoutMs) {
@@ -141,6 +150,7 @@ export async function pacedGet(url, {
         ...headers,
       }, timeoutMs));
       st.preferred.set(key, route);
+      st.wallStreak = 0;
       if (site.until) site.until = Date.now() + LEARNED.keepMs;
       recordFetch(route ? "proxy" : "direct");
       return out;
@@ -170,7 +180,10 @@ export async function pacedGet(url, {
     }
   }
   if (walls) {
-    if (learned.delete(site.host)) remember(hopeless, site.host, Date.now() + 10 * 60_000);
+    // Keep the learned pacing: forgetting it (and banning re-learning as
+    // "hopeless") sent the next request back at full speed into the same
+    // wall. The site is still paced when the job retries.
+    if (site.until) site.until = Date.now() + LEARNED.keepMs;
     throw Object.assign(
       new Error("Site is blocked by anti-bot protection (Cloudflare challenge) on all routes"),
       { blocked: true }

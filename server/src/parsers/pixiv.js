@@ -11,7 +11,15 @@ export async function tocPixivNovel(url) {
     const json = await getJson(
       `https://www.pixiv.net/ajax/novel/series/${seriesId}/content_titles?last_order=0&order_by=asc`
     );
-    const works = Array.isArray(json?.body) ? json.body : [];
+    const all = Array.isArray(json?.body) ? json.body : [];
+    // Restricted (login / age-gated) works come back unavailable with masked
+    // titles and empty text (28 Dec 2026: a 63-chapter series, all "-----",
+    // every chapter failed). List only readable works; if none are, say so
+    // honestly instead of manufacturing 63 doomed chapters.
+    const works = all.filter((w) => w.available !== false && !/^-+$/.test(String(w.title || "").trim()));
+    if (all.length && !works.length) {
+      throw new Error("Pixiv: this series is restricted (login or age-gated) — its chapters can't be read without an account. Please use a free public series instead.");
+    }
     if (works.length) {
       return works.map((w, i) => ({
         url: `https://novel.pixiv.net/works/${w.id}`,
@@ -48,6 +56,6 @@ export async function bodyPixivNovel(url) {
     .filter(Boolean)
     .map((line) => /^\[chapter:.*\]$/.test(line) ? `<h3>${line.slice(9, -1)}</h3>` : `<p>${line}</p>`)
     .join("\n");
-  if (!html) throw new Error("Pixiv: this chapter has no readable content");
+  if (!html) throw new Error("Pixiv: this chapter has no readable content (it may be login or age-restricted)");
   return html;
 }

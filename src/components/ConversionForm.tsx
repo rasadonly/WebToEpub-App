@@ -121,7 +121,7 @@ export default function ConversionForm({ showHeading = true, onSubmit, isConvert
       const host = new URL(s.trim()).hostname.toLowerCase();
       if (/(^|\.)wtr-lab\.com$/.test(host)) return 'WTR-LAB';
       if (/(^|\.)ranobes\.(top|net)$/.test(host)) return 'Ranobes';
-      if (/(^|\.)webnovel\.com$/.test(host)) return 'Webnovel';
+      if (/(^|\.)webnovel\.com$/.test(host) || host === 'wbnv.in') return 'Webnovel';
       return null;
     } catch { return null; }
   };

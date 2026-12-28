@@ -556,7 +556,7 @@ async function firecrawlToc(tocUrl) {
 
 // Premium/paywalled hosts are unsupported everywhere, enforced here so
 // no endpoint or parser path can reach them (22 Dec 2026).
-const PREMIUM_HOSTS = ["webnovel.com"];
+const PREMIUM_HOSTS = ["webnovel.com", "wbnv.in"]; // wbnv.in is Webnovel's short-link domain (28 Dec 2026)
 export function assertNotPremium(url) {
   let host = "";
   try { host = new URL(String(url || "")).hostname.toLowerCase(); } catch { return; }
