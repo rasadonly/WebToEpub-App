@@ -271,14 +271,24 @@ class NovelniceParser extends MadaraParser {
         }
         if (!slug) return super.getChapterUrls(dom);
         let byNum = new Map();
-        for (let page = 1; page <= 80; page++) {
-            let pageDom;
+        // Page 1 states the page count ("Page 1 / 27"); fetch the rest
+        // 3 at a time. Sequentially, a 2,600-chapter book outlived the
+        // reader's wait and failed (2026-12-28).
+        let totalPages = 0;
+        const fetchPage = async (page) => {
             try {
-                pageDom = (await HttpClient.fetchHtml(`https://novelnice.com/read/${slug}/chapters?page=${page}`)).responseXML;
+                return (await HttpClient.fetchHtml(`https://novelnice.com/read/${slug}/chapters?page=${page}`)).responseXML;
             } catch (e) {
-                break;
+                return null;
             }
+        };
+        for (let page = 1; page <= 80; page++) {
+            let pageDom = await fetchPage(page);
             if (!pageDom) break;
+            if (page === 1) {
+                let pm = (pageDom.body ? pageDom.body.textContent : "").match(/Page\s+1\s*\/\s*(\d+)/);
+                if (pm) totalPages = Math.min(80, parseInt(pm[1], 10));
+            }
             let added = 0;
             for (let a of pageDom.querySelectorAll('a[href*="/chapter-"]')) {
                 let cm = (a.getAttribute("href") || "").match(new RegExp(`/read/${slug}/chapter-(\\d+)`, "i"));
@@ -296,6 +306,34 @@ class NovelniceParser extends MadaraParser {
                 added++;
             }
             if (added === 0) break;
+            if (totalPages > page) {
+                // Remaining stated pages, 3 at a time, merged in page order
+                // by the sort below. A page that fails leaves a gap the
+                // count check after the loop reports as incomplete.
+                let rest = [];
+                for (let p = page + 1; p <= totalPages; p++) rest.push(p);
+                for (let i = 0; i < rest.length; i += 3) {
+                    let doms = await Promise.all(rest.slice(i, i + 3).map(fetchPage));
+                    for (let d of doms) {
+                        if (!d) continue;
+                        for (let a of d.querySelectorAll('a[href*="/chapter-"]')) {
+                            let cm = (a.getAttribute("href") || "").match(new RegExp(`/read/${slug}/chapter-(\\d+)`, "i"));
+                            if (!cm) continue;
+                            let n = parseInt(cm[1], 10);
+                            if (byNum.has(n)) continue;
+                            let ps = a.querySelectorAll("p");
+                            let sub = ps.length > 1 ? ps[1].textContent.replace(/\s+/g, " ").trim() : "";
+                            sub = sub.replace(new RegExp(`^${n}\\s+Chapter\\s+${n}\\s+`, "i"), "").replace(new RegExp(`^Chapter\\s+${n}\\s*[:\\-]?\\s*`, "i"), "");
+                            byNum.set(n, {
+                                sourceUrl: `https://novelnice.com/read/${slug}/chapter-${n}`,
+                                title: sub ? `Chapter ${n}: ${sub}` : `Chapter ${n}`,
+                                newArc: null
+                            });
+                        }
+                    }
+                }
+                break;
+            }
         }
         if (byNum.size === 0) return super.getChapterUrls(dom);
         return [...byNum.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);

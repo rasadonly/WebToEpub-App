@@ -19,6 +19,29 @@ test("novelnice: walks the list pages, cleans titles and ignores other books", a
   ]);
 });
 
+test("novelnice: reads every stated list page, not just until a short one", async (t) => {
+  const requests = mockSite(t, {
+    [`${BOOK}/chapters?page=1`]: row(1, "Chapter 1: Sun") + `<span>Page 1 / 3</span>`,
+    [`${BOOK}/chapters?page=2`]: row(2, "Chapter 2: Rain"),
+    [`${BOOK}/chapters?page=3`]: row(3, "Chapter 3: Snow"),
+  });
+  assert.deepEqual((await tocNovelNice(BOOK)).map((c) => c.title), [
+    "Chapter 1: Sun",
+    "Chapter 2: Rain",
+    "Chapter 3: Snow",
+  ]);
+  // Exactly the stated pages: no speculative page 4 probe.
+  assert.equal(requests.filter((r) => r.url.includes("/chapters?")).length, 3);
+});
+
+test("novelnice: an empty stated list page is incomplete, never a short list", async (t) => {
+  mockSite(t, {
+    [`${BOOK}/chapters?page=1`]: row(1, "Chapter 1: Sun") + `<span>Page 1 / 2</span>`,
+    [`${BOOK}/chapters?page=2`]: `<p>Just a moment...</p>`,
+  });
+  await assert.rejects(() => tocNovelNice(BOOK), (e) => /^Incomplete /.test(e.message));
+});
+
 test("novelnice: removes the doubled heading and the page around the text", async (t) => {
   mockSite(t, { [`${BOOK}/chapter-1`]: `<nav>Menu</nav><div class="chapter-prose"><p>1: Chapter 1: Sun 1: Chapter 1: Sun When morning came.</p><p>Next line.</p></div><footer>Comments</footer>` });
   assert.equal(textOf(await bodyNovelNice(`${BOOK}/chapter-1`)), "When morning came. Next line.");

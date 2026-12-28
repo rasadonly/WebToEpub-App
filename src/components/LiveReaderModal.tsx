@@ -82,9 +82,12 @@ export function LiveReaderModal({ url, open, onClose }: LiveReaderModalProps) {
     let timer = 0;
     try {
       // Server first: the same chapter parsers the EPUB converter uses. If it
-      // cannot answer within 30 s (some sites block it), read in the browser.
+      // cannot answer within 90 s (some sites block it), read in the browser.
+      // Big books legitimately take longer than 30 s to list (NovelNice:
+      // 2,604 chapters took 27-41 s on prod, 2026-12-28), and abandoning the
+      // server then only handed the same slow walk to the browser parser.
       const tooLong = new Promise<never>((_, reject) => {
-        timer = window.setTimeout(() => reject(new Error('The server took too long')), 30_000);
+        timer = window.setTimeout(() => reject(new Error('The server took too long')), 90_000);
       });
       const { chapters: list, meta } = await Promise.race([backendToc(target), tooLong]);
       if (!current()) return;
