@@ -18,7 +18,7 @@ export async function tocPixivNovel(url) {
     // honestly instead of manufacturing 63 doomed chapters.
     const works = all.filter((w) => w.available !== false && !/^-+$/.test(String(w.title || "").trim()));
     if (all.length && !works.length) {
-      throw new Error("Pixiv: this series is restricted (login or age-gated) — its chapters can't be read without an account. Please use a free public series instead.");
+      throw Object.assign(new Error("Pixiv: this series is restricted (login or age-gated) — its chapters can't be read without an account. Please use a free public series instead."), { restricted: true });
     }
     if (works.length) {
       return works.map((w, i) => ({

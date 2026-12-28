@@ -875,7 +875,7 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
     } catch (e) {
       // A proven bot wall applies to every fallback too — don't re-churn.
       // Nor may a list known to be partial be swapped for a guessed one.
-      if (e?.blocked || isIncomplete(e)) throw e;
+      if (e?.blocked || e?.restricted || e?.premiumSite || isIncomplete(e)) throw e;
       console.warn("[fetcher] dedicated TOC parser failed", key, e?.message || e);
     }
   }
@@ -905,12 +905,12 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
       const linked = await tocBlogPage(tocUrl);
       if (linked.length) { recordToc("blog-page", linked.length); return withMainFirst(linked); }
     } catch (e) {
-      if (e?.blocked || isIncomplete(e)) throw e;
+      if (e?.blocked || e?.restricted || e?.premiumSite || isIncomplete(e)) throw e;
     }
   }
   const tocOut = {};
   const items = await tocFromConfig(tocUrl, config, linkSelector, tocOut).catch((e) => {
-    if (e?.blocked || isIncomplete(e)) throw e;
+    if (e?.blocked || e?.restricted || e?.premiumSite || isIncomplete(e)) throw e;
     return [];
   });
   if (items.length) { recordToc(tocOut.layer || "generic", items.length); return withMainFirst(isJonaxx ? cleanJonaxxToc(items) : items); }
