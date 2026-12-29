@@ -1530,7 +1530,15 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
     ? fetchWholePage(c.url)
     : fetchChapterContent(c.url, selector || detectedSelector);
 
-  const results = await mapPool(list, poolSize, async (c, i) => {
+  // Paced wall-waiting (rests escalating to 60 s, 6 walls, route timeouts)
+  // can hold one chapter >5 min with no completion — ranovel.com job died
+  // "Stalled" at 1/273 while actively waiting out its interstitial. Keep
+  // progress fresh while chapters are in flight; lastStepAt is untouched,
+  // so a truly wedged step still trips JOB_STEP_MAX_MS.
+  const chapterHeartbeat = setInterval(() => { job.lastProgressAt = Date.now(); }, 60_000);
+  let results;
+  try {
+  results = await mapPool(list, poolSize, async (c, i) => {
 
     if (stopped() || antiBotBlocked || tooManyFailures || bookGone) return null;
     try {
@@ -1595,6 +1603,9 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
       return null;
     }
   });
+  } finally {
+    clearInterval(chapterHeartbeat);
+  }
 
   // The book vanished mid-job: 10 chapters in a row answered HTTP 404.
   // Say so plainly instead of blaming anti-bot protection.
