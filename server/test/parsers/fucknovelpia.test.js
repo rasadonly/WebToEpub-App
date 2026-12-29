@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fuckNovelpiaChapters } from "../../src/parsers/fucknovelpia.js";
+import { bodyFuckNovelpia, fuckNovelpiaChapters } from "../../src/parsers/fucknovelpia.js";
 import { extractChapterFromHtml } from "../../src/fetch/generic.js";
-import { textOf } from "./_harness.js";
+import { mockSite, textOf } from "./_harness.js";
 
 const TOC = "https://fucknovelpia.com/novel/demo-book";
 const HASH = "22f7bfda33ee7e4169480e3fa94429de43d61039";
@@ -31,4 +31,12 @@ test("fucknovelpia: chapter prose extracts from #reader only", () => {
   const out = extractChapterFromHtml(html, `https://fucknovelpia.com/chapter.php?hash=${HASH}&ch=0002`, "fucknovelpia", "#reader");
   assert.match(textOf(out), /invented veteran/);
   assert.doesNotMatch(textOf(out), /Reading settings/);
+});
+
+test("fucknovelpia: anti-ripper notice is an honest error, never chapter text", async (t) => {
+  const url = `https://fucknovelpia.com/chapter.php?hash=${HASH}&ch=0040`;
+  mockSite(t, {
+    [url]: `<html><body><div class="reader" id="reader"><p>Automated chapter extraction (WebToEpub, Epublifier, browser userscripts, and CLI rippers) is disabled on FuckNovelpia. Please read chapters directly in your browser or sign in to download official EPUBs within your daily account quota.</p></div></body></html>`,
+  });
+  await assert.rejects(bodyFuckNovelpia(url), /blocks automated chapter extraction/);
 });

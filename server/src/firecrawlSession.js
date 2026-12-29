@@ -30,10 +30,13 @@ const IDLE_CLOSE_MS = 10 * 60 * 1000;
 // alicesw.com added 22 Dec: chapter API demands a browser reader
 // ticket (READER_TICKET_REQUIRED) and chapter pages carry no prose
 // in HTML; only a real browser session gets text.
-// fucknovelpia.com added 29 Dec 2026: novel pages anon-cached, but
-// chapter.php is Cloudflare-challenged on datacenter IPs; chapters are
-// free/no-login and a Firecrawl scrape returned full prose (5,617 words).
-const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "novelcool.com", "alicesw.com", "fucknovelpia.com"];
+// fucknovelpia.com deliberately NOT a Firecrawl host (29 Dec 2026):
+// chapters are free/no-login and a plain scrape returned full prose,
+// but the session in-page fetch gets the site's explicit anti-ripper
+// notice ("Automated chapter extraction (WebToEpub, ...) is disabled
+// on FuckNovelpia"), so the route only burns credits. See
+// parsers/fucknovelpia.js.
+const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "novelcool.com", "alicesw.com"];
 const HOSTS = (process.env.FIRECRAWL_HOSTS || "")
   .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 // Env hosts extend the defaults instead of replacing them, so a host
