@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dedupeLibraryBooks } from './libraryDedupe.ts';
+import { dedupeLibraryBooks, chaptersFromLibraryPath } from './libraryDedupe.ts';
 
 const book = (id, title, size, date, chapters) => ({
   id, title, size, uploadedAt: `${date}T00:00:00Z`, ...(chapters ? { chapters } : {}),
@@ -48,4 +48,11 @@ test('equal size: newest wins; winners list newest-first; CJK titles kept', () =
     book('e', '武圣', 700_000, '2026-12-10'),
   ]);
   assert.deepEqual(out.map((x) => x.id), ['b', 'd', 'c', 'e']);
+});
+
+test('chapter marker parsed from library path; old paths have none', () => {
+  assert.equal(chaptersFromLibraryPath('books/2026-12-29/shadow-slave-ch3282-i4rli0.epub'), 3282);
+  assert.equal(chaptersFromLibraryPath('books/2026-12-06/shadow-slave-abc123.epub'), undefined);
+  // A title ending in -ch12 without the random suffix is not a marker.
+  assert.equal(chaptersFromLibraryPath('books/2026-12-29/my-ch12.epub'), undefined);
 });

@@ -3,7 +3,7 @@ import { getBackendUrl } from '@/utils/backend';
 import { getRecentDownloads } from '@/utils/recentDownloads';
 import { SUPPORTED_HOST_SET } from '../supportedHosts';
 import { isChapterResult, resultKey } from '../novelSearch';
-import { dedupeLibraryBooks } from '../libraryDedupe';
+import { dedupeLibraryBooks, chaptersFromLibraryPath } from '../libraryDedupe';
 
 // Objects of the plugin engine in the hidden iframe: plain, untyped JavaScript.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -997,6 +997,7 @@ export interface LibraryBook {
   description: string;
   coverUrl?: string;
   size?: number;
+  chapters?: number;
   uploadedAt?: string;
   /** Opaque handle we pass back to library functions to trigger downloads. */
   handle: unknown;
@@ -1146,7 +1147,7 @@ function prettyTitleFromPath(path: string): string {
   return cleanBookTitle(
     file
       .replace(/\.epub(\.txt)?$/i, '')
-      .replace(/-[a-z0-9]{6}$/i, '')
+      .replace(/(-ch\d+)?-[a-z0-9]{6}$/i, '')
       .replace(/[_-]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
@@ -1354,6 +1355,7 @@ function buildCommunityBooks(list: (HFTreeEntry & { repoId: string })[]): Librar
         author: '',
         description: '',
         size: item.size,
+        chapters: chaptersFromLibraryPath(item.path),
         uploadedAt: dateMatch ? `${dateMatch[1]}T00:00:00Z` : undefined,
         handle: { epubPath: item.path, repoId: item.repoId },
         source: 'hf' as const,

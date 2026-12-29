@@ -140,11 +140,22 @@ async function lfsUploadEpub(buffer, path) {
   return { oid, size };
 }
 
-function libraryEpubPath(filename) {
+// Chapter count rides in the filename as a -ch<N> marker before the
+// random suffix (29 Dec 2026): the library index carries only path+size,
+// so the path itself is the durable metadata — no extra HF commit, and
+// the frontend dedupe can prefer the most-chapters copy exactly instead
+// of guessing from bytes. Old copies have no marker; size stays their
+// proxy. Duplicates are kept by design — this only picks the display.
+export function chapterMarker(chapters) {
+  const n = Math.floor(Number(chapters));
+  return Number.isFinite(n) && n > 0 ? `-ch${n}` : "";
+}
+
+export function libraryEpubPath(filename, chapters) {
   const base = slug(filename.replace(/\.epub$/i, ""));
   const stamp = new Date().toISOString().slice(0, 10);
   const rand = Math.random().toString(36).slice(2, 8);
-  return { path: `books/${stamp}/${base}-${rand}.epub`, base };
+  return { path: `books/${stamp}/${base}${chapterMarker(chapters)}-${rand}.epub`, base };
 }
 
 function libraryEpubUrls(path) {
@@ -164,7 +175,7 @@ export async function uploadToLibrary(buffer, filename, meta = {}) {
   if (buffer.length < 100 * 1024) throw new Error("file too small for community library (min 100 KB)");
   if (buffer.length > MAX_BYTES) throw new Error("file too large for the library");
 
-  const { path, base } = libraryEpubPath(filename);
+  const { path, base } = libraryEpubPath(filename, meta.chapters);
   const { oid, size } = await lfsUploadEpub(buffer, path);
 
   const lines = [
@@ -172,7 +183,7 @@ export async function uploadToLibrary(buffer, filename, meta = {}) {
       key: "header",
       value: {
         summary: `Add ${meta.title || base}`,
-        description: [meta.author && `Author: ${meta.author}`, meta.source && `Source: ${meta.source}`]
+        description: [meta.author && `Author: ${meta.author}`, meta.source && `Source: ${meta.source}`, chapterMarker(meta.chapters) && `Chapters: ${Math.floor(Number(meta.chapters))}`]
           .filter(Boolean)
           .join("\n"),
       },
@@ -202,7 +213,7 @@ export async function uploadToLibraryWithJobState(buffer, filename, meta, job, s
   if (buffer.length < 100 * 1024) throw new Error("file too small for community library (min 100 KB)");
   if (buffer.length > MAX_BYTES) throw new Error("file too large for the library");
 
-  const { path, base } = libraryEpubPath(filename);
+  const { path, base } = libraryEpubPath(filename, meta.chapters);
   const { oid, size } = await runInPool(() => lfsUploadEpub(buffer, path));
 
   const statePath = `${JOB_STATE_PREFIX}${job.id}.json`;
@@ -212,7 +223,7 @@ export async function uploadToLibraryWithJobState(buffer, filename, meta, job, s
       key: "header",
       value: {
         summary: `Add ${meta.title || base} (+ job state)`,
-        description: [meta.author && `Author: ${meta.author}`, meta.source && `Source: ${meta.source}`]
+        description: [meta.author && `Author: ${meta.author}`, meta.source && `Source: ${meta.source}`, chapterMarker(meta.chapters) && `Chapters: ${Math.floor(Number(meta.chapters))}`]
           .filter(Boolean)
           .join("\n"),
       },

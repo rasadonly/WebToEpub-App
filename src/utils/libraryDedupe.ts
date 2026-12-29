@@ -2,12 +2,13 @@
 //
 // Duplicate copies are kept in storage on purpose (owner's choice,
 // 29 Dec 2026) — only the DISPLAYED copy per title matters, and it must
-// be the biggest / most-chapters one. The library index carries only
-// path + size (no chapter counts for the ~56k stored copies), so size is
-// the chapters proxy: more chapters = a bigger EPUB in practice. If a
-// copy ever carries a real chapter count and both copies being compared
-// have one, chapters win over bytes (an image-heavy copy can outweigh a
-// longer text-only one). Date only breaks ties.
+// be the biggest / most-chapters one. New uploads record their chapter
+// count in the filename (-ch<N> marker, 29 Dec 2026) and the index
+// carries the path, so counts survive with no extra metadata store.
+// When both copies being compared carry a count, chapters win over
+// bytes (an image-heavy copy can outweigh a longer text-only one).
+// Older copies have no marker: size stays their chapters proxy. Date
+// only breaks ties.
 //
 // The old logic sorted newest-first and kept the first copy per title,
 // so a fresh 95-chapter conversion hid an older 3,282-chapter copy.
@@ -46,4 +47,11 @@ export function dedupeLibraryBooks<T extends DedupableBook>(books: T[]): T[] {
   return Array.from(best.values()).sort(
     (a, b) => (b.uploadedAt || '').localeCompare(a.uploadedAt || '') || (b.size || 0) - (a.size || 0)
   );
+}
+
+/** Chapter count recorded in a library filename (-ch<N> marker), if any. */
+export function chaptersFromLibraryPath(path: string): number | undefined {
+  const m = String(path || '').match(/-ch(\d+)-[a-z0-9]{6}\.epub(\.txt)?$/i);
+  const n = m ? Number(m[1]) : 0;
+  return n > 0 ? n : undefined;
 }

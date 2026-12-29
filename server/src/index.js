@@ -374,7 +374,7 @@ function titleFromLibraryPath(p) {
   return cleanBookTitle(
     file
       .replace(/\.epub(\.txt)?$/i, "")
-      .replace(/-[a-z0-9]{6}$/i, "")
+      .replace(/(-ch\d+)?-[a-z0-9]{6}$/i, "")
       .replace(/[_-]+/g, " ")
       .trim()
   );
@@ -416,6 +416,7 @@ app.post("/api/library/share", express.raw({ type: "*/*", limit: "45mb" }), asyn
     // bigger file AND more chapters than the biggest stored copy. Any doubt
     // (unreadable EPUB, unknown chapter counts, index unavailable) keeps
     // the stored copy and simply thanks the sharer.
+    const sharedChapters = await countEpubChapters(buf).catch(() => 0);
     const copies = await findLibraryCopies(title).catch((e) => {
       console.warn("[library-share] copy lookup failed:", e.message);
       return [];
@@ -426,7 +427,7 @@ app.post("/api/library/share", express.raw({ type: "*/*", limit: "45mb" }), asyn
       let newChapters = 0;
       let oldChapters = 0;
       if (buf.length > biggest.size) {
-        newChapters = await countEpubChapters(buf);
+        newChapters = sharedChapters;
         if (newChapters > 0) {
           const existing = await downloadFromLibrary(biggest.path).catch(() => null);
           if (existing) {
@@ -445,7 +446,7 @@ app.post("/api/library/share", express.raw({ type: "*/*", limit: "45mb" }), asyn
       }
       // Save the better copy first, then remove the old ones, so the title
       // is never missing from the library in between.
-      const out = await uploadToLibrary(buf, `${title}.epub`, { title, source: "forum-share", author: by });
+      const out = await uploadToLibrary(buf, `${title}.epub`, { title, source: "forum-share", author: by, chapters: sharedChapters });
       const removed = [];
       for (const c of copies) {
         try {
@@ -459,7 +460,7 @@ app.post("/api/library/share", express.raw({ type: "*/*", limit: "45mb" }), asyn
       return res.json({ ok: true, action: "replaced", path: out.path, url: out.url, removed, newChapters, oldChapters });
     }
 
-    const out = await uploadToLibrary(buf, `${title}.epub`, { title, source: "forum-share", author: by });
+    const out = await uploadToLibrary(buf, `${title}.epub`, { title, source: "forum-share", author: by, chapters: sharedChapters });
     refreshLibraryIndex();
     res.json({ ok: true, action: "saved", path: out.path, url: out.url });
   } catch (e) {
@@ -1722,6 +1723,9 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
 
   job.file = file;
   job.size = (await fs.promises.stat(file)).size;
+  // Real chapters packed (missing-chapter notices excluded) — recorded
+  // in the library filename so display dedupe can pick most-chapters.
+  const packedChapters = chapters.filter((c) => !c.missing).length;
 
   if (stopped()) {
     await fs.promises.unlink(file).catch(() => {});
@@ -1761,7 +1765,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
         return uploadToLibraryWithJobState(
           buffer,
           job.filename,
-          { title: metadata.title, author: metadata.author, source: tocUrl },
+          { title: metadata.title, author: metadata.author, source: tocUrl, chapters: packedChapters },
           doneJob,
           spec,
           uploadPool.run
@@ -2084,7 +2088,7 @@ async function saveSpaceEpub(spaceFileUrl, title) {
   const epubTitleText = await epubTitle(buffer);
   const finalTitle = (epubTitleText || title || "book").trim() || "book";
   const filename = `${sanitizeFilename(finalTitle)}.epub`;
-  const up = await uploadToLibrary(buffer, filename, { title: finalTitle });
+  const up = await uploadToLibrary(buffer, filename, { title: finalTitle, chapters: await countEpubChapters(buffer).catch(() => 0) });
   return { libraryUrl: up.url, libraryPageUrl: up.pageUrl, path: up.path };
 }
 
