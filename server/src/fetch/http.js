@@ -427,6 +427,11 @@ export function looksLikeChallenge(text) {
   const head = String(text || "").slice(0, 5000);
   return (
     /<title>\s*Just a moment/i.test(head) ||
+    // 2026-12-29: ranovel.com serves a "One moment, please..." reload
+    // interstitial (HTTP 200) to datacenter IPs. Undetected, it parsed as
+    // empty content and chapter fetches retried until the idle watchdog
+    // killed the job as "Stalled" at 1/273.
+    /<title>\s*One moment, please/i.test(head) ||
     // Cloudflare block pages ("Attention Required! | Cloudflare" / "Sorry,
     // you have been blocked") can be returned with HTTP 200 by rewriting
     // proxies — they must be treated as a block, not as page content.

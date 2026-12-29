@@ -127,6 +127,9 @@ test("paced: a plain 429 teaches pacing, and a CF host is paced without the dead
 test("paced: a Cloudflare Error 1015 page is a challenge and teaches pacing", async (t) => {
   assert.equal(looksLikeChallenge("<title>Error 1015</title>You are being rate limited"), true);
   assert.equal(looksLikeChallenge("<title>Chapter 1015</title>She climbed the stairs."), false);
+  // ranovel.com reload interstitial (2026-12-29)
+  assert.equal(looksLikeChallenge("<title>One moment, please...</title>"), true);
+  assert.equal(looksLikeChallenge("<title>One Moment in Time</title>She waited."), false);
   let walls = 0;
   const wall1015 = () => new Response(
     "<html><head><title>Error 1015</title></head><body>You are being rate limited</body></html>",
