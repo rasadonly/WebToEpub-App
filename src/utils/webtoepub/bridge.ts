@@ -3,6 +3,7 @@ import { getBackendUrl } from '@/utils/backend';
 import { getRecentDownloads } from '@/utils/recentDownloads';
 import { SUPPORTED_HOST_SET } from '../supportedHosts';
 import { isChapterResult, resultKey } from '../novelSearch';
+import { dedupeLibraryBooks } from '../libraryDedupe';
 
 // Objects of the plugin engine in the hidden iframe: plain, untyped JavaScript.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1357,21 +1358,12 @@ function buildCommunityBooks(list: (HFTreeEntry & { repoId: string })[]): Librar
         handle: { epubPath: item.path, repoId: item.repoId },
         source: 'hf' as const,
       };
-    })
-    .sort((a, b) => (b.uploadedAt || '').localeCompare(a.uploadedAt || '') || (b.size || 0) - (a.size || 0));
+    });
 
-  // Deduplicate books by title (keeps the newest/largest release per title)
-  const seen = new Map<string, LibraryBook>();
-  for (const book of books) {
-    // Non-Latin titles (e.g. Chinese/Korean) normalize to an empty string;
-    // keep them under their unique path instead of silently dropping them.
-    const key = book.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '') || book.id;
-    if (!seen.has(key)) {
-      seen.set(key, book);
-    }
-  }
-
-  return Array.from(seen.values());
+  // Display one copy per title: the biggest / most-chapters one, however
+  // old it is. Duplicates stay in storage; a newer small conversion must
+  // never hide the complete copy (see libraryDedupe.ts).
+  return dedupeLibraryBooks(books);
 }
 
 
