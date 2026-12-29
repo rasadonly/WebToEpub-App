@@ -17,7 +17,6 @@
 // out of supportedDomains and the Firecrawl host list.
 import { parseHtml } from "../fetch/html.js";
 import { smartGetText } from "../fetch/http.js";
-import { bodyGeneric } from "../fetch/generic.js";
 
 export const FUCKNOVELPIA_BLOCKED =
   "FuckNovelpia blocks automated chapter extraction (it names WebToEpub explicitly) — read in the browser there, or sign in on the site to download its official EPUB within the daily account quota.";
@@ -44,23 +43,12 @@ export async function tocFuckNovelpia(tocUrl) {
 }
 
 export async function bodyFuckNovelpia(chapterUrl) {
-  let html;
-  try {
-    html = await bodyGeneric(chapterUrl, "#reader");
-  } catch (e) {
-    if (e?.blocked) {
-      const err = new Error(FUCKNOVELPIA_BLOCKED);
-      err.blocked = true;
-      throw err;
-    }
-    throw e;
-  }
-  // The anti-ripper notice is ~266 chars — long enough to pass the
-  // thin-content check and ship as a fake chapter if not caught here.
-  if (/Automated chapter extraction/i.test(html || "")) {
-    const err = new Error(FUCKNOVELPIA_BLOCKED);
-    err.lockedChapter = true;
-    throw err;
-  }
-  return html;
+  // Fail fast with the honest notice. Trying anyway costs 3 attempts
+  // x route ladder against the Cloudflare challenge, learns pacing
+  // for the host, and blows the reader's 30 s cutoff (prod H12,
+  // 29 Dec 2026) — for a block the site states explicitly.
+  void chapterUrl;
+  const err = new Error(FUCKNOVELPIA_BLOCKED);
+  err.lockedChapter = true;
+  throw err;
 }
