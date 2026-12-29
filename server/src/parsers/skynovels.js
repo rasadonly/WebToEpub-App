@@ -1,30 +1,38 @@
-// Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
+// SkyNovels (skynovels.net, Spanish, API-only).
+// The old /api/ endpoints were retired (410 APP_UPDATE_REQUIRED, seen
+// 29 Dec 2026: three jobs listed 52 chapters then every chapter failed).
+// Current API: GET /v1/novels/<id>/chapters lists chapters (id, number,
+// is_vip, min_tier, early_access_until); GET /v1/chapters/<id> carries
+// the text in `content` — unless the site's online seal withholds it
+// (`content: null, withheld: "seal_required"`, a Turnstile proof the
+// server cannot give). When the seal is on, fail at the TOC with an
+// honest anti-bot error instead of listing chapters that all die.
 import { getJson } from "../fetch/http.js";
 
-export async function bodySkynovels(url) {
-  const m = String(url).match(/api\/chapters\/(\d+)/);
-  if (!m) return "";
-  const data = await getJson(
-    `https://api.skynovels.net/api/chapters/${m[1]}`,
-    15000
-  );
-  const ch = Array.isArray(data?.chapter) ? data.chapter[0] : data?.chapter;
-  if (ch?.locked) return "";
-  return (ch?.chp_content || "").trim();
+const API = "https://api.skynovels.net/v1";
+
+function isFree(c) {
+  if (c.is_vip) return false;
+  if (c.min_tier && c.min_tier !== "none") return false;
+  const until = Date.parse(c.early_access_until || "");
+  if (Number.isFinite(until) && until > Date.now()) return false;
+  return true;
 }
 
-// --- SkyNovels (skynovels.net, Spanish, API-only) ---
-// The site is an Angular SPA whose HTML pages time out from datacenter
-// IPs, so everything goes through https://api.skynovels.net/api.
-// Novel page: https://www.skynovels.net/novelas/<id>/<nvl_name>.
-// TOC: GET /api/novel-chapters/<id> returns {novel: [{chapters: [...]}]};
-// chapter objects carry chp_number, chp_name, chp_status, id, isVip.
-// Chapters are fetched by id via /api/chapters/<id> (see bodySkynovels),
-// so TOC entry URLs are API chapter URLs. Verified live 2026-12-06:
-// novel 935 = 13 chapters, ch 1 = 23,400 chars of Spanish prose.
+export async function bodySkynovels(url) {
+  const m = String(url).match(/chapters\/(\d+)/);
+  if (!m) return "";
+  const ch = await getJson(`${API}/chapters/${m[1]}`, 15000);
+  if (ch?.locked || !isFree(ch || {})) return "";
+  if (ch?.withheld) {
+    throw new Error("This site is protected by anti-bot protection — its chapters could not be downloaded from the server.");
+  }
+  return String(ch?.content || "").trim();
+}
+
 export async function tocSkynovels(url) {
   let novelId = null;
-  const idMatch = String(url).match(/\/(\d+)(?:\/|$)/);
+  const idMatch = String(url).match(/\/novelas\/(\d+)(?:\/|$)/) || String(url).match(/\/(\d+)(?:\/|$)/);
   if (idMatch) {
     novelId = idMatch[1];
   } else {
@@ -32,31 +40,24 @@ export async function tocSkynovels(url) {
     if (!slugMatch) throw new Error("SkyNovels: no novel id in URL");
     const slug = slugMatch[1];
     const data = await getJson(
-      `https://api.skynovels.net/api/novels?q=${encodeURIComponent(slug.replace(/-/g, " "))}&limit=10&page=1`,
+      `${API}/novels?q=${encodeURIComponent(slug.replace(/-/g, " "))}&limit=10`,
       12000
     );
-    const hit = (data?.novels || []).find((n) => n.nvl_name === slug);
+    const hit = (data?.items || []).find((n) => n.slug === slug);
     if (!hit) throw new Error("SkyNovels: novel not found for slug " + slug);
     novelId = String(hit.id);
   }
-  const data = await getJson(
-    `https://api.skynovels.net/api/novel-chapters/${novelId}`,
-    15000
-  );
-  const entry = data?.novel?.[0] || {};
-  const chapters = entry.chapters || [];
+  const chapters = await getJson(`${API}/novels/${novelId}/chapters`, 15000);
   const out = [];
-  for (const c of [...chapters].sort((a, b) => (a.chp_number || 0) - (b.chp_number || 0))) {
-    if (c.chp_status && c.chp_status !== "Active") continue;
-    if (c.isVip && c.isVip !== "0" && c.isVip !== 0) continue;
-    const num = parseFloat(c.chp_number); // 0 is a prologue
-    const id = c.id;
-    if (Number.isNaN(num) || !id) continue;
-    out.push({
-      url: `https://api.skynovels.net/api/chapters/${id}`,
-      title: `Capítulo ${num}`,
-    });
+  for (const c of [...(Array.isArray(chapters) ? chapters : [])].sort((a, b) => (a.number || 0) - (b.number || 0))) {
+    if (!isFree(c)) continue;
+    const num = parseFloat(c.number); // 0 is a prologue
+    if (Number.isNaN(num) || !c.id) continue;
+    out.push({ url: `${API}/chapters/${c.id}`, title: c.title || `Capítulo ${num}` });
   }
   if (!out.length) throw new Error("SkyNovels: no chapters found");
+  // Probe the first chapter: if the seal withholds its text, every
+  // chapter will fail the same way — say so now, honestly.
+  await bodySkynovels(out[0].url);
   return out;
 }

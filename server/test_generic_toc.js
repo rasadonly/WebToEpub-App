@@ -249,3 +249,12 @@ test("a link copied with our own proxy in front is read as the page itself", asy
   const pasted = `https://loveable-proxy-forwebtoepub.lovable.app/api/proxy?url=${encodeURIComponent(BOOK)}`;
   assert.equal((await fetchChapterLinks(pasted))[1].url, `${BOOK}/chapter-1`);
 });
+
+test("hrefs wrapped in literal quotes and escaped newlines are cleaned (Tapas)", () => {
+  const doc = parseHtml(`<a href='"/episode/3618438/"\\n'>Episode 1</a><a href='"/episode/3618439/"\\n'>Episode 2</a>`);
+  const out = collectTocLinks(doc, "https://m.tapas.io/series/soul-forged-novel/info", ["a"]);
+  assert.deepEqual(out.map((i) => i.url), [
+    "https://m.tapas.io/episode/3618438/",
+    "https://m.tapas.io/episode/3618439/",
+  ]);
+});

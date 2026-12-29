@@ -48,10 +48,15 @@ export function unwrapProxyUrl(url) {
 }
 
 export function absoluteUrl(base, rel) {
+  // Some sites (Tapas) ship hrefs wrapped in literal quotes and escaped
+  // newlines: '"/episode/3618438/"\n'. Left alone they encode to
+  // %22/episode/3618438/%22/n and every chapter 404s.
+  let clean = String(rel ?? "").trim().replace(/\\[nrt]/g, "").trim();
+  while (/^["'].*["']$/.test(clean) && clean.length > 1) clean = clean.slice(1, -1).trim();
   try {
-    return unwrapProxyUrl(new URL(rel, base).href);
+    return unwrapProxyUrl(new URL(clean, base).href);
   } catch {
-    return unwrapProxyUrl(rel);
+    return unwrapProxyUrl(clean);
   }
 }
 
