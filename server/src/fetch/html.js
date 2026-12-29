@@ -2,7 +2,13 @@
 import { parseHTML } from "linkedom";
 
 export function parseHtml(html) {
-  const doc = parseHTML(html).document;
+  // Plain-text chapters (nifty.org serves text/plain): linkedom drops
+  // bare text outside any tag, so wrap it before parsing.
+  const raw = String(html ?? "");
+  const wrapped = /<(?:html|head|body|div|p|article|main|section|table|ul|ol|li|h[1-6]|a|span|pre|script|style|option|select|input|img|br|hr|meta|title|form|button|label|textarea|iframe|video|source|link|nav|header|footer|aside|figure|blockquote|code|em|strong|td|tr|th)[\s>/]/i.test(raw)
+    ? raw
+    : `<html><body><article>${raw.split(/\n\s*\n/).map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, " ")}</p>`).join("")}</article></body></html>`;
+  const doc = parseHTML(wrapped).document;
   // linkedom preserves attribute case, but every selector in this codebase
   // queries lowercase names (a[href], getAttribute("href"), .class
   // selectors). Old-school pages written in UPPERCASE HTML (PageByPage

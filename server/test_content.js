@@ -69,3 +69,11 @@ test("a missing chapter keeps its place, links to the source and is not counted"
 test("a missing chapter without a web address has no link", () => {
   assert.doesNotMatch(missingChapterContent("javascript:alert(1)"), /href/);
 });
+
+test("a plain-text chapter (nifty.org) is wrapped and read", () => {
+  const raw = "From: Author <author@example.com>\nSubject: Part 1\n\n" +
+    Array.from({ length: 12 }, (_, i) => `Plain sentence ${i} of the story carries on for a while here.`).join("\n\n");
+  const { html, solid } = pickChapter(parseHtml(raw), []);
+  assert.equal(solid, true);
+  assert.match(html, /Plain sentence 11/);
+});
