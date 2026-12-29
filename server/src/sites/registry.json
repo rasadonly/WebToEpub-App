@@ -4,8 +4,8 @@
   "note": "Step 2 seed (26 Dec 2026). App does NOT read this yet. Regenerate mechanically; do not hand-edit.",
   "schemaVersion": 1,
   "counts": {
-   "domains": 824,
-   "supported": 404,
+   "domains": 825,
+   "supported": 405,
    "siteConfigs": 193,
    "pluginParserFiles": 320,
    "pluginRegisteredDomains": 432,
@@ -18,25 +18,25 @@
    "proxyMapFrontendKeys": 440,
    "popupParserScripts": 320,
    "liveReaderParserScripts": 320,
-   "firecrawlHosts": 9,
+   "firecrawlHosts": 10,
    "localWorkerDomains": 14,
    "localWorkerKeys": 15,
    "duplicateCounts": {
     "single-plugin": 249,
     "generic-only": 308,
     "custom-superset": 120,
-    "single-custom": 65,
+    "single-custom": 66,
     "exact-duplicate": 79,
     "single-config": 2,
     "partial-overlap": 1
    },
-   "customHandlerDomains": 185,
+   "customHandlerDomains": 186,
    "generatedWrappers": 39,
    "customInventory": {
-    "siteKeyRules": 94,
+    "siteKeyRules": 95,
     "majorSiteRules": 72,
-    "tocHandlerKeys": 136,
-    "bodyHandlerKeys": 70,
+    "tocHandlerKeys": 137,
+    "bodyHandlerKeys": 71,
     "majorBodySelectorKeys": 86,
     "metaRules": 9,
     "throttlePatterns": 17,
@@ -11568,6 +11568,53 @@
    },
    "flags": {
     "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "fucknovelpia.com": {
+   "domain": "fucknovelpia.com",
+   "supported": true,
+   "conversion": {
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "fucknovelpia",
+     "tocFn": "tocFuckNovelpia",
+     "bodyFn": "bodyFuckNovelpia",
+     "bodySelector": null,
+     "metaFn": null,
+     "throttled": false,
+     "cfProtected": false
+    },
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "single-custom"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": true,
     "herokuOnly": false,
     "altareProxy": false,
     "backendSupported": false,

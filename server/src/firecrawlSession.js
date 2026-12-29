@@ -30,10 +30,16 @@ const IDLE_CLOSE_MS = 10 * 60 * 1000;
 // alicesw.com added 22 Dec: chapter API demands a browser reader
 // ticket (READER_TICKET_REQUIRED) and chapter pages carry no prose
 // in HTML; only a real browser session gets text.
-const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "novelcool.com", "alicesw.com"];
+// fucknovelpia.com added 29 Dec 2026: novel pages anon-cached, but
+// chapter.php is Cloudflare-challenged on datacenter IPs; chapters are
+// free/no-login and a Firecrawl scrape returned full prose (5,617 words).
+const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "novelcool.com", "alicesw.com", "fucknovelpia.com"];
 const HOSTS = (process.env.FIRECRAWL_HOSTS || "")
   .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-const FIRECRAWL_HOSTS = HOSTS.length ? HOSTS : DEFAULT_HOSTS;
+// Env hosts extend the defaults instead of replacing them, so a host
+// added in code works on every backend even where FIRECRAWL_HOSTS is
+// set; the per-backend credit cap still bounds spend.
+const FIRECRAWL_HOSTS = [...new Set([...DEFAULT_HOSTS, ...HOSTS])];
 
 export function firecrawlEnabled() {
   return Boolean(KEY);

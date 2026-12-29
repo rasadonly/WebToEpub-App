@@ -43,6 +43,7 @@ import { bodyWattpad, tocWattpad } from "./parsers/wattpad.js";
 import { bodyHako, tocHako } from "./parsers/hako.js";
 import { bodyTianya, tocTianya } from "./parsers/tianya.js";
 import { bodySkynovels, tocSkynovels } from "./parsers/skynovels.js";
+import { bodyFuckNovelpia, tocFuckNovelpia } from "./parsers/fucknovelpia.js";
 import { tocScribbleHub } from "./parsers/scribblehub.js";
 import { tocFanFiction } from "./parsers/fanfiction.js";
 import { tocParahumans } from "./parsers/parahumans.js";
@@ -448,6 +449,7 @@ export function siteKey(hostname) {
   if (host.includes("raeinovels.com")) return "raeinovels";
   if (host.includes("truyenfull.")) return "truyenfull";
   if (host.includes("skynovels.net")) return "skynovels";
+  if (host.includes("fucknovelpia.com")) return "fucknovelpia";
   if (host.includes("chireads.com")) return "chireads";
   if (host.includes("novelfrance.fr")) return "novelfrance";
   if (host.includes("xperimentalhamid.com")) return "xperimentalhamid";
@@ -786,6 +788,8 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
         return tocTruyenfull(tocUrl);
       case "skynovels":
         return tocSkynovels(tocUrl);
+      case "fucknovelpia":
+        return tocFuckNovelpia(tocUrl);
       case "chireads":
         return tocChireads(tocUrl);
       case "novelfrance":
@@ -1053,6 +1057,8 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyGeneric(chapterUrl, "#chapter-c");
       case "skynovels":
         return bodySkynovels(chapterUrl);
+      case "fucknovelpia":
+        return bodyFuckNovelpia(chapterUrl);
       case "chireads":
         return bodyGeneric(chapterUrl, "div#content");
       case "novelfrance":

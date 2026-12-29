@@ -1,6 +1,6 @@
 {
  "_generated": "from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit",
- "count": 404,
+ "count": 405,
  "domains": [
   "69shuba.com",
   "87percenttranslation.wordpress.com",
@@ -99,6 +99,7 @@
   "freewebnovel.com",
   "frostfire10.wordpress.com",
   "frozensama.blogspot.com",
+  "fucknovelpia.com",
   "fufuzone.blogspot.com",
   "futiledevices.blog",
   "gadgetizedpanda.com",

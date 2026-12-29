@@ -2,8 +2,8 @@
 // — do not edit by hand. Change the registry, then re-run:
 //   node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
 // The verified-working supported hosts (backend supportedDomains() set,
-// 404 hosts; webnovel.com excluded as premium).
-export const SUPPORTED_SITE_COUNT = 404;
+// 405 hosts; webnovel.com excluded as premium).
+export const SUPPORTED_SITE_COUNT = 405;
 
 export const SUPPORTED_HOSTS: string[] = [
   "69shuba.com",
@@ -103,6 +103,7 @@ export const SUPPORTED_HOSTS: string[] = [
   "freewebnovel.com",
   "frostfire10.wordpress.com",
   "frozensama.blogspot.com",
+  "fucknovelpia.com",
   "fufuzone.blogspot.com",
   "futiledevices.blog",
   "gadgetizedpanda.com",
