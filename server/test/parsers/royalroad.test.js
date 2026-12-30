@@ -54,3 +54,15 @@ test("royalroad: meta from og tags + author profile", () => {
   assert.match(meta.cover, /cover\.jpg/);
   assert.equal(meta.description, "A demo & summary");
 });
+
+import { royalRoadParseChapterIds, royalRoadParseRssIds, royalRoadWaybackFresh } from "../../src/parsers/royalroad.js";
+
+test("royalroad: Wayback freshness vs RSS ids", () => {
+  assert.deepEqual(royalRoadParseChapterIds(FICTION), ["301778", "999001", "999002", "301781"]);
+  const rss = `<rss><channel><item><guid isPermaLink="false">301781</guid></item><item><guid isPermaLink="false">301778</guid></item></channel></rss>`;
+  assert.deepEqual(royalRoadParseRssIds(rss), ["301781", "301778"]);
+  assert.equal(royalRoadWaybackFresh(["301778", "301781"], ["301781"]), true);
+  assert.equal(royalRoadWaybackFresh(["301778"], ["301781"]), false);
+  assert.equal(royalRoadWaybackFresh([], ["301781"]), false);
+  assert.equal(royalRoadWaybackFresh(["301778"], []), false);
+});

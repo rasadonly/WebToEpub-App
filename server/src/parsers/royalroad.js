@@ -15,8 +15,25 @@
 // subscriptionTiers and isUnlocked:false, so premium exclusion is
 // exact: only visible, unlocked, tier-free chapters are listed.
 // Chapter bodies live in .chapter-inner.chapter-content.
+//
+// Cheaper route first (30 Dec 2026 workaround check): Wayback Machine
+// snapshots. Mother of Learning: fiction snapshot 5 Dec 2026 carries
+// the full 109-chapter window.chapters, and 107/109 chapter snapshots
+// exist (2026 captures, ~2-3s each, free). Staleness is the risk for
+// ongoing fictions (Azarinth Healer snapshot lagged RSS by 2 chapters),
+// so a Wayback TOC is only trusted when the live syndication RSS
+// (direct 200, newest 100 chapter ids) contains no chapter id missing
+// from the snapshot; otherwise Firecrawl. Chapter bodies try Wayback
+// first and fall back to Firecrawl per missing/flaky snapshot —
+// expected Firecrawl spend drops from ~25 credits/book to ~0-1.
+// Google cache is dead, Bing cache 400s, archive.today has no RR
+// snapshot, r.jina.ai hits the same 403, royalroadl 301s into the
+// wall, AMP/print params 403, RSS descriptions are excerpts only,
+// and mirrors (novelbin etc.) are unofficial — none implemented.
 import { firecrawlFetchHtml, firecrawlHost } from "../firecrawlSession.js";
 import { extractChapterFromHtml } from "../fetch/generic.js";
+import { guardedFetch } from "../fetch/guard.js";
+import { UA } from "../fetch/http.js";
 
 export function royalRoadFictionId(url) {
   let u;
@@ -58,13 +75,96 @@ export function royalRoadParseChapters(html) {
     }));
 }
 
+// All chapter ids in window.chapters (paid/hidden included) — the
+// freshness check compares RSS ids against the complete snapshot list.
+export function royalRoadParseChapterIds(html) {
+  const m = String(html || "").match(/window\.chapters\s*=\s*(\[[\s\S]*?\]);/);
+  if (!m) return [];
+  try {
+    const chapters = JSON.parse(m[1]);
+    return Array.isArray(chapters) ? chapters.map((c) => String(c?.id ?? "")).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+// Chapter ids from the syndication RSS (guid = chapter id). Pure.
+export function royalRoadParseRssIds(xml) {
+  return [...String(xml || "").matchAll(/<guid[^>]*>(\d+)<\/guid>/g)].map((m) => m[1]);
+}
+
+// A Wayback TOC is fresh only if every RSS chapter id is already in
+// the snapshot. Pure for tests.
+export function royalRoadWaybackFresh(snapshotIds, rssIds) {
+  if (!snapshotIds.length || !rssIds.length) return false;
+  const have = new Set(snapshotIds.map(String));
+  return rssIds.every((id) => have.has(String(id)));
+}
+
+async function fetchText(url, timeoutMs = 20000) {
+  const res = await guardedFetch(url, {
+    headers: { "User-Agent": UA },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
+
+// Wayback rate-limits bursts (429 observed 30 Dec 2026 after ~110
+// availability probes): serialise snapshot fetches with a polite gap
+// and one 429 retry, so a whole book does not trip the limit and
+// fall back to Firecrawl credits.
+let waybackLane = Promise.resolve();
+let waybackNextStart = 0;
+function waybackFetch(url) {
+  const run = async () => {
+    const wait = Math.max(0, waybackNextStart - Date.now());
+    waybackNextStart = Math.max(Date.now(), waybackNextStart) + 1200;
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    try {
+      return await fetchText(url, 30000);
+    } catch (e) {
+      if (!/HTTP 429/.test(e.message)) throw e;
+      await new Promise((r) => setTimeout(r, 10000));
+      return fetchText(url, 30000);
+    }
+  };
+  const out = waybackLane.then(run, run);
+  waybackLane = out.catch(() => {});
+  return out;
+}
+
+// Latest Wayback snapshot (raw, id_ form) for a URL, or null.
+async function waybackHtml(url) {
+  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const html = await waybackFetch(`https://web.archive.org/web/${stamp}id_/${url}`);
+  return html.includes("window.chapters") || html.includes("chapter-inner") ? html : null;
+}
+
+async function royalRoadWaybackFictionHtml(tocUrl, id) {
+  const clean = String(tocUrl).split("?")[0];
+  const html = await waybackHtml(clean);
+  if (!html) return null;
+  const snapshotIds = royalRoadParseChapterIds(html);
+  if (!snapshotIds.length) return null;
+  const rss = await fetchText(
+    `https://www.royalroad.com/fiction/syndication/${id}?count=100`,
+    15000
+  );
+  return royalRoadWaybackFresh(snapshotIds, royalRoadParseRssIds(rss)) ? html : null;
+}
+
 // Fiction-page HTML shared by TOC + meta (one session fetch).
 const fictionCache = new Map();
 async function royalRoadFictionHtml(tocUrl) {
   const id = royalRoadFictionId(tocUrl);
   const hit = fictionCache.get(id);
   if (hit && Date.now() - hit.ts < 10 * 60 * 1000) return hit.html;
-  const html = await firecrawlFetchHtml(`https://www.royalroad.com/fiction/${id}`);
+  let html = null;
+  try {
+    html = await royalRoadWaybackFictionHtml(tocUrl, id);
+  } catch { /* Wayback/RSS flaky — Firecrawl below */ }
+  if (!html) html = await firecrawlFetchHtml(`https://www.royalroad.com/fiction/${id}`);
   fictionCache.set(id, { html, ts: Date.now() });
   if (fictionCache.size > 6) fictionCache.delete(fictionCache.keys().next().value);
   return html;
@@ -90,20 +190,13 @@ export function royalRoadParseMeta(html) {
 }
 
 export async function royalRoadMeta(tocUrl) {
-  if (!royalRoadFictionId(tocUrl) || !firecrawlHost("royalroad.com")) return null;
+  if (!royalRoadFictionId(tocUrl)) return null;
   return royalRoadParseMeta(await royalRoadFictionHtml(tocUrl));
 }
 
 export async function tocRoyalRoad(tocUrl) {
   if (!royalRoadFictionId(tocUrl)) {
     const e = new Error("Paste a Royal Road fiction link (royalroad.com/fiction/<id>/...) to convert a book.");
-    e.blocked = true;
-    throw e;
-  }
-  if (!firecrawlHost("royalroad.com")) {
-    const e = new Error(
-      "Royal Road blocks chapter downloads from the server and the browser-session route is unavailable right now — please try again later."
-    );
     e.blocked = true;
     throw e;
   }
@@ -120,6 +213,13 @@ export async function tocRoyalRoad(tocUrl) {
 // Chapter body straight through the session route — direct routes
 // always 403, so the generic ladder would only waste time/credits.
 export async function bodyRoyalRoad(chapterUrl) {
+  try {
+    const archived = await waybackHtml(chapterUrl);
+    if (archived) {
+      const out = extractChapterFromHtml(archived, chapterUrl, "royalroad", "");
+      if (out && out.replace(/<[^>]+>/g, "").trim().length >= 200) return out;
+    }
+  } catch { /* missing/flaky snapshot — Firecrawl below */ }
   if (!firecrawlHost("royalroad.com")) {
     const e = new Error(
       "Royal Road blocks chapter downloads from the server and the browser-session route is unavailable right now — please try again later."
