@@ -139,16 +139,46 @@ function waybackHttps(url, hops = 0) {
 }
 
 // Wayback rate-limits bursts (429 observed 30 Dec 2026 after ~110
-// availability probes): serialise snapshot fetches with a polite gap
-// and one 429 retry, so a whole book does not trip the limit and
-// fall back to Firecrawl credits.
-let waybackLane = Promise.resolve();
-let waybackNextStart = 0;
+// availability probes). Tampermonkey comparison same day: the popular
+// Royal Road Download Button userscript fetches chapters sequentially
+// with NO delay from the user's own IP — a server cannot copy that
+// (datacenter IP + shared across users). Instead: 2 parallel lanes
+// with a 600ms global start gap (same start rate as the old serial
+// 1.2s lane at ~2s/fetch, half the wall-clock), and any 429 pushes
+// the global start clock out 5s so both lanes cool down together.
+// Retry backoff per fetch before giving up to Firecrawl fallback.
+// Pure scheduler exported for tests.
+export function createWaybackLane({ lanes = 2, gapMs = 600, cooldownMs = 5000 } = {}) {
+  let active = 0;
+  let nextStart = 0;
+  const queue = [];
+  const pump = () => {
+    while (active < lanes && queue.length) {
+      const job = queue.shift();
+      active++;
+      (async () => {
+        const wait = Math.max(0, nextStart - Date.now());
+        nextStart = Math.max(Date.now(), nextStart) + gapMs;
+        if (wait) await new Promise((r) => setTimeout(r, wait));
+        try {
+          job.resolve(await job.fn());
+        } catch (e) {
+          if (/429/.test(String(e?.message || e))) {
+            nextStart = Math.max(nextStart, Date.now() + cooldownMs);
+          }
+          job.reject(e);
+        } finally {
+          active--;
+          pump();
+        }
+      })();
+    }
+  };
+  return (fn) => new Promise((resolve, reject) => { queue.push({ fn, resolve, reject }); pump(); });
+}
+const waybackLane = createWaybackLane();
 function waybackFetch(url) {
-  const run = async () => {
-    const wait = Math.max(0, waybackNextStart - Date.now());
-    waybackNextStart = Math.max(Date.now(), waybackNextStart) + 1200;
-    if (wait) await new Promise((r) => setTimeout(r, wait));
+  return waybackLane(async () => {
     // Wayback is flaky under load (429 + empty replies, ~40% failure
     // observed 30 Dec 2026): retry with backoff before giving up to
     // the Firecrawl fallback.
@@ -162,10 +192,7 @@ function waybackFetch(url) {
       }
     }
     throw lastErr;
-  };
-  const out = waybackLane.then(run, run);
-  waybackLane = out.catch(() => {});
-  return out;
+  });
 }
 
 // Latest Wayback snapshot (raw, id_ form) for a URL, or null.

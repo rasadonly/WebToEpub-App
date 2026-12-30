@@ -55,7 +55,7 @@ test("royalroad: meta from og tags + author profile", () => {
   assert.equal(meta.description, "A demo & summary");
 });
 
-import { royalRoadParseChapterIds, royalRoadParseRssIds, royalRoadWaybackFresh } from "../../src/parsers/royalroad.js";
+import { royalRoadParseChapterIds, royalRoadParseRssIds, royalRoadWaybackFresh, createWaybackLane } from "../../src/parsers/royalroad.js";
 
 test("royalroad: Wayback freshness vs RSS ids", () => {
   assert.deepEqual(royalRoadParseChapterIds(FICTION), ["301778", "999001", "999002", "301781"]);
@@ -65,4 +65,18 @@ test("royalroad: Wayback freshness vs RSS ids", () => {
   assert.equal(royalRoadWaybackFresh(["301778"], ["301781"]), false);
   assert.equal(royalRoadWaybackFresh([], ["301781"]), false);
   assert.equal(royalRoadWaybackFresh(["301778"], []), false);
+});
+
+test("royalroad: wayback lane caps concurrency at 2 and spaces starts", async () => {
+  const lane = createWaybackLane({ lanes: 2, gapMs: 30, cooldownMs: 50 });
+  let active = 0, peak = 0; const starts = [];
+  const job = () => lane(async () => {
+    starts.push(Date.now()); active++; peak = Math.max(peak, active);
+    await new Promise((r) => setTimeout(r, 60)); active--; return true;
+  });
+  const t0 = Date.now();
+  await Promise.all([job(), job(), job(), job()]);
+  assert.equal(peak, 2);
+  assert.ok(Date.now() - t0 < 200, "parallel lanes beat serial");
+  for (let i = 1; i < starts.length; i++) assert.ok(starts[i] - starts[i - 1] >= 20, "starts spaced");
 });
