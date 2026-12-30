@@ -4,8 +4,8 @@
   "note": "Step 2 seed (26 Dec 2026). App does NOT read this yet. Regenerate mechanically; do not hand-edit.",
   "schemaVersion": 1,
   "counts": {
-   "domains": 824,
-   "supported": 406,
+   "domains": 825,
+   "supported": 408,
    "siteConfigs": 193,
    "pluginParserFiles": 320,
    "pluginRegisteredDomains": 432,
@@ -25,19 +25,19 @@
     "single-plugin": 249,
     "generic-only": 305,
     "custom-superset": 121,
-    "single-custom": 68,
+    "single-custom": 69,
     "exact-duplicate": 78,
     "single-config": 2,
     "partial-overlap": 1
    },
-   "customHandlerDomains": 189,
+   "customHandlerDomains": 190,
    "generatedWrappers": 39,
    "customInventory": {
-    "siteKeyRules": 98,
+    "siteKeyRules": 99,
     "majorSiteRules": 72,
-    "tocHandlerKeys": 140,
-    "bodyHandlerKeys": 74,
-    "majorBodySelectorKeys": 86,
+    "tocHandlerKeys": 141,
+    "bodyHandlerKeys": 75,
+    "majorBodySelectorKeys": 87,
     "metaRules": 11,
     "throttlePatterns": 17,
     "cfProtectedPatterns": 14
@@ -4154,7 +4154,7 @@
   },
   "baka-tsuki.org": {
    "domain": "baka-tsuki.org",
-   "supported": false,
+   "supported": true,
    "conversion": {
     "owner": "custom-fetcher",
     "customFetcher": true,
@@ -4183,7 +4183,7 @@
     "serverFns": []
    },
    "liveReader": {
-    "serverFirst": false,
+    "serverFirst": true,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -4200,7 +4200,7 @@
     "herokuOnly": false,
     "altareProxy": false,
     "backendSupported": false,
-    "inSupportedHostsTs": false
+    "inSupportedHostsTs": true
    }
   },
   "bakapervert.wordpress.com": {
@@ -10077,6 +10077,53 @@
      "cfworker",
      "lovable"
     ]
+   },
+   "flags": {
+    "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "fiction.live": {
+   "domain": "fiction.live",
+   "supported": true,
+   "conversion": {
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "fictionlive",
+     "tocFn": "tocFictionLive",
+     "bodyFn": "bodyFictionLive",
+     "bodySelector": "article.chapter:not(.choice):not(.readerPost) .chapterContent",
+     "metaFn": null,
+     "throttled": false,
+     "cfProtected": false
+    },
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "single-custom"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
    },
    "flags": {
     "firecrawl": false,

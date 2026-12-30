@@ -45,6 +45,7 @@ import { bodyTianya, tocTianya } from "./parsers/tianya.js";
 import { bodySkynovels, tocSkynovels } from "./parsers/skynovels.js";
 import { bodyFuckNovelpia, tocFuckNovelpia } from "./parsers/fucknovelpia.js";
 import { tocReadhive } from "./parsers/readhive.js";
+import { bodyFictionLive, tocFictionLive } from "./parsers/fictionlive.js";
 import { ao3Meta, bodyAo3, tocAo3 } from "./parsers/ao3.js";
 import { bodyRoyalRoad, royalRoadMeta, tocRoyalRoad } from "./parsers/royalroad.js";
 import { tocScribbleHub } from "./parsers/scribblehub.js";
@@ -285,6 +286,7 @@ const MAJOR_BODY_SELECTORS = {
   teanovel: "div.prose",
   wetriedtls: "div.entry-content, #chaptercontent, article, main",
   bakatsuki: ".mw-parser-output",
+  fictionlive: "article.chapter:not(.choice):not(.readerPost) .chapterContent",
   xenforo: "article.message-body .bbWrapper, .message-body .bbWrapper, .message-userContent",
   creativenovels: ".entry-content, .chapter-content, article .post-content",
   nextjs: ".chapter-content, .reader-content, main article",
@@ -454,6 +456,7 @@ export function siteKey(hostname) {
   if (host.includes("skynovels.net")) return "skynovels";
   if (host.includes("fucknovelpia.com")) return "fucknovelpia";
   if (host === "readhive.org" || host.endsWith(".readhive.org")) return "readhive";
+  if (host === "fiction.live" || host.endsWith(".fiction.live")) return "fictionlive";
   if (host === "archiveofourown.org" || host.endsWith(".archiveofourown.org")) return "ao3";
   if (host === "royalroad.com" || host.endsWith(".royalroad.com") || host === "royalroadl.com") return "royalroad";
   if (host.includes("chireads.com")) return "chireads";
@@ -798,6 +801,8 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
         return tocFuckNovelpia(tocUrl);
       case "readhive":
         return tocReadhive(tocUrl);
+      case "fictionlive":
+        return tocFictionLive(tocUrl);
       case "ao3":
         return tocAo3(tocUrl);
       case "royalroad":
@@ -1073,6 +1078,8 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyFuckNovelpia(chapterUrl);
       case "readhive":
         return bodyGeneric(chapterUrl, "main div.justify-center:not([x-data])");
+      case "fictionlive":
+        return bodyFictionLive(chapterUrl);
       case "ao3":
         return bodyAo3(chapterUrl);
       case "royalroad":

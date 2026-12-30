@@ -2,8 +2,8 @@
 // — do not edit by hand. Change the registry, then re-run:
 //   node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
 // The verified-working supported hosts (backend supportedDomains() set,
-// 406 hosts; webnovel.com excluded as premium).
-export const SUPPORTED_SITE_COUNT = 406;
+// 408 hosts; webnovel.com excluded as premium).
+export const SUPPORTED_SITE_COUNT = 408;
 
 export const SUPPORTED_HOSTS: string[] = [
   "69shuba.com",
@@ -31,6 +31,7 @@ export const SUPPORTED_HOSTS: string[] = [
   "asianovel.net",
   "avertranslation.blogspot.com",
   "b.faloo.com",
+  "baka-tsuki.org",
   "bakapervert.wordpress.com",
   "baobeitranslation6.blogspot.com",
   "beereads.space",
@@ -91,6 +92,7 @@ export const SUPPORTED_HOSTS: string[] = [
   "faqwiki.xyz",
   "ffxs8.com",
   "ficbook.net",
+  "fiction.live",
   "fictionalley-archive.org",
   "fictionmania.tv",
   "fictionpress.com",

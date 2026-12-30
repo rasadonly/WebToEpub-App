@@ -1,6 +1,6 @@
 {
  "_generated": "from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit",
- "count": 406,
+ "count": 408,
  "domains": [
   "69shuba.com",
   "87percenttranslation.wordpress.com",
@@ -27,6 +27,7 @@
   "asianovel.net",
   "avertranslation.blogspot.com",
   "b.faloo.com",
+  "baka-tsuki.org",
   "bakapervert.wordpress.com",
   "baobeitranslation6.blogspot.com",
   "beereads.space",
@@ -87,6 +88,7 @@
   "faqwiki.xyz",
   "ffxs8.com",
   "ficbook.net",
+  "fiction.live",
   "fictionalley-archive.org",
   "fictionmania.tv",
   "fictionpress.com",
