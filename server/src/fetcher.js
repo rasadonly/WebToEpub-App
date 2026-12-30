@@ -45,6 +45,7 @@ import { bodyTianya, tocTianya } from "./parsers/tianya.js";
 import { bodySkynovels, tocSkynovels } from "./parsers/skynovels.js";
 import { bodyFuckNovelpia, tocFuckNovelpia } from "./parsers/fucknovelpia.js";
 import { tocReadhive } from "./parsers/readhive.js";
+import { ao3Meta, bodyAo3, tocAo3 } from "./parsers/ao3.js";
 import { tocScribbleHub } from "./parsers/scribblehub.js";
 import { tocFanFiction } from "./parsers/fanfiction.js";
 import { tocParahumans } from "./parsers/parahumans.js";
@@ -452,6 +453,7 @@ export function siteKey(hostname) {
   if (host.includes("skynovels.net")) return "skynovels";
   if (host.includes("fucknovelpia.com")) return "fucknovelpia";
   if (host === "readhive.org" || host.endsWith(".readhive.org")) return "readhive";
+  if (host === "archiveofourown.org" || host.endsWith(".archiveofourown.org")) return "ao3";
   if (host.includes("chireads.com")) return "chireads";
   if (host.includes("novelfrance.fr")) return "novelfrance";
   if (host.includes("xperimentalhamid.com")) return "xperimentalhamid";
@@ -794,6 +796,8 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
         return tocFuckNovelpia(tocUrl);
       case "readhive":
         return tocReadhive(tocUrl);
+      case "ao3":
+        return tocAo3(tocUrl);
       case "chireads":
         return tocChireads(tocUrl);
       case "novelfrance":
@@ -1065,6 +1069,8 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyFuckNovelpia(chapterUrl);
       case "readhive":
         return bodyGeneric(chapterUrl, "main div.justify-center:not([x-data])");
+      case "ao3":
+        return bodyAo3(chapterUrl);
       case "chireads":
         return bodyGeneric(chapterUrl, "div#content");
       case "novelfrance":
@@ -1389,6 +1395,16 @@ export async function fetchBookMeta(tocUrl) {
             .trim(),
         };
       }
+    }
+  } catch {
+    /* fall through to HTML scraping */
+  }
+  // AO3 works pages bot-wall the server; the meta comes from the same
+  // official download the TOC/chapters use (parsers/ao3.js).
+  try {
+    if (new URL(tocUrl).hostname.includes("archiveofourown.org")) {
+      const meta = await ao3Meta(tocUrl);
+      if (meta?.title) return meta;
     }
   } catch {
     /* fall through to HTML scraping */

@@ -5,7 +5,7 @@
   "schemaVersion": 1,
   "counts": {
    "domains": 824,
-   "supported": 404,
+   "supported": 405,
    "siteConfigs": 193,
    "pluginParserFiles": 320,
    "pluginRegisteredDomains": 432,
@@ -23,22 +23,22 @@
    "localWorkerKeys": 15,
    "duplicateCounts": {
     "single-plugin": 249,
-    "generic-only": 308,
+    "generic-only": 307,
     "custom-superset": 121,
-    "single-custom": 65,
+    "single-custom": 66,
     "exact-duplicate": 78,
     "single-config": 2,
     "partial-overlap": 1
    },
-   "customHandlerDomains": 186,
+   "customHandlerDomains": 187,
    "generatedWrappers": 39,
    "customInventory": {
-    "siteKeyRules": 96,
+    "siteKeyRules": 97,
     "majorSiteRules": 72,
-    "tocHandlerKeys": 138,
-    "bodyHandlerKeys": 72,
+    "tocHandlerKeys": 139,
+    "bodyHandlerKeys": 73,
     "majorBodySelectorKeys": 86,
-    "metaRules": 9,
+    "metaRules": 10,
     "throttlePatterns": 17,
     "cfProtectedPatterns": 14
    }
@@ -3397,11 +3397,19 @@
   },
   "archiveofourown.org": {
    "domain": "archiveofourown.org",
-   "supported": false,
+   "supported": true,
    "conversion": {
-    "owner": "generic-fallback",
-    "customFetcher": false,
-    "custom": null,
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "ao3",
+     "tocFn": "tocAo3",
+     "bodyFn": "bodyAo3",
+     "bodySelector": null,
+     "metaFn": "ao3Meta",
+     "throttled": false,
+     "cfProtected": false
+    },
     "siteConfig": null,
     "pluginParserFiles": [],
     "pluginDeadSite": false,
@@ -3411,14 +3419,14 @@
     "neverDelete": false,
     "frontendSiteConfig": false,
     "configPluginOverlap": null,
-    "duplicateClass": "generic-only"
+    "duplicateClass": "single-custom"
    },
    "search": {
     "engine": false,
     "serverFns": []
    },
    "liveReader": {
-    "serverFirst": false,
+    "serverFirst": true,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -3442,7 +3450,7 @@
     "herokuOnly": false,
     "altareProxy": false,
     "backendSupported": false,
-    "inSupportedHostsTs": false
+    "inSupportedHostsTs": true
    }
   },
   "arsbltranslations.wordpress.com": {

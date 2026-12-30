@@ -1,6 +1,6 @@
 {
  "_generated": "from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit",
- "count": 404,
+ "count": 405,
  "domains": [
   "69shuba.com",
   "87percenttranslation.wordpress.com",
@@ -20,6 +20,7 @@
   "amarytranslations.blogspot.com",
   "ameryedge.com",
   "anystories.app",
+  "archiveofourown.org",
   "arsbltranslations.wordpress.com",
   "asexstories.com",
   "asianhobbyist.com",
