@@ -46,7 +46,7 @@ import { bodySkynovels, tocSkynovels } from "./parsers/skynovels.js";
 import { bodyFuckNovelpia, tocFuckNovelpia } from "./parsers/fucknovelpia.js";
 import { tocReadhive } from "./parsers/readhive.js";
 import { ao3Meta, bodyAo3, tocAo3 } from "./parsers/ao3.js";
-import { bodyRoyalRoad, tocRoyalRoad } from "./parsers/royalroad.js";
+import { bodyRoyalRoad, royalRoadMeta, tocRoyalRoad } from "./parsers/royalroad.js";
 import { tocScribbleHub } from "./parsers/scribblehub.js";
 import { tocFanFiction } from "./parsers/fanfiction.js";
 import { tocParahumans } from "./parsers/parahumans.js";
@@ -1407,6 +1407,14 @@ export async function fetchBookMeta(tocUrl) {
   }
   // AO3 works pages bot-wall the server; the meta comes from the same
   // official download the TOC/chapters use (parsers/ao3.js).
+  try {
+    if (new URL(tocUrl).hostname.includes("royalroad.com")) {
+      const meta = await royalRoadMeta(tocUrl);
+      if (meta?.title) return meta;
+    }
+  } catch {
+    /* fall through to HTML scraping */
+  }
   try {
     if (new URL(tocUrl).hostname.includes("archiveofourown.org")) {
       const meta = await ao3Meta(tocUrl);

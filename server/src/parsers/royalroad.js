@@ -58,6 +58,42 @@ export function royalRoadParseChapters(html) {
     }));
 }
 
+// Fiction-page HTML shared by TOC + meta (one session fetch).
+const fictionCache = new Map();
+async function royalRoadFictionHtml(tocUrl) {
+  const id = royalRoadFictionId(tocUrl);
+  const hit = fictionCache.get(id);
+  if (hit && Date.now() - hit.ts < 10 * 60 * 1000) return hit.html;
+  const html = await firecrawlFetchHtml(`https://www.royalroad.com/fiction/${id}`);
+  fictionCache.set(id, { html, ts: Date.now() });
+  if (fictionCache.size > 6) fictionCache.delete(fictionCache.keys().next().value);
+  return html;
+}
+
+const metaContent = (html, prop) => {
+  const m = String(html || "").match(
+    new RegExp(`property="${prop}" content="([^"]*)"`)
+  );
+  return m ? m[1].replace(/&amp;/g, "&").replace(/&quot;/g, '"').trim() : "";
+};
+
+// Pure meta parse: og tags + author profile link.
+export function royalRoadParseMeta(html) {
+  const titleTag = (String(html || "").match(/<title>([^<]*)<\/title>/) || [])[1] || "";
+  const author = (String(html || "").match(/\/profile\/\d+"[^>]*>([^<]+)</) || [])[1] || "";
+  return {
+    title: metaContent(html, "og:title") || titleTag.replace(/\s*\|\s*Royal Road\s*$/i, "").trim(),
+    author: author.trim(),
+    cover: metaContent(html, "og:image"),
+    description: metaContent(html, "og:description"),
+  };
+}
+
+export async function royalRoadMeta(tocUrl) {
+  if (!royalRoadFictionId(tocUrl) || !firecrawlHost("royalroad.com")) return null;
+  return royalRoadParseMeta(await royalRoadFictionHtml(tocUrl));
+}
+
 export async function tocRoyalRoad(tocUrl) {
   if (!royalRoadFictionId(tocUrl)) {
     const e = new Error("Paste a Royal Road fiction link (royalroad.com/fiction/<id>/...) to convert a book.");
@@ -71,12 +107,7 @@ export async function tocRoyalRoad(tocUrl) {
     e.blocked = true;
     throw e;
   }
-  // Fiction URL without any /chapter/... tail: the embedded list
-  // lives on the fiction page itself.
-  const u = new URL(tocUrl);
-  const fictionUrl = `https://www.royalroad.com/fiction/${royalRoadFictionId(tocUrl)}`;
-  void u;
-  const html = await firecrawlFetchHtml(fictionUrl);
+  const html = await royalRoadFictionHtml(tocUrl);
   const items = royalRoadParseChapters(html);
   if (!items.length) {
     const e = new Error("Royal Road returned no free chapter list for this fiction.");

@@ -1,6 +1,6 @@
 {
  "_generated": "from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit",
- "count": 405,
+ "count": 406,
  "domains": [
   "69shuba.com",
   "87percenttranslation.wordpress.com",
@@ -295,6 +295,7 @@
   "realmread.com",
   "redpanda-translations.com",
   "rj-translations.blogspot.com",
+  "royalroad.com",
   "rtd.moe",
   "rubymaybetranslations.com",
   "sabertoothtl.com",

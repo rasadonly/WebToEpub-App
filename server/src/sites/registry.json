@@ -5,7 +5,7 @@
   "schemaVersion": 1,
   "counts": {
    "domains": 824,
-   "supported": 405,
+   "supported": 406,
    "siteConfigs": 193,
    "pluginParserFiles": 320,
    "pluginRegisteredDomains": 432,
@@ -18,27 +18,27 @@
    "proxyMapFrontendKeys": 440,
    "popupParserScripts": 320,
    "liveReaderParserScripts": 320,
-   "firecrawlHosts": 9,
+   "firecrawlHosts": 10,
    "localWorkerDomains": 14,
    "localWorkerKeys": 15,
    "duplicateCounts": {
     "single-plugin": 249,
-    "generic-only": 307,
+    "generic-only": 305,
     "custom-superset": 121,
-    "single-custom": 66,
+    "single-custom": 68,
     "exact-duplicate": 78,
     "single-config": 2,
     "partial-overlap": 1
    },
-   "customHandlerDomains": 187,
+   "customHandlerDomains": 189,
    "generatedWrappers": 39,
    "customInventory": {
-    "siteKeyRules": 97,
+    "siteKeyRules": 98,
     "majorSiteRules": 72,
-    "tocHandlerKeys": 139,
-    "bodyHandlerKeys": 73,
+    "tocHandlerKeys": 140,
+    "bodyHandlerKeys": 74,
     "majorBodySelectorKeys": 86,
-    "metaRules": 10,
+    "metaRules": 11,
     "throttlePatterns": 17,
     "cfProtectedPatterns": 14
    }
@@ -34404,11 +34404,19 @@
   },
   "royalroad.com": {
    "domain": "royalroad.com",
-   "supported": false,
+   "supported": true,
    "conversion": {
-    "owner": "generic-fallback",
-    "customFetcher": false,
-    "custom": null,
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "royalroad",
+     "tocFn": "tocRoyalRoad",
+     "bodyFn": "bodyRoyalRoad",
+     "bodySelector": null,
+     "metaFn": "royalRoadMeta",
+     "throttled": false,
+     "cfProtected": false
+    },
     "siteConfig": null,
     "pluginParserFiles": [],
     "pluginDeadSite": false,
@@ -34418,14 +34426,14 @@
     "neverDelete": false,
     "frontendSiteConfig": false,
     "configPluginOverlap": null,
-    "duplicateClass": "generic-only"
+    "duplicateClass": "single-custom"
    },
    "search": {
     "engine": false,
     "serverFns": []
    },
    "liveReader": {
-    "serverFirst": false,
+    "serverFirst": true,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34443,20 +34451,28 @@
     ]
    },
    "flags": {
-    "firecrawl": false,
+    "firecrawl": true,
     "herokuOnly": false,
     "altareProxy": false,
     "backendSupported": false,
-    "inSupportedHostsTs": false
+    "inSupportedHostsTs": true
    }
   },
   "royalroadl.com": {
    "domain": "royalroadl.com",
    "supported": false,
    "conversion": {
-    "owner": "generic-fallback",
-    "customFetcher": false,
-    "custom": null,
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "royalroad",
+     "tocFn": "tocRoyalRoad",
+     "bodyFn": "bodyRoyalRoad",
+     "bodySelector": null,
+     "metaFn": null,
+     "throttled": false,
+     "cfProtected": false
+    },
     "siteConfig": null,
     "pluginParserFiles": [],
     "pluginDeadSite": false,
@@ -34466,7 +34482,7 @@
     "neverDelete": false,
     "frontendSiteConfig": false,
     "configPluginOverlap": null,
-    "duplicateClass": "generic-only"
+    "duplicateClass": "single-custom"
    },
    "search": {
     "engine": false,

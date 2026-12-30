@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { royalRoadFictionId, royalRoadParseChapters } from "../../src/parsers/royalroad.js";
+import { royalRoadFictionId, royalRoadParseChapters, royalRoadParseMeta } from "../../src/parsers/royalroad.js";
 import { extractChapterFromHtml } from "../../src/fetch/generic.js";
 
 // Synthetic fiction page in Royal Road's exact embedded markup
@@ -42,4 +42,15 @@ test("royalroad: chapter body from .chapter-inner.chapter-content", () => {
   const out = extractChapterFromHtml(html, "https://www.royalroad.com/fiction/chapter/301778", "royalroad", "");
   assert.match(out, /Invented chapter prose/);
   assert.doesNotMatch(out, /menu junk|comments junk/);
+});
+
+test("royalroad: meta from og tags + author profile", () => {
+  const meta = royalRoadParseMeta(`<html><head><title>Demo Book | Royal Road</title>
+<meta property="og:image" content="https://www.royalroadcdn.com/cover.jpg">
+<meta property="og:description" content="A demo &amp; summary"></head>
+<body><a href="/profile/123">demoauthor</a></body></html>`);
+  assert.equal(meta.title, "Demo Book");
+  assert.equal(meta.author, "demoauthor");
+  assert.match(meta.cover, /cover\.jpg/);
+  assert.equal(meta.description, "A demo & summary");
 });
