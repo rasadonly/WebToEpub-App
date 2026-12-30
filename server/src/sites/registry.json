@@ -24,23 +24,23 @@
    "duplicateCounts": {
     "single-plugin": 249,
     "generic-only": 308,
-    "custom-superset": 120,
+    "custom-superset": 121,
     "single-custom": 65,
-    "exact-duplicate": 79,
+    "exact-duplicate": 78,
     "single-config": 2,
     "partial-overlap": 1
    },
-   "customHandlerDomains": 185,
+   "customHandlerDomains": 186,
    "generatedWrappers": 39,
    "customInventory": {
-    "siteKeyRules": 95,
+    "siteKeyRules": 96,
     "majorSiteRules": 72,
-    "tocHandlerKeys": 137,
-    "bodyHandlerKeys": 71,
+    "tocHandlerKeys": 138,
+    "bodyHandlerKeys": 72,
     "majorBodySelectorKeys": 86,
     "metaRules": 9,
     "throttlePatterns": 17,
-    "cfProtectedPatterns": 12
+    "cfProtectedPatterns": 14
    }
   }
  },
@@ -33015,18 +33015,17 @@
    "domain": "readhive.org",
    "supported": true,
    "conversion": {
-    "owner": "site-config",
-    "customFetcher": false,
-    "custom": null,
-    "pluginSpec": null,
-    "pluginSpecDeferred": [
-     "method getChapterUrls: not a simple pattern",
-     "method linkToChapter: not a simple pattern",
-     "method getTab: not a simple pattern",
-     "method customRawDomToContentStep: not a simple pattern",
-     "method getInformationEpubItemChildNodes: not a simple pattern",
-     "no toc spec"
-    ],
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "readhive",
+     "tocFn": "tocReadhive",
+     "bodyFn": "bodyGeneric",
+     "bodySelector": "main div.justify-center:not([x-data])",
+     "metaFn": null,
+     "throttled": false,
+     "cfProtected": true
+    },
     "siteConfig": {
      "parser": "ReadhiveParser",
      "toc": [
@@ -33064,7 +33063,7 @@
      "contentOverall": "full",
      "overall": "full"
     },
-    "duplicateClass": "exact-duplicate"
+    "duplicateClass": "custom-superset"
    },
    "search": {
     "engine": true,
@@ -33078,7 +33077,6 @@
    "proxies": {
     "server": [
      "cfworker",
-     "direct",
      "lovable"
     ],
     "frontend": [

@@ -389,6 +389,11 @@ const CF_PROTECTED = [
   // fell back to the generic parser (100 chapters, page 1 only), while
   // the same calls work locally. Proxies first. (2026-11-24, Heroku v149.)
   /(^|\.)wuxiadreams\.com$/i,
+  // Readhive answers the VM and Northflank in ~3 s, but the Heroku
+  // egress route ladder took ~90 s for one TOC and lost chapter 11.3
+  // of series/125300 to proxy failures (30 Dec 2026) — peer/proxies
+  // first, direct last.
+  /(^|\.)readhive\.org$/i,
 ];
 
 // The other public proxies are closed or change the page.
