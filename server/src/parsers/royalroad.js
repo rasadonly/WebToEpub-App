@@ -121,13 +121,19 @@ function waybackFetch(url) {
     const wait = Math.max(0, waybackNextStart - Date.now());
     waybackNextStart = Math.max(Date.now(), waybackNextStart) + 1200;
     if (wait) await new Promise((r) => setTimeout(r, wait));
-    try {
-      return await fetchText(url, 30000);
-    } catch (e) {
-      if (!/HTTP 429/.test(e.message)) throw e;
-      await new Promise((r) => setTimeout(r, 10000));
-      return fetchText(url, 30000);
+    // Wayback is flaky under load (429 + empty replies, ~40% failure
+    // observed 30 Dec 2026): retry with backoff before giving up to
+    // the Firecrawl fallback.
+    let lastErr;
+    for (const backoff of [0, 3000, 8000, 20000]) {
+      if (backoff) await new Promise((r) => setTimeout(r, backoff));
+      try {
+        return await fetchText(url, 30000);
+      } catch (e) {
+        lastErr = e;
+      }
     }
+    throw lastErr;
   };
   const out = waybackLane.then(run, run);
   waybackLane = out.catch(() => {});
