@@ -137,3 +137,31 @@ test("the saved list itself is complete enough to search", async () => {
   const [site, [[title]]] = Object.entries(sites)[0];
   assert.ok((await searchBookList(title)).some((b) => b.title === title && b.site === site.replace(/^www\./, "")));
 });
+
+import { fictionLiveSearchResults } from "./src/search/fictionlive.js";
+import { bakaTsukiSearchResults } from "./src/search/bakatsuki.js";
+
+test("fictionlive search maps suggest stories to story home URLs", () => {
+  const data = { stories: [
+    { _id: "abc123", t: "Some Invented Tale (Quest)", u: [{ n: "inventedauthor" }] },
+    { _id: "abc123", t: "Duplicate", u: [] },
+    { _id: "", t: "No id" },
+  ] };
+  assert.deepEqual(fictionLiveSearchResults(data), [
+    { title: "Some Invented Tale (Quest)", url: "https://fiction.live/stories/Some-Invented-Tale-Quest/abc123/home", chapters: 0, author: "inventedauthor", language: "", source: "" },
+  ]);
+  assert.deepEqual(fictionLiveSearchResults({ stories: [] }), []);
+});
+
+test("bakatsuki search keeps series pages, drops chapter subpages", () => {
+  const data = { query: { search: [
+    { title: "Invented Series" },
+    { title: "Invented Series:Volume1_Chapter1" },
+    { title: "Invented Series:Volume 01" },
+    { title: "Re:Invented - English" },
+    { title: "Hack RE:1000" },
+  ] } };
+  assert.deepEqual(bakaTsukiSearchResults(data).map((r) => r.title), ["Invented Series", "Re:Invented - English"]);
+  assert.equal(bakaTsukiSearchResults(data)[0].url, "https://www.baka-tsuki.org/project/index.php?title=Invented_Series");
+  assert.deepEqual(bakaTsukiSearchResults({ query: { search: [] } }), []);
+});

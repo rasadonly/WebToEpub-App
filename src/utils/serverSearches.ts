@@ -35,6 +35,8 @@ import {
   searchReadonlymindBooks,
   searchAdultfanfictionBooks,
   searchMasseffect2Books,
+  searchFictionLiveBooks,
+  searchBakaTsukiBooks,
   searchBookListBooks,
   type NoveliSearchResult,
 } from "./backend";
@@ -80,5 +82,7 @@ export const SERVER_SEARCHES: ServerSearch[] = [
   { domain: "readonlymind.com", search: searchReadonlymindBooks },
   { domain: "adult-fanfiction.org", search: searchAdultfanfictionBooks },
   { domain: "masseffect2.in", search: searchMasseffect2Books },
+  { domain: "fiction.live", search: searchFictionLiveBooks },
+  { domain: "baka-tsuki.org", search: searchBakaTsukiBooks },
   { domain: "translation sites", search: searchBookListBooks },
 ];

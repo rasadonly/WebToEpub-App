@@ -11,9 +11,9 @@
    "pluginRegisteredDomains": 432,
    "pluginDeadSiteDomains": 11,
    "engineSearchHosts": 65,
-   "serverSearchFns": 36,
-   "searchRoutes": 35,
-   "searchWrappers": 36,
+   "serverSearchFns": 38,
+   "searchRoutes": 37,
+   "searchWrappers": 38,
    "proxyMapServerKeys": 440,
    "proxyMapFrontendKeys": 440,
    "popupParserScripts": 320,
@@ -335,10 +335,12 @@
    "searchAlphapolis",
    "searchAlthistory",
    "searchAsianovel",
+   "searchBakaTsuki",
    "searchBookList",
    "searchChireads",
    "searchDasuitl",
    "searchFictionalley",
+   "searchFictionLive",
    "searchGluttonyfiction",
    "searchMasseffect2",
    "searchMediaminer",
@@ -372,10 +374,12 @@
    "/api/alphapolis/search",
    "/api/althistory/search",
    "/api/asianovel/search",
+   "/api/bakatsuki/search",
    "/api/booklist/search",
    "/api/chireads/search",
    "/api/dasuitl/search",
    "/api/fictionalley/search",
+   "/api/fictionlive/search",
    "/api/gluttonyfiction/search",
    "/api/masseffect2/search",
    "/api/mediaminer/search",
@@ -440,6 +444,8 @@
    "searchReadonlymindBooks",
    "searchAdultfanfictionBooks",
    "searchMasseffect2Books",
+   "searchFictionLiveBooks",
+   "searchBakaTsukiBooks",
    "searchBookListBooks"
   ],
   "sites": [
@@ -680,6 +686,20 @@
     "fn": "searchMasseffect2",
     "wrapper": "searchMasseffect2Books",
     "route": "/api/masseffect2/search"
+   },
+   {
+    "slug": "fictionlive",
+    "domain": "fiction.live",
+    "fn": "searchFictionLive",
+    "wrapper": "searchFictionLiveBooks",
+    "route": "/api/fictionlive/search"
+   },
+   {
+    "slug": "bakatsuki",
+    "domain": "baka-tsuki.org",
+    "fn": "searchBakaTsuki",
+    "wrapper": "searchBakaTsukiBooks",
+    "route": "/api/bakatsuki/search"
    },
    {
     "slug": "booklist",
@@ -4180,7 +4200,9 @@
    },
    "search": {
     "engine": false,
-    "serverFns": []
+    "serverFns": [
+     "searchBakaTsuki"
+    ]
    },
    "liveReader": {
     "serverFirst": true,
@@ -10114,7 +10136,9 @@
    },
    "search": {
     "engine": false,
-    "serverFns": []
+    "serverFns": [
+     "searchFictionLive"
+    ]
    },
    "liveReader": {
     "serverFirst": true,

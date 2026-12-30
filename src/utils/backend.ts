@@ -813,6 +813,28 @@ export async function searchMasseffect2Books(
   return data?.results || [];
 }
 
+/** Search fiction.live catalogue on the server (generated, Step 9). */
+export async function searchFictionLiveBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/fictionlive/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/** Search baka-tsuki.org catalogue on the server (generated, Step 9). */
+export async function searchBakaTsukiBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/bakatsuki/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
 /** Search translation sites catalogue on the server (generated, Step 9). */
 export async function searchBookListBooks(
   query: string,
