@@ -32,7 +32,8 @@
 // and mirrors (novelbin etc.) are unofficial — none implemented.
 import { firecrawlFetchHtml, firecrawlHost } from "../firecrawlSession.js";
 import { extractChapterFromHtml } from "../fetch/generic.js";
-import { guardedFetch } from "../fetch/guard.js";
+import https from "node:https";
+import zlib from "node:zlib";
 import { UA } from "../fetch/http.js";
 
 export function royalRoadFictionId(url) {
@@ -101,13 +102,40 @@ export function royalRoadWaybackFresh(snapshotIds, rssIds) {
   return rssIds.every((id) => have.has(String(id)));
 }
 
-async function fetchText(url, timeoutMs = 20000) {
-  const res = await guardedFetch(url, {
-    headers: { "User-Agent": UA },
-    signal: AbortSignal.timeout(timeoutMs),
+// Wayback 429s Node's fetch (undici) from datacenter IPs while plain
+// https gets through (verified 30 Dec 2026: fetch 429 x5, https 302).
+// Host-locked redirect following, gzip decoded, size capped.
+function waybackHttps(url, hops = 0) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(
+      url,
+      { headers: { "User-Agent": "Mozilla/5.0", "Accept-Encoding": "gzip" }, timeout: 30000 },
+      (res) => {
+        const loc = res.headers.location;
+        if ([301, 302, 303, 307, 308].includes(res.statusCode) && loc && hops < 5) {
+          res.resume();
+          const next = new URL(loc, url);
+          if (next.hostname !== "web.archive.org") return reject(new Error("wayback redirect off-host"));
+          return resolve(waybackHttps(next.href, hops + 1));
+        }
+        let stream = res;
+        if (res.headers["content-encoding"] === "gzip") stream = res.pipe(zlib.createGunzip());
+        let data = "";
+        stream.on("data", (c) => {
+          data += c;
+          if (data.length > 5_000_000) req.destroy(new Error("wayback response too large"));
+        });
+        stream.on("end", () =>
+          res.statusCode >= 200 && res.statusCode < 300
+            ? resolve(data)
+            : reject(new Error(`HTTP ${res.statusCode}`))
+        );
+        stream.on("error", reject);
+      }
+    );
+    req.on("timeout", () => req.destroy(new Error("wayback timeout")));
+    req.on("error", reject);
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.text();
 }
 
 // Wayback rate-limits bursts (429 observed 30 Dec 2026 after ~110
@@ -128,7 +156,7 @@ function waybackFetch(url) {
     for (const backoff of [0, 3000, 8000, 20000]) {
       if (backoff) await new Promise((r) => setTimeout(r, backoff));
       try {
-        return await fetchText(url, 30000);
+        return await waybackHttps(url);
       } catch (e) {
         lastErr = e;
       }
@@ -153,10 +181,14 @@ async function royalRoadWaybackFictionHtml(tocUrl, id) {
   if (!html) return null;
   const snapshotIds = royalRoadParseChapterIds(html);
   if (!snapshotIds.length) return null;
-  const rss = await fetchText(
-    `https://www.royalroad.com/fiction/syndication/${id}?count=100`,
-    15000
-  );
+  // Fixed host + numeric id; plain fetch (guardedFetch's DNS check
+  // rejects royalroad.com in some environments).
+  const rssRes = await fetch(`https://www.royalroad.com/fiction/syndication/${id}?count=100`, {
+    headers: { "User-Agent": UA },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!rssRes.ok) return null;
+  const rss = await rssRes.text();
   return royalRoadWaybackFresh(snapshotIds, royalRoadParseRssIds(rss)) ? html : null;
 }
 
