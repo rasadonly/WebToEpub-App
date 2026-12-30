@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { royalRoadFictionId, royalRoadParseChapters } from "../../src/parsers/royalroad.js";
+import { extractChapterFromHtml } from "../../src/fetch/generic.js";
+
+// Synthetic fiction page in Royal Road's exact embedded markup
+// (verified live 30 Dec 2026, Mother of Learning fiction 21220:
+// window.chapters with 109 entries, rendered HTML links only 20).
+const FICTION = `<html><head><title>Demo | Royal Road</title></head><body>
+<script>
+        window.paidChapterDisplay = "obfuscate";
+        window.chapters = [{"id":301778,"volumeId":null,"title":"1. Good Morning Brother","slug":"1-good-morning-brother","date":"2018-10-28T21:34:43Z","order":0,"visible":1,"subscriptionTiers":null,"doesNotRollOver":false,"isUnlocked":true,"hiddenCount":null,"url":"/fiction/21220/mother-of-learning/chapter/301778/1-good-morning-brother"},{"id":999001,"volumeId":null,"title":"2. Paid Advance","slug":"2-paid-advance","date":"2018-10-29T21:34:43Z","order":1,"visible":1,"subscriptionTiers":[123],"doesNotRollOver":false,"isUnlocked":false,"hiddenCount":null,"url":"/fiction/21220/mother-of-learning/chapter/999001/2-paid-advance"},{"id":999002,"volumeId":null,"title":"3. Hidden","slug":"3-hidden","date":"2018-10-30T21:34:43Z","order":2,"visible":0,"subscriptionTiers":null,"doesNotRollOver":false,"isUnlocked":true,"hiddenCount":null,"url":"/fiction/21220/mother-of-learning/chapter/999002/3-hidden"},{"id":301781,"volumeId":null,"title":"4. Free Again","slug":"4-free-again","date":"2018-10-31T21:34:43Z","order":3,"visible":1,"subscriptionTiers":[],"doesNotRollOver":false,"isUnlocked":true,"hiddenCount":null,"url":"/fiction/21220/mother-of-learning/chapter/301781/4-free-again"}];
+</script></body></html>`;
+
+test("royalroad: fiction id from fiction and chapter URLs", () => {
+  assert.equal(royalRoadFictionId("https://www.royalroad.com/fiction/21220/mother-of-learning"), "21220");
+  assert.equal(
+    royalRoadFictionId("https://www.royalroad.com/fiction/21220/mother-of-learning/chapter/301778/1-good-morning-brother"),
+    "21220"
+  );
+  assert.equal(royalRoadFictionId("https://www.royalroad.com/fictions/latest-updates"), null);
+  assert.equal(royalRoadFictionId("https://example.com/fiction/21220"), null);
+});
+
+test("royalroad: TOC from window.chapters, paid/hidden excluded", () => {
+  const items = royalRoadParseChapters(FICTION);
+  assert.deepEqual(
+    items.map((i) => i.title),
+    ["1. Good Morning Brother", "4. Free Again"]
+  );
+  assert.equal(
+    items[0].url,
+    "https://www.royalroad.com/fiction/21220/mother-of-learning/chapter/301778/1-good-morning-brother"
+  );
+  assert.deepEqual(royalRoadParseChapters("<html>no list</html>"), []);
+});
+
+test("royalroad: chapter body from .chapter-inner.chapter-content", () => {
+  const html = `<html><body><nav>menu junk</nav>
+<div class="chapter-inner chapter-content"><p>Invented chapter prose, long enough to be a chapter.</p><p>Second paragraph.</p></div>
+<div class="portlet">comments junk</div></body></html>`;
+  const out = extractChapterFromHtml(html, "https://www.royalroad.com/fiction/chapter/301778", "royalroad", "");
+  assert.match(out, /Invented chapter prose/);
+  assert.doesNotMatch(out, /menu junk|comments junk/);
+});

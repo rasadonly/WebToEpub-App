@@ -46,6 +46,7 @@ import { bodySkynovels, tocSkynovels } from "./parsers/skynovels.js";
 import { bodyFuckNovelpia, tocFuckNovelpia } from "./parsers/fucknovelpia.js";
 import { tocReadhive } from "./parsers/readhive.js";
 import { ao3Meta, bodyAo3, tocAo3 } from "./parsers/ao3.js";
+import { bodyRoyalRoad, tocRoyalRoad } from "./parsers/royalroad.js";
 import { tocScribbleHub } from "./parsers/scribblehub.js";
 import { tocFanFiction } from "./parsers/fanfiction.js";
 import { tocParahumans } from "./parsers/parahumans.js";
@@ -454,6 +455,7 @@ export function siteKey(hostname) {
   if (host.includes("fucknovelpia.com")) return "fucknovelpia";
   if (host === "readhive.org" || host.endsWith(".readhive.org")) return "readhive";
   if (host === "archiveofourown.org" || host.endsWith(".archiveofourown.org")) return "ao3";
+  if (host === "royalroad.com" || host.endsWith(".royalroad.com") || host === "royalroadl.com") return "royalroad";
   if (host.includes("chireads.com")) return "chireads";
   if (host.includes("novelfrance.fr")) return "novelfrance";
   if (host.includes("xperimentalhamid.com")) return "xperimentalhamid";
@@ -798,6 +800,8 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
         return tocReadhive(tocUrl);
       case "ao3":
         return tocAo3(tocUrl);
+      case "royalroad":
+        return tocRoyalRoad(tocUrl);
       case "chireads":
         return tocChireads(tocUrl);
       case "novelfrance":
@@ -1071,6 +1075,8 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyGeneric(chapterUrl, "main div.justify-center:not([x-data])");
       case "ao3":
         return bodyAo3(chapterUrl);
+      case "royalroad":
+        return bodyRoyalRoad(chapterUrl);
       case "chireads":
         return bodyGeneric(chapterUrl, "div#content");
       case "novelfrance":

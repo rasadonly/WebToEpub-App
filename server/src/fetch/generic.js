@@ -811,6 +811,9 @@ export function dedupeByUrl(items) {
 // route, reusing the same selectors the normal parsers use.
 export function extractChapterFromHtml(rawHtml, url, key, selector) {
   const doc = parseHtml(rawHtml);
+  if (key === "royalroad") {
+    return extractWithSelector(doc, ".chapter-inner.chapter-content, .chapter-content");
+  }
   if (key === "shanghaifantasy") {
     doc.querySelectorAll(".patreon1, nav, button, template, #comments, footer, .hideme, .ai-viewports, .code-block, script, ins").forEach((e) => e.remove());
     return extractWithSelector(doc, "div.contenta, body > div.flex, article");
