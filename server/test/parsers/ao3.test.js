@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ao3DownloadUrl, ao3ParseWork, ao3WorkId, tocAo3 } from "../../src/parsers/ao3.js";
+import { ao3DownloadUrl, ao3EpubUrl, ao3OfficialEpub, ao3ParseWork, ao3WorkId, tocAo3 } from "../../src/parsers/ao3.js";
 
 // Synthetic work in AO3's exact download markup (verified live
 // 30 Dec 2026, work 84942966): preface meta, then per chapter a
@@ -84,4 +84,35 @@ test("ao3: login/restricted page (no #chapters) is an honest restricted error", 
 
 test("ao3: series link gets a pointer error, not a generic failure", async () => {
   await assert.rejects(tocAo3("https://archiveofourown.org/series/12345"), /series link, not a single work/);
+});
+
+test("ao3: official epub only from a download link carrying slug + updated_at", () => {
+  assert.equal(
+    ao3EpubUrl("https://download.archiveofourown.org/downloads/84942966/Until_the_Ink_Dries.html?updated_at=1790701137"),
+    "https://download.archiveofourown.org/downloads/84942966/Until_the_Ink_Dries.epub?updated_at=1790701137"
+  );
+  assert.equal(
+    ao3EpubUrl("https://download.archiveofourown.org/downloads/84942966/Until_the_Ink_Dries.epub?updated_at=1790701137"),
+    "https://download.archiveofourown.org/downloads/84942966/Until_the_Ink_Dries.epub?updated_at=1790701137"
+  );
+  // Plain works link / missing or non-numeric updated_at: cannot upgrade,
+  // caller builds from the .html download instead.
+  assert.equal(ao3EpubUrl("https://archiveofourown.org/works/84942966"), null);
+  assert.equal(ao3EpubUrl("https://download.archiveofourown.org/downloads/84942966/Until_the_Ink_Dries.epub"), null);
+  assert.equal(ao3EpubUrl("https://download.archiveofourown.org/downloads/84942966/Until_the_Ink_Dries.epub?updated_at=abc"), null);
+});
+
+test("ao3: official epub bytes must be a real ZIP; refusal falls back", async () => {
+  const zip = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(2048)]);
+  const ok = async () => ({ ok: true, status: 200, headers: { get: () => null }, arrayBuffer: async () => zip });
+  const got = await ao3OfficialEpub(
+    "https://download.archiveofourown.org/downloads/84942966/Until_the_Ink_Dries.html?updated_at=1790701137", ok);
+  assert.equal(got.length, zip.length);
+  const refused = async () => ({ ok: false, status: 302, headers: { get: () => "https://archiveofourown.org/404" }, body: { cancel: async () => {} }, arrayBuffer: async () => Buffer.alloc(0) });
+  assert.equal(await ao3OfficialEpub(
+    "https://download.archiveofourown.org/downloads/84942966/Until_the_Ink_Dries.html?updated_at=1790701137", refused), null);
+  const notZip = async () => ({ ok: true, status: 200, headers: { get: () => null }, arrayBuffer: async () => Buffer.alloc(2048, 0x3c) });
+  assert.equal(await ao3OfficialEpub(
+    "https://download.archiveofourown.org/downloads/84942966/Until_the_Ink_Dries.html?updated_at=1790701137", notZip), null);
+  assert.equal(await ao3OfficialEpub("https://archiveofourown.org/works/84942966", ok), null);
 });

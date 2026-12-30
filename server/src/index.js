@@ -30,6 +30,7 @@ import {
   lncrawlAuthHeader,
 } from "./fetcher.js";
 import { guardedFetch, publicUrlErrorAsync } from "./fetch/guard.js";
+import { ao3DirectWork, ao3WorkId } from "./parsers/ao3.js";
 import { looksLikeChallenge } from "./fetch/http.js";
 import { pacedSite } from "./fetch/paced.js";
 import { SEARCH_SITES } from "./search/index.js";
@@ -1329,6 +1330,46 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   job.phase = "Fetching chapter list";
   touch();
 
+  // AO3 direct EPUB (2026-12-30, user's word: skip chapter fetching,
+  // directly give EPUB). Full-work jobs never enter the chapter loop:
+  // AO3's official .epub is delivered as-is when the pasted download
+  // link carries slug + updated_at; otherwise the EPUB is built
+  // directly from AO3's one .html download. Chapter-range jobs keep
+  // the normal path so a partial range stays partial.
+  const range0 = options.chapterRange;
+  if (ao3WorkId(tocUrl) && !(Array.isArray(providedChapters) && providedChapters.length) && (!range0 || range0.useAll)) {
+    job.phase = "Downloading EPUB from AO3";
+    touch();
+    const direct = await ao3DirectWork(tocUrl);
+    if (stopped()) return job.cancelled ? finishCancelled(job) : undefined;
+    const meta = {
+      ...direct.meta,
+      ...metadata,
+      title: metadata.title && metadata.title !== "Untitled" ? metadata.title : direct.meta.title,
+      author: metadata.author || direct.meta.author,
+    };
+    job.title = meta.title;
+    job.filename = `${sanitizeFilename(meta.title || "book")}.epub`;
+    job.total = direct.chapters.length;
+    job.completed = direct.chapters.length;
+    job.failed = 0;
+    const file = path.join(OUT_DIR, `${job.id}.epub`);
+    if (direct.epub) {
+      await fs.promises.writeFile(file, direct.epub);
+    } else {
+      job.phase = "Packing EPUB";
+      touch();
+      const chapters = [];
+      for (let i = 0; i < direct.chapters.length; i++) {
+        const spool = path.join(chapterDir, `${i}.xhtml`);
+        await writeChapterFile(spool, { title: direct.chapters[i].title, content: direct.chapters[i].html });
+        chapters.push({ title: direct.chapters[i].title, file: spool });
+      }
+      await packingPool.run(() => buildEpub(chapters, meta, options, file));
+    }
+    return finishConvertedJob(job, { file, metadata: meta, tocUrl, packedChapters: direct.chapters.length, stopped });
+  }
+
   // A big TOC walk legitimately takes minutes with no chapter
   // completions; keep progress fresh during this phase only (the
   // chapter phase reports per chapter, so a wedge there still trips
@@ -1721,11 +1762,17 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
     return job.cancelled ? finishCancelled(job) : undefined;
   }
 
-  job.file = file;
-  job.size = (await fs.promises.stat(file)).size;
   // Real chapters packed (missing-chapter notices excluded) — recorded
   // in the library filename so display dedupe can pick most-chapters.
   const packedChapters = chapters.filter((c) => !c.missing).length;
+  return finishConvertedJob(job, { file, metadata, tocUrl, packedChapters, stopped });
+}
+
+// Shared finish: mark done, durable checkpoint, library copy with
+// chapter-count marker. Used by the chapter loop and AO3 direct EPUB.
+async function finishConvertedJob(job, { file, metadata, tocUrl, packedChapters, stopped }) {
+  job.file = file;
+  job.size = (await fs.promises.stat(file)).size;
 
   if (stopped()) {
     await fs.promises.unlink(file).catch(() => {});
@@ -1791,7 +1838,6 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
         markCheckpoint(job, { delayMs: CHECKPOINT_FORCE_MS });
       });
   }
-
 }
 
 function finishCancelled(job) {

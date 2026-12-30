@@ -9,10 +9,15 @@
 // Verified live 30 Dec 2026 on work 84942966 (29 chapters, ~1 MB,
 // ~2 s): the slug is ignored for .html (any name works) and no
 // updated_at parameter is needed, so the URL is constructible from
-// the work id alone — no works-page fetch required. (The .epub
-// variant needs the exact slug + updated_at, which only the walled
-// works page knows; .html carries the same text and splits cleanly,
-// so .html is the route.) One fetch returns the whole work: preface
+// the work id alone — no works-page fetch required. The .epub
+// variant needs the exact slug + exact updated_at second (any other
+// value 302s to /404; cookie/referer do not help), which only the
+// walled works page — or a download link the user pasted — knows.
+// So conversion skips chapter fetching entirely (user's word, same
+// day): when the pasted link carries slug + updated_at we deliver
+// AO3's official .epub as-is; otherwise we build the EPUB directly
+// from the one .html download, no per-chapter loop. One fetch
+// returns the whole work: preface
 // meta (title/byline/summary), then per chapter a div.meta.group
 // heading ("Chapter N: Title") + notes, the chapter div.userstuff,
 // and optional div.meta#endnotesN. TOC, meta and every chapter body
@@ -25,6 +30,7 @@
 // and are rejected with a pointer to paste a work link.
 import { parseHtml } from "../fetch/html.js";
 import { smartGetText } from "../fetch/http.js";
+import { guardedFetch } from "../fetch/guard.js";
 
 export const AO3_RESTRICTED =
   "This AO3 work can't be downloaded publicly — it is restricted to registered AO3 users, deleted, or the link is wrong. Public works convert fine; restricted ones need an AO3 account, so we can't fetch them.";
@@ -195,6 +201,56 @@ export async function bodyAo3(chapterUrl) {
     throw err;
   }
   return chapter.html;
+}
+
+// Official .epub URL, only when the pasted link itself carries the
+// exact slug + updated_at (a download link copied from AO3). A plain
+// works link cannot be upgraded: updated_at is the work's exact
+// update second and is not in the .html download (verified live).
+export function ao3EpubUrl(url) {
+  const workId = ao3WorkId(url);
+  if (!workId) return null;
+  let u;
+  try {
+    u = new URL(String(url || ""));
+  } catch {
+    return null;
+  }
+  const m = u.pathname.match(new RegExp(`^/downloads/${workId}/([^/]+)\\.(?:epub|html|mobi|pdf|azw3)$`, "i"));
+  const updatedAt = u.searchParams.get("updated_at") || "";
+  if (!m || !/^\d+$/.test(updatedAt)) return null;
+  return `https://download.archiveofourown.org/downloads/${workId}/${m[1]}.epub?updated_at=${updatedAt}`;
+}
+
+// Fetch AO3's official EPUB bytes. Returns null when unavailable
+// (no slug/updated_at in the link, or AO3 refuses) so the caller
+// falls back to building from the .html download — never a fake
+// EPUB: bytes must carry the ZIP magic every EPUB starts with.
+export async function ao3OfficialEpub(url, fetchImpl) {
+  const epubUrl = ao3EpubUrl(url);
+  if (!epubUrl) return null;
+  let res;
+  try {
+    res = await guardedFetch(epubUrl, {
+      signal: AbortSignal.timeout(60000),
+      headers: { "user-agent": "Mozilla/5.0 (compatible; LinkToEpub/1.0)" },
+    }, fetchImpl ? { fetchImpl, lookup: async () => [{ address: "93.184.216.34" }] } : {});
+  } catch {
+    return null;
+  }
+  if (!res.ok) return null;
+  const buffer = Buffer.from(await res.arrayBuffer());
+  if (buffer.length < 1024 || buffer[0] !== 0x50 || buffer[1] !== 0x4b) return null;
+  return buffer;
+}
+
+// Whole-work conversion data in one shot: meta + chapter count from
+// the .html download, plus official EPUB bytes when the link allows.
+export async function ao3DirectWork(url) {
+  const workId = requireWorkId(url);
+  const work = await ao3Work(workId);
+  const epub = await ao3OfficialEpub(url);
+  return { workId, meta: work.meta, chapters: work.chapters, epub };
 }
 
 export async function ao3Meta(tocUrl) {
