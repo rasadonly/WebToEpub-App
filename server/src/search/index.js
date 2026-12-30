@@ -8,7 +8,7 @@
 // registry. Adding a search site = new module here + one line below +
 // build/sync/validate. Engine search (67 hosts, SiteSearchEngine.js)
 // stays hand-verified in the browser plugin — not generated.
-import { searchLncrawl } from "./lncrawl.js";
+// lncrawl removed from search 31 Dec 2026 (intermittent); conversion stays.
 import { searchNoveli } from "./noveli.js";
 import { searchNovelRoll } from "./novelroll.js";
 import { searchNovelPing } from "./novelping.js";
@@ -46,7 +46,6 @@ import { searchMasseffect2 } from "./masseffect2.js";
 import { searchBookList } from "./booklist.js";
 
 export const SEARCH_SITES = [
-  { slug: "lncrawl", domain: "lncrawl.bitanon.dev", fn: searchLncrawl },
   { slug: "noveli", domain: "noveli.to", fn: searchNoveli },
   { slug: "novelroll", domain: "novelroll.com", fn: searchNovelRoll },
   { slug: "novelping", domain: "novelping.com", fn: searchNovelPing },

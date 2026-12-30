@@ -26,8 +26,6 @@ const fromServer = (site: string, n: ServerResult): EngineSearchResult => ({
   snippet: [
     n.author,
     n.chapters ? `${n.chapters} chapters` : '',
-    // Most lncrawl novels list chapters that were never fetched.
-    n.hasContent === false ? 'no chapters fetched yet' : '',
     n.source,
   ].filter(Boolean).join(' · '),
 });

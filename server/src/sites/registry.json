@@ -11,9 +11,9 @@
    "pluginRegisteredDomains": 432,
    "pluginDeadSiteDomains": 11,
    "engineSearchHosts": 65,
-   "serverSearchFns": 37,
-   "searchRoutes": 36,
-   "searchWrappers": 37,
+   "serverSearchFns": 36,
+   "searchRoutes": 35,
+   "searchWrappers": 36,
    "proxyMapServerKeys": 440,
    "proxyMapFrontendKeys": 440,
    "popupParserScripts": 320,
@@ -340,7 +340,6 @@
    "searchDasuitl",
    "searchFictionalley",
    "searchGluttonyfiction",
-   "searchLncrawl",
    "searchMasseffect2",
    "searchMediaminer",
    "searchMidnightwhispers",
@@ -378,7 +377,6 @@
    "/api/dasuitl/search",
    "/api/fictionalley/search",
    "/api/gluttonyfiction/search",
-   "/api/lncrawl/search",
    "/api/masseffect2/search",
    "/api/mediaminer/search",
    "/api/midnightwhispers/search",
@@ -408,7 +406,6 @@
   ],
   "wrappers": [
    "searchAllServerSites",
-   "searchLncrawlBooks",
    "searchNoveliBooks",
    "searchNovelRollBooks",
    "searchNovelPingBooks",
@@ -446,13 +443,6 @@
    "searchBookListBooks"
   ],
   "sites": [
-   {
-    "slug": "lncrawl",
-    "domain": "lncrawl.bitanon.dev",
-    "fn": "searchLncrawl",
-    "wrapper": "searchLncrawlBooks",
-    "route": "/api/lncrawl/search"
-   },
    {
     "slug": "noveli",
     "domain": "noveli.to",
@@ -17916,9 +17906,7 @@
    },
    "search": {
     "engine": false,
-    "serverFns": [
-     "searchLncrawl"
-    ]
+    "serverFns": []
    },
    "liveReader": {
     "serverFirst": true,

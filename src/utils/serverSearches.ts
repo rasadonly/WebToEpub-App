@@ -1,7 +1,6 @@
 // GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs
 // — do not edit by hand (Step 9). Source table: server/src/search/index.js.
 import {
-  searchLncrawlBooks,
   searchNoveliBooks,
   searchNovelRollBooks,
   searchNovelPingBooks,
@@ -47,7 +46,6 @@ export interface ServerSearch {
 
 /** Server catalogue searches merged alongside engine search (35 sites). */
 export const SERVER_SEARCHES: ServerSearch[] = [
-  { domain: "lncrawl.bitanon.dev", search: searchLncrawlBooks },
   { domain: "noveli.to", search: searchNoveliBooks },
   { domain: "novelroll.com", search: searchNovelRollBooks },
   { domain: "novelping.com", search: searchNovelPingBooks },

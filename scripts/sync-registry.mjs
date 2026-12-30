@@ -257,7 +257,7 @@ console.log(`generated plugin wrappers: ${wrappers}`);
 const searchSites = registry.search?.sites ?? [];
 if (!searchSites.length) throw new Error("registry search.sites empty — re-run build-registry");
 const wrapperBlock = searchSites.map(({ slug, domain, wrapper }) => {
-  const type = slug === "lncrawl" ? "LncrawlSearchResult" : "NoveliSearchResult";
+  const type = "NoveliSearchResult";
   return `/** Search ${domain} catalogue on the server (generated, Step 9). */
 export async function ${wrapper}(
   query: string,
