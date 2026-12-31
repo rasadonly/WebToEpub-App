@@ -7,6 +7,10 @@ import { DEFAULT_HEADERS, fetchPagesComplete, smartGetText } from "../fetch/http
 // come from /chapters/{id} (free) plus /chapters/{id}/paid.
 export async function tocWeTriedTls(startUrl) {
   const u = new URL(startUrl);
+  // Users paste chapter URLs (/series/<slug>/chapter-1): chapter links are
+  // built off the series path, so keeping the chapter segment would make
+  // every chapter /chapter-1/chapter-N (404 — 6 failed jobs, 31 Dec 2026).
+  const seriesPath = u.pathname.replace(/(\/series\/[^/]+)\/.*$/, '$1').replace(/\/$/, '');
   let html = await smartGetText(startUrl);
   let seriesId = html.match(/series_id[^0-9]{0,8}(\d+)/)?.[1];
   if (!seriesId) {
@@ -26,7 +30,7 @@ export async function tocWeTriedTls(startUrl) {
   const addRows = (rows) => {
     for (const c of rows || []) {
       const idx = c.index != null ? parseFloat(c.index) : parseInt(String(c.chapter_name).replace(/\D+/g, ''), 10);
-      if (c.chapter_slug && !byIndex.has(idx)) byIndex.set(idx, { url: `${u.origin}${u.pathname.replace(/\/$/, '')}/${c.chapter_slug}`, title: c.chapter_title || c.chapter_name || 'Chapter' });
+      if (c.chapter_slug && !byIndex.has(idx)) byIndex.set(idx, { url: `${u.origin}${seriesPath}/${c.chapter_slug}`, title: c.chapter_title || c.chapter_name || 'Chapter' });
     }
   };
   const first = await get(`/chapters/${seriesId}?page=1&perPage=100&query=&order=asc`);

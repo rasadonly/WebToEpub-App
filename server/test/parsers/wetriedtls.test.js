@@ -37,3 +37,11 @@ test("wetriedtls: retries a failed list page once, then fails instead of shorten
   failures = 2;
   await assert.rejects(tocWeTriedTls(BOOK), /Incomplete chapter list: .*please try again/);
 });
+
+test("wetriedtls: a pasted chapter URL still builds series chapter links", async (t) => {
+  mockSite(t, {
+    [`${BOOK}/chapter-1`]: `series_id:31`,
+    [list(1)]: { meta: { last_page: 1 }, data: [{ index: "1", chapter_slug: "chapter-1", chapter_name: "Chapter 1" }, { index: "2", chapter_slug: "chapter-2", chapter_name: "Chapter 2" }] },
+  });
+  assert.deepEqual((await tocWeTriedTls(`${BOOK}/chapter-1`)).map((i) => i.url), [`${BOOK}/chapter-1`, `${BOOK}/chapter-2`]);
+});
