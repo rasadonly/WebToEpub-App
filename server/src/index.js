@@ -30,7 +30,7 @@ import {
   lncrawlAuthHeader,
 } from "./fetcher.js";
 import { guardedFetch, publicUrlErrorAsync } from "./fetch/guard.js";
-import { ao3DirectWork, ao3WorkId } from "./parsers/ao3.js";
+import { ao3DirectWork, ao3MergeMeta, ao3SelectProvidedChapters, ao3WorkId } from "./parsers/ao3.js";
 import { looksLikeChallenge } from "./fetch/http.js";
 import { pacedSite } from "./fetch/paced.js";
 import { SEARCH_SITES } from "./search/index.js";
@@ -1331,43 +1331,52 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   touch();
 
   // AO3 direct EPUB (2026-12-30, user's word: skip chapter fetching,
-  // directly give EPUB). Full-work jobs never enter the chapter loop:
-  // AO3's official .epub is delivered as-is when the pasted download
-  // link carries slug + updated_at; otherwise the EPUB is built
-  // directly from AO3's one .html download. Chapter-range jobs keep
-  // the normal path so a partial range stays partial.
+  // directly give EPUB). AO3 jobs never enter the chapter loop when
+  // the selection can be mapped onto the one .html download: the
+  // normal UI always sends providedChapters, and requiring that list
+  // to be empty meant real UI jobs bypassed this path entirely
+  // (work 96938136 finished as "Home | Archive of Our Own" from
+  // browser metadata analysis of the walled works page). AO3's
+  // official .epub is delivered as-is for a full-work selection when
+  // the pasted download link carries slug + updated_at; otherwise
+  // the EPUB is built directly from the selected download chapters.
+  // An explicit chapterRange keeps the normal path so a partial
+  // range stays partial.
   const range0 = options.chapterRange;
-  if (ao3WorkId(tocUrl) && !(Array.isArray(providedChapters) && providedChapters.length) && (!range0 || range0.useAll)) {
+  const ao3Id = ao3WorkId(tocUrl);
+  if (ao3Id && (!range0 || range0.useAll)) {
     job.phase = "Downloading EPUB from AO3";
     touch();
     const direct = await ao3DirectWork(tocUrl);
     if (stopped()) return job.cancelled ? finishCancelled(job) : undefined;
-    const meta = {
-      ...direct.meta,
-      ...metadata,
-      title: metadata.title && metadata.title !== "Untitled" ? metadata.title : direct.meta.title,
-      author: metadata.author || direct.meta.author,
-    };
-    job.title = meta.title;
-    job.filename = `${sanitizeFilename(meta.title || "book")}.epub`;
-    job.total = direct.chapters.length;
-    job.completed = direct.chapters.length;
-    job.failed = 0;
-    const file = path.join(OUT_DIR, `${job.id}.epub`);
-    if (direct.epub) {
-      await fs.promises.writeFile(file, direct.epub);
-    } else {
-      job.phase = "Packing EPUB";
-      touch();
-      const chapters = [];
-      for (let i = 0; i < direct.chapters.length; i++) {
-        const spool = path.join(chapterDir, `${i}.xhtml`);
-        await writeChapterFile(spool, { title: direct.chapters[i].title, content: direct.chapters[i].html });
-        chapters.push({ title: direct.chapters[i].title, file: spool });
+    const selected = Array.isArray(providedChapters) && providedChapters.length
+      ? ao3SelectProvidedChapters(direct.chapters, providedChapters, ao3Id)
+      : direct.chapters;
+    if (selected?.length) {
+      const meta = ao3MergeMeta(direct.meta, metadata);
+      job.title = meta.title;
+      job.filename = `${sanitizeFilename(meta.title || "book")}.epub`;
+      job.total = selected.length;
+      job.completed = selected.length;
+      job.failed = 0;
+      const file = path.join(OUT_DIR, `${job.id}.epub`);
+      if (direct.epub && selected.length === direct.chapters.length) {
+        await fs.promises.writeFile(file, direct.epub);
+      } else {
+        job.phase = "Packing EPUB";
+        touch();
+        const chapters = [];
+        for (let i = 0; i < selected.length; i++) {
+          const spool = path.join(chapterDir, `${i}.xhtml`);
+          await writeChapterFile(spool, { title: selected[i].title, content: selected[i].html });
+          chapters.push({ title: selected[i].title, file: spool });
+        }
+        await packingPool.run(() => buildEpub(chapters, meta, options, file));
       }
-      await packingPool.run(() => buildEpub(chapters, meta, options, file));
+      return finishConvertedJob(job, { file, metadata: meta, tocUrl, packedChapters: selected.length, stopped });
     }
-    return finishConvertedJob(job, { file, metadata: meta, tocUrl, packedChapters: direct.chapters.length, stopped });
+    // Unmappable provided list: fall through to the normal chapter
+    // path rather than guessing which chapters the user selected.
   }
 
   // A big TOC walk legitimately takes minutes with no chapter
@@ -2067,6 +2076,47 @@ app.post("/api/jobs/:id/cancel", express.json(), async (req, res) => {
   res.json(publicJob(job));
 });
 
+// AO3 finished jobs whose local EPUB was wiped by a restart and
+// which have no library copy (small works under the 100 KB library
+// floor, e.g. work 96938136 at 26 KB) can be rebuilt from AO3's one
+// official download instead of 404ing. Returns true when served.
+async function regenerateAo3Download(job, res) {
+  const workId = ao3WorkId(job.tocUrl);
+  if (!workId) return false;
+  const spec = jobSpecs.get(job.id) || {};
+  const direct = await ao3DirectWork(job.tocUrl);
+  const provided = Array.isArray(spec.providedChapters) ? spec.providedChapters : [];
+  const selected = provided.length
+    ? ao3SelectProvidedChapters(direct.chapters, provided, workId)
+    : direct.chapters;
+  if (!selected?.length || (job.total && selected.length !== job.total)) return false;
+  const meta = ao3MergeMeta(direct.meta, { ...(spec.metadata || {}), title: spec.metadata?.title || job.title });
+  const file = path.join(OUT_DIR, `${job.id}.epub`);
+  if (direct.epub && selected.length === direct.chapters.length) {
+    await fs.promises.writeFile(file, direct.epub);
+  } else {
+    const chapterDir = await fs.promises.mkdtemp(path.join(OUT_DIR, "ao3-"));
+    try {
+      const chapters = [];
+      for (let i = 0; i < selected.length; i++) {
+        const spool = path.join(chapterDir, `${i}.xhtml`);
+        await writeChapterFile(spool, { title: selected[i].title, content: selected[i].html });
+        chapters.push({ title: selected[i].title, file: spool });
+      }
+      await packingPool.run(() => buildEpub(chapters, meta, spec.options || {}, file));
+    } finally {
+      await fs.promises.rm(chapterDir, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+  job.file = file;
+  job.title = meta.title;
+  job.filename = `${sanitizeFilename(meta.title || "book")}.epub`;
+  job.size = (await fs.promises.stat(file)).size;
+  writeLocalJobState(job);
+  sendEpub(res, file, job.filename);
+  return true;
+}
+
 app.get("/api/jobs/:id/download", async (req, res) => {
   const job = jobs.get(req.params.id);
   // Raw jobs also download when done_with_errors: the EPUB exists
@@ -2095,6 +2145,9 @@ app.get("/api/jobs/:id/download", async (req, res) => {
       job.libraryStatus = "saved";
       return res.redirect(302, job.libraryUrl);
     }
+  } catch { /* fall through to AO3 regeneration / honest 404 below */ }
+  try {
+    if (await regenerateAo3Download(job, res)) return;
   } catch { /* fall through to the honest 404 below */ }
   return res.status(404).json({ error: "EPUB download unavailable. Please convert the book again." });
 });

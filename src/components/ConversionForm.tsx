@@ -194,12 +194,18 @@ export default function ConversionForm({ showHeading = true, onSubmit, isConvert
       // Reuse the server result for the following chapter fetch instead
       // of loading both engines. The server meta (title/author/cover)
       // is the reliable source here — the browser parser's metadata
-      // for these SPA/API sites is flaky.
+      // for these SPA/API sites is flaky. AO3 belongs here too: its
+      // works pages bot-wall browsers/proxies and engine analysis
+      // landed on the site home page, titling work 96938136
+      // "Home | Archive of Our Own"; the server reads AO3's official
+      // download instead.
       let info;
       const host = new URL(url).hostname;
+      const isAo3 = /(^|\.)archiveofourown\.org$/i.test(host);
       const useServerToc =
         isBackendEnabled() &&
-        (/(^|\.)novgo\.(net|com|org)$/i.test(host) ||
+        (isAo3 ||
+          /(^|\.)novgo\.(net|com|org)$/i.test(host) ||
           host === 'lncrawl.bitanon.dev' ||
           host.endsWith('.lncrawl.bitanon.dev') ||
           host === 'noveli.to' ||
@@ -221,7 +227,10 @@ export default function ConversionForm({ showHeading = true, onSubmit, isConvert
             title: result.meta.title || extractTitleFromUrl(url),
             coverUrl: result.meta.coverUrl || result.meta.cover || '',
           };
-        } catch {
+        } catch (e) {
+          // No engine fallback for AO3: it reads the walled works
+          // page and returns home/login metadata for a real work.
+          if (isAo3) throw e;
           info = await engineLoadMetadata(url);
         }
       } else {

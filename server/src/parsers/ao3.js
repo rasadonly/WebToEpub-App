@@ -244,6 +244,88 @@ export async function ao3OfficialEpub(url, fetchImpl) {
   return buffer;
 }
 
+const normalizeChapterTitle = (value) =>
+  String(value || "")
+    .toLowerCase()
+    .replace(/^chapter\s+\d+\s*[:.-]?\s*/i, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+// The normal UI always sends the chapter list it fetched, so AO3
+// direct conversion must recognise that list instead of requiring an
+// empty providedChapters array. Server TOC entries carry the exact
+// download fragment; browser-engine entries may carry works/chapter
+// URLs, which can be mapped by their chapter titles (or by order when
+// the provided list is the whole work). Returns null when the list
+// cannot be mapped safely, leaving the caller on its normal path.
+export function ao3SelectProvidedChapters(directChapters, providedChapters, workId) {
+  if (!Array.isArray(providedChapters) || !providedChapters.length) return null;
+  const entries = providedChapters.map((c) =>
+    typeof c === "string" ? { url: c, title: "" } : c || {}
+  );
+  if (entries.some((c) => ao3WorkId(c.url) !== String(workId))) return null;
+
+  const byFragment = entries.map((c) => {
+    const m = String(c.url || "").match(/#chapter-(\d+)$/);
+    return m ? Number(m[1]) - 1 : null;
+  });
+  if (byFragment.every((i) => i !== null)) {
+    if (byFragment.some((i) => i < 0 || i >= directChapters.length)) return null;
+    return byFragment.map((i) => directChapters[i]);
+  }
+
+  const byTitle = new Map();
+  directChapters.forEach((chapter, i) => {
+    const key = normalizeChapterTitle(chapter.title);
+    if (key && !byTitle.has(key)) byTitle.set(key, i);
+    else if (key) byTitle.set(key, -1); // duplicate title: ambiguous
+  });
+  const titleIndexes = entries.map((c) => byTitle.get(normalizeChapterTitle(c.title)));
+  if (titleIndexes.every((i) => Number.isInteger(i) && i >= 0)) {
+    return titleIndexes.map((i) => directChapters[i]);
+  }
+
+  // A complete same-work list is in reading order even when its URLs
+  // came from the browser engine and titles were rewritten there.
+  if (entries.length === directChapters.length) return [...directChapters];
+  return null;
+}
+
+const AO3_GENERIC_TITLES = new Set([
+  "",
+  "untitled",
+  "novel",
+  "home",
+  "home | archive of our own",
+  "archive of our own",
+  "log in",
+  "log in | archive of our own",
+  "login",
+  "login | archive of our own",
+]);
+
+// Browser metadata analysis reads the walled works page and can land
+// on AO3's home/login page (work 96938136, 1 Jan 2027: the finished
+// job was titled "Home | Archive of Our Own"). Generic site-page
+// metadata must never override the work's own download metadata,
+// while a title/author the user actually typed is preserved.
+export function ao3MergeMeta(directMeta, metadata = {}) {
+  const title = String(metadata.title || "").trim();
+  const author = String(metadata.author || "").trim();
+  const description = String(metadata.description || "").trim();
+  return {
+    ...directMeta,
+    ...metadata,
+    title: AO3_GENERIC_TITLES.has(title.toLowerCase()) ? directMeta.title : title,
+    author:
+      !author || /^(unknown author|<unknown>|archive of our own)$/i.test(author)
+        ? directMeta.author
+        : author,
+    description: description || directMeta.description || "",
+    cover: metadata.cover || metadata.coverUrl || directMeta.cover || "",
+  };
+}
+
 // Whole-work conversion data in one shot: meta + chapter count from
 // the .html download, plus official EPUB bytes when the link allows.
 export async function ao3DirectWork(url) {

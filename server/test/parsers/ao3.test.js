@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ao3DownloadUrl, ao3EpubUrl, ao3OfficialEpub, ao3ParseWork, ao3WorkId, tocAo3 } from "../../src/parsers/ao3.js";
+import { ao3DownloadUrl, ao3EpubUrl, ao3MergeMeta, ao3OfficialEpub, ao3ParseWork, ao3SelectProvidedChapters, ao3WorkId, tocAo3 } from "../../src/parsers/ao3.js";
 
 // Synthetic work in AO3's exact download markup (verified live
 // 30 Dec 2026, work 84942966): preface meta, then per chapter a
@@ -115,4 +115,50 @@ test("ao3: official epub bytes must be a real ZIP; refusal falls back", async ()
   assert.equal(await ao3OfficialEpub(
     "https://download.archiveofourown.org/downloads/84942966/Until_the_Ink_Dries.html?updated_at=1790701137", notZip), null);
   assert.equal(await ao3OfficialEpub("https://archiveofourown.org/works/84942966", ok), null);
+});
+
+test("ao3: UI provided chapters map onto the direct download (work 96938136 regression)", () => {
+  const direct = ao3ParseWork(WORK, "96938136").chapters;
+  // Server TOC entries: exact download fragments, full and subset.
+  assert.equal(ao3SelectProvidedChapters(direct, [
+    { url: "https://download.archiveofourown.org/downloads/96938136/work.html#chapter-1", title: "Chapter 1: The Beginning" },
+    { url: "https://download.archiveofourown.org/downloads/96938136/work.html#chapter-2", title: "Chapter 2: The End" },
+  ], "96938136").length, 2);
+  assert.deepEqual(
+    ao3SelectProvidedChapters(direct, [
+      { url: "https://download.archiveofourown.org/downloads/96938136/work.html#chapter-2", title: "Chapter 2: The End" },
+    ], "96938136").map((c) => c.title),
+    ["Chapter 2: The End"]
+  );
+  // Browser-engine entries: works/chapter URLs mapped by title, and a
+  // complete same-work list mapped by order.
+  assert.deepEqual(
+    ao3SelectProvidedChapters(direct, [
+      { url: "https://archiveofourown.org/works/96938136/chapters/111", title: "The End" },
+    ], "96938136").map((c) => c.title),
+    ["Chapter 2: The End"]
+  );
+  assert.equal(ao3SelectProvidedChapters(direct, [
+    { url: "https://archiveofourown.org/works/96938136/chapters/111", title: "renamed" },
+    { url: "https://archiveofourown.org/works/96938136/chapters/222", title: "also renamed" },
+  ], "96938136").length, 2);
+  // Another work / out-of-range fragment: never guess.
+  assert.equal(ao3SelectProvidedChapters(direct, [
+    { url: "https://download.archiveofourown.org/downloads/123/work.html#chapter-1", title: "x" },
+  ], "96938136"), null);
+  assert.equal(ao3SelectProvidedChapters(direct, [
+    { url: "https://download.archiveofourown.org/downloads/96938136/work.html#chapter-9", title: "x" },
+  ], "96938136"), null);
+});
+
+test("ao3: generic home/login metadata never overrides the work meta", () => {
+  const directMeta = { title: "Eventually", author: "lalalaand", cover: "", description: "Work summary" };
+  const merged = ao3MergeMeta(directMeta, { title: "Home | Archive of Our Own", author: "Unknown Author", description: "" });
+  assert.equal(merged.title, "Eventually");
+  assert.equal(merged.author, "lalalaand");
+  assert.equal(merged.description, "Work summary");
+  // A title/author the user actually typed is preserved.
+  const custom = ao3MergeMeta(directMeta, { title: "My Title", author: "Me" });
+  assert.equal(custom.title, "My Title");
+  assert.equal(custom.author, "Me");
 });
