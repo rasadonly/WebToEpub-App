@@ -70,19 +70,41 @@ import { UA } from "../fetch/http.js";
 let rrCookie = (process.env.ROYALROAD_COOKIE || "").trim();
 let rrCookieExpiresAt = 0; // env cookie: unknown expiry, validated by use
 let rrLoadedFromStore = false;
+let rrLoadPromise = null;
 let rrLoginPromise = null;
 const RR_USER = (process.env.ROYALROAD_USERNAME || "").trim();
 const RR_PASS = process.env.ROYALROAD_PASSWORD || "";
 const rrStore = createRoyalRoadCookieStore();
 
-async function rrLoadStoredCookie() {
-  if (rrLoadedFromStore || !rrStore.configured) return;
-  rrLoadedFromStore = true; // once per process: restarts reuse, never login
+// Concurrent callers share ONE in-flight load. The old boolean flag
+// was set before the await, so a second caller (meta + TOC race on
+// every cold book) saw "loaded" with no cookie yet, fetched the API
+// cookieless, took the Cloudflare 403, poisoned the 30-min negative
+// cache and fell back to slow Wayback/Firecrawl — Mother of Learning
+// TOC 504'd at 24s twice on 1 Jan 2027 while the ongoing book (which
+// warmed the cookie first) answered in <1s. Pure for tests.
+export function createOnceLoader(fn) {
+  let promise = null;
+  return () => {
+    if (!promise) promise = Promise.resolve().then(fn);
+    return promise;
+  };
+}
+
+const rrLoadStoredCookieOnce = createOnceLoader(async () => {
   const stored = await rrStore.load().catch(() => null);
   if (stored?.cookie && rrCookieUsable(stored.expiresAt)) {
     rrCookie = stored.cookie; rrCookieExpiresAt = stored.expiresAt;
     console.log(`royalroad: cached session cookie loaded, expires ${new Date(stored.expiresAt).toISOString().slice(0, 10)}`);
   }
+});
+
+async function rrLoadStoredCookie() {
+  if (rrLoadedFromStore || !rrStore.configured) return;
+  if (!rrLoadPromise) {
+    rrLoadPromise = rrLoadStoredCookieOnce().finally(() => { rrLoadedFromStore = true; });
+  }
+  await rrLoadPromise;
 }
 
 async function rrRefreshCookie() {
@@ -168,9 +190,20 @@ export function royalRoadApiParse(json) {
 }
 
 const apiCache = new Map(); // fictionId -> {ts, parsed}
+const apiInflight = new Map(); // fictionId -> promise (meta + TOC share one fetch)
 let apiBlockedUntil = 0; // global: the CF wall is IP-level, not per-fiction
 
 async function royalRoadApiFiction(id, retried = false) {
+  if (!retried && apiInflight.has(id)) return apiInflight.get(id);
+  const promise = royalRoadApiFictionInner(id, retried);
+  if (!retried) {
+    apiInflight.set(id, promise);
+    promise.finally(() => { if (apiInflight.get(id) === promise) apiInflight.delete(id); }).catch(() => {});
+  }
+  return promise;
+}
+
+async function royalRoadApiFictionInner(id, retried = false) {
   const hit = apiCache.get(id);
   if (hit && Date.now() - hit.ts < 10 * 60 * 1000) return hit.parsed;
   const cookie = await rrEnsureCookie().catch(() => "");

@@ -141,3 +141,21 @@ test("royalroad: identity cookie harvest keeps expiry, rejects session-only shap
   assert.equal(royalRoadIdentityCookie([{ name: ".AspNetCore.Identity.Application", value: "v", expires: -1 }]).expiresAt, 0);
   assert.deepEqual(royalRoadIdentityCookie([]), { cookie: "", expiresAt: 0 });
 });
+
+import { createOnceLoader } from "../../src/parsers/royalroad.js";
+test("royalroad: stored-cookie load is shared by concurrent callers (MoL race)", async () => {
+  let loads = 0, cookie = "";
+  const load = createOnceLoader(async () => {
+    loads++;
+    await new Promise((r) => setTimeout(r, 30));
+    cookie = "session";
+  });
+  // Meta + TOC race: second caller must wait for the cookie, not
+  // proceed cookieless into the Cloudflare 403 / slow fallback.
+  const seen = [];
+  await Promise.all([load().then(() => seen.push(cookie)), load().then(() => seen.push(cookie))]);
+  assert.equal(loads, 1);
+  assert.deepEqual(seen, ["session", "session"]);
+  await load();
+  assert.equal(loads, 1, "once per process");
+});
