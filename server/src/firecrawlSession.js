@@ -137,7 +137,7 @@ if (len <= 1000) {
 return JSON.stringify({ unlocked: len > 1000, len });
 `;
 
-const FETCH_BODY = (urls) => `
+const FETCH_BODY = (urls, pacingMs = PACING_MS) => `
 const urls = ${JSON.stringify(urls)};
 const out = [];
 for (const url of urls) {
@@ -153,7 +153,7 @@ for (const url of urls) {
   } catch (e) {
     out.push({ url, error: String(e).slice(0, 120), ms: Date.now() - t });
   }
-  await page.waitForTimeout(${PACING_MS});
+  await page.waitForTimeout(${pacingMs});
 }
 return JSON.stringify(out);
 `;
@@ -238,12 +238,12 @@ async function flush(sess) {
         fresh.queue.push(...pending);
         return flush(fresh);
       }
-      const batch = sess.queue.splice(0, 5);
+      const batch = sess.queue.splice(0, sess.host === "royalroad.com" ? 8 : 5);
       inFlight = batch;
       // Charge elapsed session time as we go so a restart cannot lose it.
       const elapsedCharge = Math.max(0, Math.round((Date.now() - sess.createdAt) / 30000) - 2 - (sess.chargedTime || 0));
       if (elapsedCharge > 0) { charge(elapsedCharge); sess.chargedTime = (sess.chargedTime || 0) + elapsedCharge; }
-      let results = await interact(sess.scrapeId, FETCH_BODY(batch.map((b) => b.url)));
+      let results = await interact(sess.scrapeId, FETCH_BODY(batch.map((b) => b.url), sess.host === "royalroad.com" ? 600 : PACING_MS));
       sess.lastUsed = Date.now();
       if (!Array.isArray(results)) {
         // Session may have died (600 s cap / 502): reopen once and retry.

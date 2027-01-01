@@ -102,6 +102,36 @@ export function royalRoadWaybackFresh(snapshotIds, rssIds) {
   return rssIds.every((id) => have.has(String(id)));
 }
 
+// RSS items newest-first: {id, title, url}. Pure.
+export function royalRoadParseRssItems(xml) {
+  return [...String(xml || "").matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => {
+    const body = m[1];
+    const id = (body.match(/<guid[^>]*>(\d+)<\/guid>/) || [])[1] || "";
+    const title = ((body.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "")
+      .replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").trim();
+    const link = ((body.match(/<link>([\s\S]*?)<\/link>/) || [])[1] || "").trim();
+    return { id, title, url: link || (id ? `https://www.royalroad.com/fiction/chapter/${id}` : "") };
+  }).filter((i) => i.id && i.url);
+}
+
+// Stale Wayback TOC + live RSS: when the RSS window overlaps the
+// snapshot (its oldest item is already in the snapshot), every
+// missing RSS chapter is a contiguous newer tail — append it instead
+// of paying a Firecrawl session fetch for the whole fiction page
+// (1 Jan 2027: stale-snapshot TOC queued behind chapter batches in
+// the shared session and 504'd past 180s). No overlap = gap of >100
+// chapters or a stubbed middle — return null, caller uses Firecrawl.
+// RSS only lists public chapters, so paid exclusion is preserved.
+// Pure for tests.
+export function royalRoadMergeRssTail(snapshotIds, rssItems) {
+  if (!snapshotIds.length || !rssItems.length) return null;
+  const have = new Set(snapshotIds.map(String));
+  const oldest = rssItems[rssItems.length - 1];
+  if (!have.has(String(oldest.id))) return null;
+  return rssItems.filter((i) => !have.has(String(i.id))).reverse()
+    .map((i) => ({ url: i.url, title: i.title || `Chapter ${i.id}` }));
+}
+
 // Wayback 429s Node's fetch (undici) from datacenter IPs while plain
 // https gets through (verified 30 Dec 2026: fetch 429 x5, https 302).
 // Host-locked redirect following, gzip decoded, size capped.
@@ -142,13 +172,13 @@ function waybackHttps(url, hops = 0) {
 // availability probes). Tampermonkey comparison same day: the popular
 // Royal Road Download Button userscript fetches chapters sequentially
 // with NO delay from the user's own IP — a server cannot copy that
-// (datacenter IP + shared across users). Instead: 2 parallel lanes
-// with a 600ms global start gap (same start rate as the old serial
-// 1.2s lane at ~2s/fetch, half the wall-clock), and any 429 pushes
+// (datacenter IP + shared across users). Instead: 4 parallel lanes
+// with a 250ms global start gap (measured 1 Jan 2027: 24 chapter
+// snapshots in ~11s, no 429; the old 2-lane/600ms lane took ~46s), and any 429 pushes
 // the global start clock out 5s so both lanes cool down together.
 // Retry backoff per fetch before giving up to Firecrawl fallback.
 // Pure scheduler exported for tests.
-export function createWaybackLane({ lanes = 2, gapMs = 600, cooldownMs = 5000 } = {}) {
+export function createWaybackLane({ lanes = 4, gapMs = 250, cooldownMs = 5000 } = {}) {
   let active = 0;
   let nextStart = 0;
   const queue = [];
@@ -183,7 +213,7 @@ function waybackFetch(url) {
     // observed 30 Dec 2026): retry with backoff before giving up to
     // the Firecrawl fallback.
     let lastErr;
-    for (const backoff of [0, 3000, 8000, 20000]) {
+    for (const backoff of [0, 1500, 4000]) {
       if (backoff) await new Promise((r) => setTimeout(r, backoff));
       try {
         return await waybackHttps(url);
@@ -216,7 +246,9 @@ async function royalRoadWaybackFictionHtml(tocUrl, id) {
   });
   if (!rssRes.ok) return null;
   const rss = await rssRes.text();
-  return royalRoadWaybackFresh(snapshotIds, royalRoadParseRssIds(rss)) ? html : null;
+  if (royalRoadWaybackFresh(snapshotIds, royalRoadParseRssIds(rss))) return { html, tail: [] };
+  const tail = royalRoadMergeRssTail(snapshotIds, royalRoadParseRssItems(rss));
+  return tail ? { html, tail } : null;
 }
 
 // Fiction-page HTML shared by TOC + meta (one session fetch).
@@ -224,15 +256,16 @@ const fictionCache = new Map();
 async function royalRoadFictionHtml(tocUrl) {
   const id = royalRoadFictionId(tocUrl);
   const hit = fictionCache.get(id);
-  if (hit && Date.now() - hit.ts < 10 * 60 * 1000) return hit.html;
-  let html = null;
+  if (hit && Date.now() - hit.ts < 10 * 60 * 1000) return hit;
+  let entry = null;
   try {
-    html = await royalRoadWaybackFictionHtml(tocUrl, id);
+    entry = await royalRoadWaybackFictionHtml(tocUrl, id);
   } catch { /* Wayback/RSS flaky — Firecrawl below */ }
-  if (!html) html = await firecrawlFetchHtml(`https://www.royalroad.com/fiction/${id}`);
-  fictionCache.set(id, { html, ts: Date.now() });
+  if (!entry) entry = { html: await firecrawlFetchHtml(`https://www.royalroad.com/fiction/${id}`), tail: [] };
+  entry.ts = Date.now();
+  fictionCache.set(id, entry);
   if (fictionCache.size > 6) fictionCache.delete(fictionCache.keys().next().value);
-  return html;
+  return entry;
 }
 
 const metaContent = (html, prop) => {
@@ -256,7 +289,7 @@ export function royalRoadParseMeta(html) {
 
 export async function royalRoadMeta(tocUrl) {
   if (!royalRoadFictionId(tocUrl)) return null;
-  return royalRoadParseMeta(await royalRoadFictionHtml(tocUrl));
+  return royalRoadParseMeta((await royalRoadFictionHtml(tocUrl)).html);
 }
 
 export async function tocRoyalRoad(tocUrl) {
@@ -265,8 +298,8 @@ export async function tocRoyalRoad(tocUrl) {
     e.blocked = true;
     throw e;
   }
-  const html = await royalRoadFictionHtml(tocUrl);
-  const items = royalRoadParseChapters(html);
+  const { html, tail } = await royalRoadFictionHtml(tocUrl);
+  const items = [...royalRoadParseChapters(html), ...(tail || [])];
   if (!items.length) {
     const e = new Error("Royal Road returned no free chapter list for this fiction.");
     e.blocked = true;

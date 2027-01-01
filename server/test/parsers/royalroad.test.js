@@ -80,3 +80,24 @@ test("royalroad: wayback lane caps concurrency at 2 and spaces starts", async ()
   assert.ok(Date.now() - t0 < 200, "parallel lanes beat serial");
   for (let i = 1; i < starts.length; i++) assert.ok(starts[i] - starts[i - 1] >= 20, "starts spaced");
 });
+
+import { royalRoadParseRssItems, royalRoadMergeRssTail } from "../../src/parsers/royalroad.js";
+
+test("royalroad: stale Wayback TOC merges contiguous RSS tail", () => {
+  const rss = `<rss><channel>
+<item><title>Book - Chapter 5</title><link>https://www.royalroad.com/fiction/chapter/105</link><guid isPermaLink="false">105</guid></item>
+<item><title>Book - Chapter 4</title><link>https://www.royalroad.com/fiction/chapter/104</link><guid isPermaLink="false">104</guid></item>
+<item><title>Book - Chapter 3</title><link>https://www.royalroad.com/fiction/chapter/103</link><guid isPermaLink="false">103</guid></item>
+</channel></rss>`;
+  const items = royalRoadParseRssItems(rss);
+  assert.deepEqual(items.map((i) => i.id), ["105", "104", "103"]);
+  // Snapshot ends at 103, RSS overlaps -> append 104, 105 in order.
+  assert.deepEqual(
+    royalRoadMergeRssTail(["101", "102", "103"], items).map((i) => i.url),
+    ["https://www.royalroad.com/fiction/chapter/104", "https://www.royalroad.com/fiction/chapter/105"]
+  );
+  // No overlap (gap > RSS window) -> null, Firecrawl route.
+  assert.equal(royalRoadMergeRssTail(["1", "2"], items), null);
+  assert.equal(royalRoadMergeRssTail([], items), null);
+  assert.equal(royalRoadMergeRssTail(["103"], []), null);
+});
