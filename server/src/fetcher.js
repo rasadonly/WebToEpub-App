@@ -13,6 +13,8 @@ export { mapPool, smartGetText, jarCookieHeader, jarStore, peerFetchHtmlLocal, h
 import { chapterNumber, extractChapterFromHtml, detectChapterSelectors, bodyByDensity, bodyGeneric, lookupSiteConfig, supportedDomains, heuristicTocLinks, textOf, tryText, linksFrom, dedupeByUrl } from "./fetch/generic.js";
 export { detectChapterSelectors, lookupSiteConfig, supportedDomains };
 import { tocFromConfig } from "./fetch/genericToc.js";
+import { createTocSink } from "./tocStream.js";
+import { recordTocTiming } from "./telemetry.js";
 import { bodyFreeWebNovel, tocFreeWebNovel } from "./parsers/freewebnovel.js";
 import { bodyJadeScrolls, jadescrollsNovel, tocJadeScrolls } from "./parsers/jadescrolls.js";
 import { ridiSeriesId, ridiSeriesPage } from "./parsers/ridibooks.js";
@@ -595,311 +597,326 @@ export function assertConvertible(url) {
   }
 }
 
-export async function fetchChapterLinks(tocUrl, linkSelector = "") {
+// TocSink contract (1 Jan 2027): ctx is optional {emit, signal, mode,
+// deadlineMs}. Parsers that ignore it keep working — the sink emits their
+// whole list once at the end. Parsers that emit per page-batch get dedupe
+// + order preserved. Only a returned full list completes the sink; a throw
+// (incl. incompleteError after partial emits) is a failure, never a
+// partial-but-complete list. See server/src/tocStream.js.
+export async function fetchChapterLinks(tocUrl, linkSelector = "", ctx = null) {
   // Links copied from a page we served carry our own proxy in front.
   if (PROXIES.some((p) => p && tocUrl.startsWith(p))) tocUrl = unwrapProxyUrl(tocUrl);
   assertConvertible(tocUrl);
+  const sink = createTocSink(ctx || {});
+  const host = (() => { try { return new URL(tocUrl).hostname; } catch { return ""; } })();
   try {
-    return await fetchChapterLinksInner(tocUrl, linkSelector);
+    const items = await fetchChapterLinksInner(tocUrl, linkSelector, sink.ctx);
+    sink.finish(items);
+    recordTocTiming({ host, tocMs: Date.now() - sink.state.startedAt, firstBatchMs: sink.state.firstBatchMs, pages: sink.state.pages, mode: sink.state.mode, complete: true, chapters: items?.length || 0 });
+    return items;
   } catch (e) {
     if (e?.blocked && firecrawlHost(new URL(tocUrl).hostname)) {
       const items = await firecrawlToc(tocUrl);
       recordFetch("firecrawl");
       recordToc("firecrawl", items?.length || 0);
+      sink.finish(items);
+      recordTocTiming({ host, tocMs: Date.now() - sink.state.startedAt, firstBatchMs: sink.state.firstBatchMs, pages: sink.state.pages, mode: sink.state.mode, complete: true, chapters: items?.length || 0 });
       return items;
     }
+    sink.fail(e);
+    recordTocTiming({ host, tocMs: Date.now() - sink.state.startedAt, firstBatchMs: sink.state.firstBatchMs, pages: sink.state.pages, mode: sink.state.mode, complete: false, chapters: sink.state.emitted });
     recordToc("none", 0);
     throw e;
   }
 }
 
-async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
+async function fetchChapterLinksInner(tocUrl, linkSelector = "", ctx = null) {
   const key = siteKey(new URL(tocUrl).hostname);
   const isJonaxx = new URL(tocUrl).hostname.includes("jonaxxstories.com");
   const dedicated = async () => {
     switch (key) {
       case "freewebnovel":
-        return tocFreeWebNovel(tocUrl);
+        return tocFreeWebNovel(tocUrl, ctx);
       case "novelfire":
-        return tocNovelFire(tocUrl);
+        return tocNovelFire(tocUrl, ctx);
       case "jadescrolls":
-        return tocJadeScrolls(tocUrl);
+        return tocJadeScrolls(tocUrl, ctx);
       case "snowytranslations":
-        return tocSnowyTranslations(tocUrl);
+        return tocSnowyTranslations(tocUrl, ctx);
       case "novgo":
-        return tocNovGo(tocUrl);
+        return tocNovGo(tocUrl, ctx);
       case "novelbuddy":
-        return tocNovelBuddy(tocUrl);
+        return tocNovelBuddy(tocUrl, ctx);
       case "borntobenovel":
-        return tocBornToBeNovel(tocUrl);
+        return tocBornToBeNovel(tocUrl, ctx);
       case "raeinovels":
-        return tocRaeiNovels(tocUrl);
+        return tocRaeiNovels(tocUrl, ctx);
       case "lncrawl":
-        return tocLncrawl(tocUrl);
+        return tocLncrawl(tocUrl, ctx);
       case "noveli":
-        return tocNoveli(tocUrl);
+        return tocNoveli(tocUrl, ctx);
       case "lightnovelto":
-        return tocLightNovelTo(tocUrl);
+        return tocLightNovelTo(tocUrl, ctx);
       case "readallnovel":
-        return tocReadAllNovel(tocUrl);
+        return tocReadAllNovel(tocUrl, ctx);
       case "novelroll":
-        return tocNovelRoll(tocUrl);
+        return tocNovelRoll(tocUrl, ctx);
       case "novelping":
-        return tocNovelPing(tocUrl);
+        return tocNovelPing(tocUrl, ctx);
       case "readnoveleu":
-        return tocReadNovelEu(tocUrl);
+        return tocReadNovelEu(tocUrl, ctx);
       case "googlesites":
-        return tocGoogleSites(tocUrl);
+        return tocGoogleSites(tocUrl, ctx);
       case "wuxiadreams":
-        return tocWuxiadreams(tocUrl);
+        return tocWuxiadreams(tocUrl, ctx);
       case "mubooks":
-        return tocMubooks(tocUrl);
+        return tocMubooks(tocUrl, ctx);
       case "readnovel":
-        return tocReadNovel(tocUrl);
+        return tocReadNovel(tocUrl, ctx);
       case "realmread":
-        return tocRealmRead(tocUrl);
+        return tocRealmRead(tocUrl, ctx);
       case "novelarchive":
-        return tocNovelArchive(tocUrl);
+        return tocNovelArchive(tocUrl, ctx);
       case "crescentmoon":
-        return tocCrescentMoon(tocUrl);
+        return tocCrescentMoon(tocUrl, ctx);
       case "novelarrow":
-        return tocNovelArrow(tocUrl);
+        return tocNovelArrow(tocUrl, ctx);
       case "novelfullnet":
       case "novelfullcom":
       case "novelfull":
-        return tocNovelFull(tocUrl);
+        return tocNovelFull(tocUrl, ctx);
       case "wattpad":
-        return tocWattpad(tocUrl);
+        return tocWattpad(tocUrl, ctx);
       case "hako":
-        return tocHako(tocUrl);
+        return tocHako(tocUrl, ctx);
       case "tianya":
-        return tocTianya(tocUrl);
+        return tocTianya(tocUrl, ctx);
       case "scribblehub":
-        return tocScribbleHub(tocUrl);
+        return tocScribbleHub(tocUrl, ctx);
       case "fanfiction":
-        return tocFanFiction(tocUrl);
+        return tocFanFiction(tocUrl, ctx);
       case "parahumans":
-        return tocParahumans(tocUrl);
+        return tocParahumans(tocUrl, ctx);
       case "lightnovelworld":
-        return tocLightNovelWorld(tocUrl);
+        return tocLightNovelWorld(tocUrl, ctx);
       case "ranobes":
-        return tocRanobes(tocUrl);
+        return tocRanobes(tocUrl, ctx);
       case "webnovel":
-        return tocWebnovel(tocUrl);
+        return tocWebnovel(tocUrl, ctx);
       case "readnovelfull":
-        return tocReadNovelFull(tocUrl);
+        return tocReadNovelFull(tocUrl, ctx);
       case "madara":
-        return tocMadara(tocUrl);
+        return tocMadara(tocUrl, ctx);
       case "novelnice":
-        return tocNovelNice(tocUrl);
+        return tocNovelNice(tocUrl, ctx);
       case "novelfreely":
-        return tocNovelFreely(tocUrl);
+        return tocNovelFreely(tocUrl, ctx);
       case "novelcool":
-        return tocNovelCool(tocUrl);
+        return tocNovelCool(tocUrl, ctx);
       case "allnovelfull":
-        return tocAllNovelFull(tocUrl);
+        return tocAllNovelFull(tocUrl, ctx);
       case "syosetu":
-        return tocSyosetu(tocUrl);
+        return tocSyosetu(tocUrl, ctx);
       case "novel18":
-        return tocNovel18(tocUrl);
+        return tocNovel18(tocUrl, ctx);
       case "kakuyomu":
-        return tocKakuyomu(tocUrl);
+        return tocKakuyomu(tocUrl, ctx);
       case "wuxiaworld_eu":
-        return tocWuxiaWorldEu(tocUrl);
+        return tocWuxiaWorldEu(tocUrl, ctx);
       case "bakatsuki":
-        return tocBakaTsuki(tocUrl);
+        return tocBakaTsuki(tocUrl, ctx);
       case "alphapolis":
-        return tocAlphapolis(tocUrl);
+        return tocAlphapolis(tocUrl, ctx);
       case "libread":
-        return tocLibread(tocUrl);
+        return tocLibread(tocUrl, ctx);
       case "naver":
-        return tocNaver(tocUrl);
+        return tocNaver(tocUrl, ctx);
       case "novelceo":
-        return tocNovelCeo(tocUrl);
+        return tocNovelCeo(tocUrl, ctx);
       case "nineheavens":
-        return tocNineHeavens(tocUrl);
+        return tocNineHeavens(tocUrl, ctx);
       case "lnmtl":
-        return tocLnmtl(tocUrl);
+        return tocLnmtl(tocUrl, ctx);
       case "novelbinmirror":
-        return tocNovelBinMirror(tocUrl);
+        return tocNovelBinMirror(tocUrl, ctx);
       case "ttshu8":
-        return tocTtshu8(tocUrl);
+        return tocTtshu8(tocUrl, ctx);
       case "xpaoshuba":
-        return tocXpaoshuba(tocUrl);
+        return tocXpaoshuba(tocUrl, ctx);
       case "ilwxsm":
-        return tocIlwxsMobile(tocUrl);
+        return tocIlwxsMobile(tocUrl, ctx);
       case "quanben":
-        return tocQuanben(tocUrl);
+        return tocQuanben(tocUrl, ctx);
       case "woopread":
-        return tocWoopRead(tocUrl);
+        return tocWoopRead(tocUrl, ctx);
       case "metanovel":
-        return tocMetanovel(tocUrl);
+        return tocMetanovel(tocUrl, ctx);
       case "konkon":
-        return tocKonkon(tocUrl);
+        return tocKonkon(tocUrl, ctx);
       case "tomotranslations":
-        return tocTomoTranslations(tocUrl);
+        return tocTomoTranslations(tocUrl, ctx);
       case "shmtranslations":
-        return tocShmTranslations(tocUrl);
+        return tocShmTranslations(tocUrl, ctx);
       case "novelversetl":
-        return tocNovelVerseTranslations(tocUrl);
+        return tocNovelVerseTranslations(tocUrl, ctx);
       case "zirusmusings":
-        return tocZirusMusings(tocUrl);
+        return tocZirusMusings(tocUrl, ctx);
       case "pawread":
-        return tocPawRead(tocUrl);
+        return tocPawRead(tocUrl, ctx);
       case "teanovel":
-        return tocTeanovel(tocUrl);
+        return tocTeanovel(tocUrl, ctx);
       case "wetriedtls":
-        return tocWeTriedTls(tocUrl);
+        return tocWeTriedTls(tocUrl, ctx);
       case "ckanda":
-        return tocCkandaWrites(tocUrl);
+        return tocCkandaWrites(tocUrl, ctx);
       case "snoutandco":
-        return tocSnoutAndCo(tocUrl);
+        return tocSnoutAndCo(tocUrl, ctx);
       case "jonaxx":
-        return tocJonaxxStories(tocUrl);
+        return tocJonaxxStories(tocUrl, ctx);
       case "tigertl":
-        return tocTigerTranslations(tocUrl);
+        return tocTigerTranslations(tocUrl, ctx);
       case "universalnovel":
-        return tocUniversalNovel(tocUrl);
+        return tocUniversalNovel(tocUrl, ctx);
       case "wtnovels":
-        return tocWtNovels(tocUrl);
+        return tocWtNovels(tocUrl, ctx);
       case "twkan":
-        return tocTwkan(tocUrl);
+        return tocTwkan(tocUrl, ctx);
       case "novel543":
-        return tocNovel543(tocUrl);
+        return tocNovel543(tocUrl, ctx);
       case "novelingua":
-        return tocNovelingua(tocUrl);
+        return tocNovelingua(tocUrl, ctx);
       case "scifistories":
-        return tocScifiStories(tocUrl);
+        return tocScifiStories(tocUrl, ctx);
       case "ontimestory":
-        return tocOntimestory(tocUrl);
+        return tocOntimestory(tocUrl, ctx);
       case "asianovel":
-        return tocAsianovel(tocUrl);
+        return tocAsianovel(tocUrl, ctx);
       case "sonako":
-        return tocSonako(tocUrl);
+        return tocSonako(tocUrl, ctx);
       case "neobook":
-        return tocNeobook(tocUrl);
+        return tocNeobook(tocUrl, ctx);
       case "truyennhabo":
-        return tocTruyenNhabo(tocUrl);
+        return tocTruyenNhabo(tocUrl, ctx);
       case "mvlempyr":
-        return tocMvlempyr(tocUrl);
+        return tocMvlempyr(tocUrl, ctx);
       case "lunox":
-        return tocLunox(tocUrl);
+        return tocLunox(tocUrl, ctx);
       case "timotxt":
-        return tocTimotxt(tocUrl);
+        return tocTimotxt(tocUrl, ctx);
       case "wuxiaclick":
-        return tocWuxiaClick(tocUrl);
+        return tocWuxiaClick(tocUrl, ctx);
       case "xenforo":
-        return tocXenForo(tocUrl);
+        return tocXenForo(tocUrl, ctx);
       case "creativenovels":
-        return tocCreativeNovels(tocUrl);
+        return tocCreativeNovels(tocUrl, ctx);
       case "novelhi":
-        return tocNovelHi(tocUrl);
+        return tocNovelHi(tocUrl, ctx);
       case "jjwxc":
-        return tocJjwxc(tocUrl);
+        return tocJjwxc(tocUrl, ctx);
       case "pixivnovel":
-        return tocPixivNovel(tocUrl);
+        return tocPixivNovel(tocUrl, ctx);
       case "storiesonline":
-        return tocStoriesOnline(tocUrl);
+        return tocStoriesOnline(tocUrl, ctx);
       case "ficwad":
-        return tocFicwad(tocUrl);
+        return tocFicwad(tocUrl, ctx);
       case "readnovelmtl":
-        return tocReadNovelMtl(tocUrl);
+        return tocReadNovelMtl(tocUrl, ctx);
       case "shanghaifantasy":
-        return tocShanghaiFantasy(tocUrl);
+        return tocShanghaiFantasy(tocUrl, ctx);
       case "alicesw":
-        return tocAlicesw(tocUrl);
+        return tocAlicesw(tocUrl, ctx);
       case "novelphoenix":
-        return tocNovelphoenix(tocUrl);
+        return tocNovelphoenix(tocUrl, ctx);
       case "truyenfull":
-        return tocTruyenfull(tocUrl);
+        return tocTruyenfull(tocUrl, ctx);
       case "skynovels":
-        return tocSkynovels(tocUrl);
+        return tocSkynovels(tocUrl, ctx);
       case "fucknovelpia":
-        return tocFuckNovelpia(tocUrl);
+        return tocFuckNovelpia(tocUrl, ctx);
       case "readhive":
-        return tocReadhive(tocUrl);
+        return tocReadhive(tocUrl, ctx);
       case "fictionlive":
-        return tocFictionLive(tocUrl);
+        return tocFictionLive(tocUrl, ctx);
       case "ao3":
-        return tocAo3(tocUrl);
+        return tocAo3(tocUrl, ctx);
       case "royalroad":
-        return tocRoyalRoad(tocUrl);
+        return tocRoyalRoad(tocUrl, ctx);
       case "chireads":
-        return tocChireads(tocUrl);
+        return tocChireads(tocUrl, ctx);
       case "novelfrance":
-        return tocNovelFrance(tocUrl);
+        return tocNovelFrance(tocUrl, ctx);
       case "xperimentalhamid":
-        return tocXperimentalhamid(tocUrl);
+        return tocXperimentalhamid(tocUrl, ctx);
       // Fanfic sites (wpd.my build, 6 Dec 2026)
       case "efiction":
-        return tocEfiction(tocUrl);
+        return tocEfiction(tocUrl, ctx);
       case "bloodshedverse":
-        return tocBloodshedverse(tocUrl);
+        return tocBloodshedverse(tocUrl, ctx);
       case "mediaminer":
-        return tocMediaminer(tocUrl);
+        return tocMediaminer(tocUrl, ctx);
       case "ficbook":
-        return tocFicbook(tocUrl);
+        return tocFicbook(tocUrl, ctx);
       case "fanfictionsfr":
-        return tocFanfictionsFr(tocUrl);
+        return tocFanfictionsFr(tocUrl, ctx);
       case "fanficauthors":
-        return tocFanficAuthors(tocUrl);
+        return tocFanficAuthors(tocUrl, ctx);
       case "fictionalley":
-        return tocFictionalley(tocUrl);
+        return tocFictionalley(tocUrl, ctx);
       case "lcfanfic":
-        return tocLcfanfic(tocUrl);
+        return tocLcfanfic(tocUrl, ctx);
       case "phoenixsong":
-        return tocPhoenixsong(tocUrl);
+        return tocPhoenixsong(tocUrl, ctx);
       case "pmdfanfiction":
-        return tocPmdfanfiction(tocUrl);
+        return tocPmdfanfiction(tocUrl, ctx);
       case "storiesofarda":
-        return tocStoriesOfArda(tocUrl);
+        return tocStoriesOfArda(tocUrl, ctx);
       case "touchfluffytail":
-        return tocTouchFluffyTail(tocUrl);
+        return tocTouchFluffyTail(tocUrl, ctx);
       case "readonlymind":
-        return tocReadonlymind(tocUrl);
+        return tocReadonlymind(tocUrl, ctx);
       case "adultfanfiction":
-        return tocAdultFanfiction(tocUrl);
+        return tocAdultFanfiction(tocUrl, ctx);
       case "moboreader":
-        return tocMoboreader(tocUrl);
+        return tocMoboreader(tocUrl, ctx);
       case "anystories":
-        return tocAnystories(tocUrl);
+        return tocAnystories(tocUrl, ctx);
       case "fictionmania":
-        return tocFictionmania(tocUrl);
+        return tocFictionmania(tocUrl, ctx);
       case "masseffect2":
-        return tocMasseffect2(tocUrl);
+        return tocMasseffect2(tocUrl, ctx);
       case "trekfanfiction":
-        return tocTrekfanfiction(tocUrl);
+        return tocTrekfanfiction(tocUrl, ctx);
       case "utopiastories":
-        return tocUtopiastories(tocUrl);
+        return tocUtopiastories(tocUrl, ctx);
       case "asexstories":
-        return tocAsexstories(tocUrl);
+        return tocAsexstories(tocUrl, ctx);
       case "matchanovels":
-        return tocMatchaNovels(tocUrl);
+        return tocMatchaNovels(tocUrl, ctx);
       // New sites
       case "wuxiaworld":
-        return tocWuxiaWorld(tocUrl);
+        return tocWuxiaWorld(tocUrl, ctx);
       case "inkitt":
-        return tocInkitt(tocUrl);
+        return tocInkitt(tocUrl, ctx);
       case "readlightnovel":
-        return tocReadLightNovel(tocUrl);
+        return tocReadLightNovel(tocUrl, ctx);
       case "literotica":
-        return tocLiterotica(tocUrl);
+        return tocLiterotica(tocUrl, ctx);
       case "69shuba":
         return toc69shuba(tocUrl);
       case "novelight":
-        return tocNovelight(tocUrl);
+        return tocNovelight(tocUrl, ctx);
       case "honeyfeed":
-        return tocHoneyfeed(tocUrl);
+        return tocHoneyfeed(tocUrl, ctx);
       case "mtlnovel":
-        return tocMtlnovel(tocUrl);
+        return tocMtlnovel(tocUrl, ctx);
       case "mtlnovelcom":
-        return tocMtlNovel(tocUrl);
+        return tocMtlNovel(tocUrl, ctx);
       case "wntl":
-        return tocWntl(tocUrl);
+        return tocWntl(tocUrl, ctx);
       case "novelnow":
-        return tocNovelnow(tocUrl);
+        return tocNovelnow(tocUrl, ctx);
       case "xiaxuenovels":
-        return tocXiaxueNovels(tocUrl);
+        return tocXiaxueNovels(tocUrl, ctx);
 
       default:
         return [];
@@ -947,7 +964,7 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "") {
     }
   }
   const tocOut = {};
-  const items = await tocFromConfig(tocUrl, config, linkSelector, tocOut).catch((e) => {
+  const items = await tocFromConfig(tocUrl, config, linkSelector, tocOut, ctx).catch((e) => {
     if (e?.blocked || e?.restricted || e?.premiumSite || isIncomplete(e)) throw e;
     return [];
   });

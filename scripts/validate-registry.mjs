@@ -19,6 +19,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { extractCustomHandlers } from "./lib/custom-handlers.mjs";
 import { extractPluginSpec, renderWrapper, GENERATED_MARKER } from "./lib/plugin-spec.mjs";
 import { loadPluginClasses, configPluginOverlap, duplicateClass, extractLocalWorker } from "./lib/plugin-overlap.mjs";
+import { deriveLiveReader, pacedHostsFromSource, TOC_MODES } from "./lib/live-reader.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -275,6 +276,29 @@ for (const domain of sorted(universe)) {
   for (const [path, value] of Object.entries(want)) {
     const got = path.split(".").reduce((o, k) => o?.[k], e);
     if (got !== value) fail("domain", `${domain}: ${path} registry=${got} reality=${value}`);
+  }
+  // Reader auto-adapt Phase 3 gate: supported + server-first must declare
+  // tocMode/readerBudgetMs/paced; sequential TOC needs an allowlist reason.
+  {
+    const wantReader = deriveLiveReader({
+      domain, supported: S.supported.has(domain), customRecord, owner,
+      parserModules, pacedHosts: pacedHostsFromSource(read("server/src/fetch/paced.js")),
+    });
+    const lr = e.liveReader ?? {};
+    if (S.supported.has(domain) && lr.serverFirst) {
+      if (!TOC_MODES.includes(lr.tocMode))
+        fail("liveReader", `${domain}: supported server-first site must declare liveReader.tocMode (${TOC_MODES.join("|")}), got ${lr.tocMode}`);
+      if (!(Number(lr.readerBudgetMs) > 0))
+        fail("liveReader", `${domain}: liveReader.readerBudgetMs must be a positive first-batch budget, got ${lr.readerBudgetMs}`);
+      if (typeof lr.paced !== "boolean")
+        fail("liveReader", `${domain}: liveReader.paced must be boolean, got ${lr.paced}`);
+      if (lr.tocMode === "sequential-allowlisted" && !lr.sequentialReason)
+        fail("liveReader", `${domain}: sequential TOC without allowlist reason — parallelise it or allowlist in scripts/lib/live-reader.mjs with a reason`);
+    }
+    for (const k of ["tocMode", "readerBudgetMs", "paced", "sequentialReason"]) {
+      if ((lr[k] ?? null) !== (wantReader[k] ?? null))
+        fail("liveReader", `${domain}: liveReader.${k} registry=${lr[k] ?? null} reality=${wantReader[k] ?? null} — re-run build-registry`);
+    }
   }
   if (!eq(e.conversion?.custom ?? null, customRecord))
     fail("custom", `${domain}: conversion.custom registry=${JSON.stringify(e.conversion?.custom)} reality=${JSON.stringify(customRecord)}`);

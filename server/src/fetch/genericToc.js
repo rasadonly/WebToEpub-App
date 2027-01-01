@@ -241,7 +241,7 @@ async function withoutStrays(items, pageUrl) {
   }
 }
 
-export async function tocFromConfig(url, config, linkSelector, out = null) {
+export async function tocFromConfig(url, config, linkSelector, out = null, ctx = null) {
   const selectors = [...(linkSelector ? [linkSelector] : []), ...(config?.toc || []), ...COMMON_SELECTORS];
   const bySelectors = (list) => (doc, pageUrl) => collectTocLinks(doc, pageUrl, list);
   const configured = Boolean(linkSelector || config?.toc?.length);
@@ -346,7 +346,14 @@ export async function tocFromConfig(url, config, linkSelector, out = null) {
 
   // Not under the deadline above: once a list has won, all of it is the answer.
   const found = best.items.length;
-  if (best.collect) await addPages(best.items, best.doc, best.pageUrl, best.collect);
+  // Reader auto-adapt: a paginated list's first page is a true prefix —
+  // emit it now so the reader opens while the rest crawls. The final
+  // returned list stays authoritative; if a later page fails, addPages
+  // throws incomplete and this preview must be discarded by converters.
+  if (best.collect) {
+    try { ctx?.emit?.(sortChapterLinks([...best.items]), { pagesDone: 1 }); } catch { /* preview only */ }
+    await addPages(best.items, best.doc, best.pageUrl, best.collect);
+  }
   const expected = configured || best.items.length > found ? 0 : expectedCount(best.items);
   if (expected) {
     const filled = await fillNumbers(best.items, expected);

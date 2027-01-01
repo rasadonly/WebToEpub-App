@@ -864,18 +864,28 @@ async function pingBackend(base: string, timeoutMs = 15_000): Promise<boolean> {
   }
 }
 
-type TocResult = { chapters: BackendChapter[]; meta: Record<string, string> };
+export type TocResult = { chapters: BackendChapter[]; meta: Record<string, string>; complete: boolean; total: number };
+export interface BackendTocOptions {
+  mode?: 'reader' | 'convert';
+  signal?: AbortSignal;
+  onProgress?: (p: { pagesDone: number; pagesTotal: number | null; emitted: number }) => void;
+}
 const novGoTocCache = new Map<string, { expires: number; result: Promise<TocResult> }>();
 
+// Converter never-short rule: this resolves ONLY with a complete TOC
+// (stream done {complete:true} or the legacy endpoint's full list).
+// Partial batches may have been delivered via onBatch as a preview; on
+// rejection the caller MUST discard them, never convert them as complete.
 export async function backendToc(
   tocUrl: string,
   selector = '',
-  onBatch?: (items: BackendChapter[], meta?: Record<string, string>) => void
+  onBatch?: (items: BackendChapter[], meta?: Record<string, string>) => void,
+  opts: BackendTocOptions = {}
 ): Promise<TocResult> {
   const base = getBackendUrl();
   const host = new URL(tocUrl).hostname;
-  if (!/(^|\.)novgo\.(net|com|org)$/i.test(host)) {
-    return fetchBackendToc(tocUrl, selector, onBatch, base);
+  if (!/(^|\.)novgo\.(net|com|org)$/i.test(host) || opts.signal) {
+    return fetchBackendToc(tocUrl, selector, onBatch, base, opts);
   }
   const key = JSON.stringify([base, tocUrl, selector]);
   const existing = novGoTocCache.get(key);
@@ -891,9 +901,9 @@ export async function backendToc(
     const oldest = novGoTocCache.keys().next().value;
     if (oldest) novGoTocCache.delete(oldest);
   }
-  const entry = { expires: Infinity, result: Promise.resolve<TocResult>({ chapters: [], meta: {} }) };
-  entry.result = fetchBackendToc(tocUrl, selector, onBatch, base).then(result => {
-    if (!result.chapters.length) novGoTocCache.delete(key);
+  const entry = { expires: Infinity, result: Promise.resolve<TocResult>({ chapters: [], meta: {}, complete: false, total: 0 }) };
+  entry.result = fetchBackendToc(tocUrl, selector, onBatch, base, opts).then(result => {
+    if (!result.chapters.length || !result.complete) novGoTocCache.delete(key);
     else entry.expires = Date.now() + 30_000;
     return result;
   }).catch(error => {
@@ -908,19 +918,31 @@ async function fetchBackendToc(
   tocUrl: string,
   selector = '',
   onBatch?: (items: BackendChapter[], meta?: Record<string, string>) => void,
-  base = getBackendUrl()
-): Promise<{ chapters: BackendChapter[]; meta: Record<string, string> }> {
-  const streamUrl = `${base}/api/toc/stream?url=${encodeURIComponent(tocUrl)}&selector=${encodeURIComponent(selector)}`;
+  base = getBackendUrl(),
+  opts: BackendTocOptions = {}
+): Promise<TocResult> {
+  const mode = opts.mode === 'reader' ? 'reader' : 'convert';
+  const streamUrl = `${base}/api/toc/stream?url=${encodeURIComponent(tocUrl)}&selector=${encodeURIComponent(selector)}&mode=${mode}`;
   const allChapters: BackendChapter[] = [];
+  const seenUrls = new Set<string>();
   let meta: Record<string, string> = {};
+  let doneComplete = false;
+  let doneTotal: number | null = null;
+  let streamError: Error | null = null;
 
   const ctrl = new AbortController();
-  // Idle timeout (reset on every chunk, incl. server heartbeats) — long chapter
-  // lists must not be cut off mid-stream and then re-fetched from scratch.
+  const onExternalAbort = () => ctrl.abort();
+  if (opts.signal) {
+    if (opts.signal.aborted) ctrl.abort();
+    else opts.signal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+  // Idle budget: reader = 30s between batches/progress (pings do NOT reset
+  // it; no total cap while progress arrives). Converter = 60s ping idle,
+  // so a slow-but-alive crawl is never abandoned into a short list.
   let timer = 0;
   const armIdle = () => {
     window.clearTimeout(timer);
-    timer = window.setTimeout(() => ctrl.abort(), 60_000);
+    timer = window.setTimeout(() => ctrl.abort(), mode === 'reader' ? 30_000 : 60_000);
   };
   armIdle();
   try {
@@ -934,7 +956,6 @@ async function fetchBackendToc(
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      armIdle();
       buf += decoder.decode(value, { stream: true });
       const lines = buf.split('\n');
       buf = lines.pop() ?? '';
@@ -946,35 +967,55 @@ async function fetchBackendToc(
         } catch {
           continue; // Ignore malformed frames, not explicit server errors.
         }
-          if (obj.type === 'chapters' && Array.isArray(obj.items)) {
-            allChapters.push(...obj.items);
-            onBatch?.(obj.items);
-          } else if (obj.type === 'meta') {
-            const { type: _t, ...rest } = obj;
-            meta = rest;
-            onBatch?.([], meta);
-          } else if (obj.type === 'error') {
-            throw new Error(obj.message);
-          }
+        if (obj.type === 'chapters' && Array.isArray(obj.items)) {
+          armIdle();
+          const fresh = (obj.items as BackendChapter[]).filter(c => c?.url && !seenUrls.has(c.url) && seenUrls.add(c.url));
+          allChapters.push(...fresh);
+          if (fresh.length) onBatch?.(fresh);
+        } else if (obj.type === 'meta') {
+          armIdle();
+          const { type: _t, ...rest } = obj;
+          meta = rest;
+          onBatch?.([], meta);
+        } else if (obj.type === 'progress') {
+          armIdle();
+          opts.onProgress?.({ pagesDone: obj.pagesDone || 0, pagesTotal: obj.pagesTotal ?? null, emitted: obj.emitted || allChapters.length });
+        } else if (obj.type === 'ping') {
+          if (mode !== 'reader') armIdle();
+        } else if (obj.type === 'error') {
+          streamError = new Error(obj.message || 'TOC stream failed');
+        } else if (obj.type === 'done') {
+          doneComplete = obj.complete === true;
+          doneTotal = typeof obj.total === 'number' ? obj.total : null;
+        }
       }
     }
-    return { chapters: allChapters, meta };
-  } catch {
+    if (streamError) throw streamError;
+    if (!doneComplete) throw new Error('Chapter list did not finish loading');
+    // Authoritative total check: batches must account for the whole book.
+    if (doneTotal !== null && allChapters.length < doneTotal) {
+      throw new Error(`Chapter list incomplete (${allChapters.length} of ${doneTotal})`);
+    }
+    return { chapters: allChapters, meta, complete: true, total: doneTotal ?? allChapters.length };
+  } catch (e) {
     window.clearTimeout(timer);
-    // Fallback: legacy buffered endpoint. Only report chapters the stream has
-    // not already delivered, so the list continues instead of restarting.
+    if (opts.signal?.aborted) throw e; // race loser: cancelled, no fallback crawl
+    // Fallback: legacy buffered endpoint, which shares the same server
+    // crawl and only answers with the complete list (or an error).
+    // Partial stream batches are never returned as a finished TOC.
     const result = await api<{ chapters: BackendChapter[]; meta: Record<string, string> }>(
       `/api/toc?url=${encodeURIComponent(tocUrl)}&selector=${encodeURIComponent(selector)}`,
       undefined,
       120_000,
       base
     );
-    const seen = new Set(allChapters.map(c => c.url));
-    const fresh = (result.chapters || []).filter(c => !seen.has(c.url));
-    onBatch?.(fresh, result.meta);
-    return { chapters: [...allChapters, ...fresh], meta: result.meta || meta };
+    if (!Array.isArray(result.chapters)) throw new Error('Chapter list did not finish loading');
+    const fresh = result.chapters.filter(c => c?.url && !seenUrls.has(c.url));
+    if (fresh.length) onBatch?.(fresh, result.meta);
+    return { chapters: result.chapters, meta: result.meta || meta, complete: true, total: result.chapters.length };
   } finally {
     window.clearTimeout(timer);
+    opts.signal?.removeEventListener('abort', onExternalAbort);
   }
 }
 

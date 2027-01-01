@@ -36,7 +36,8 @@ import { pacedSite } from "./fetch/paced.js";
 import { SEARCH_SITES } from "./search/index.js";
 import { searchAll, searchSite } from "./search/all.js";
 import { createAttemptLimit } from "./attemptLimit.js";
-import { newJobTelemetry, withJobTelemetry, finishJobTelemetry, telemetryTotals, recordToc } from "./telemetry.js";
+import { newJobTelemetry, withJobTelemetry, finishJobTelemetry, telemetryTotals, recordToc, recordTocTiming } from "./telemetry.js";
+import { createTocCrawlCache } from "./tocStream.js";
 import { buildEpub, sanitizeFilename, writeChapterFile, missingChapterContent, countEpubChapters, epubTitle } from "./epub.js";
 import { createWorkPool, DEFAULT_MAX_ACTIVE_JOBS } from "./workPool.js";
 import { uploadToLibrary, uploadToLibraryWithJobState, libraryEnabled, deleteFromLibrary, downloadFromLibrary, saveJobState, saveJobStatesBatch, deleteJobState, listJobStates } from "./library.js";
@@ -989,45 +990,28 @@ app.post("/api/proxy", express.raw({ type: "*/*", limit: "2mb" }), async (req, r
   }
 });
 
-// Fast TOC listing — streams chapter batches via NDJSON so Heroku's 30 s
-// router timeout is never hit. Each line is a JSON object:
-//   {"type":"chapters", "items":[{url,title},...]}  — zero or more times
-//   {"type":"meta",     ...}                          — once
-//   {"type":"done"}                                   — always last
-// The legacy GET /api/toc still works but buffers all chapters first (kept
-// for backward-compat with older front-end versions).
-// Short-lived TOC cache shared by the stream and legacy endpoints. The
-// client falls back from the stream to /api/toc whenever the stream errors
-// or stalls; without this, that fallback re-crawls every TOC page (and every
-// site request) from scratch seconds after the first crawl finished.
-const tocCache = new Map(); // key -> { at, promise, settled }
-function getTocCached(url, selector) {
-  const key = `${url}\n${selector || ""}`;
-  const hit = tocCache.get(key);
-  // A crawl still running is always shared, however long it takes: expiring
-  // it at 60 s made a second caller (reader + converter on the same big
-  // book) start a duplicate crawl that slowed both (novelfull.net
-  // Monster Paradise, 1 Jan 2027). The 60 s reuse window runs from when
-  // the crawl finished, not from when it started.
-  if (hit && (!hit.settled || Date.now() - hit.at < 60_000)) return hit.promise;
-  const entry = { at: Date.now(), promise: null, settled: false };
-  entry.promise = Promise.all([fetchChapterLinks(url, selector), fetchBookMeta(url)]).then(
-    ([chapters, meta]) => ({ chapters, meta })
-  );
-  const promise = entry.promise;
-  tocCache.set(key, entry);
-  promise.then(
-    () => { entry.settled = true; entry.at = Date.now(); },
-    () => { entry.settled = true; }
-  );
-  // A failed crawl is only worth reusing for ~10s (long enough for the
-  // client's immediate fallback, short enough not to mask a recovery).
-  promise.catch(() => {
-    const cur = tocCache.get(key);
-    if (cur && cur.promise === promise) cur.at = Date.now() - 50_000;
+// Fast TOC listing — TRUE streaming NDJSON (reader auto-adapt, 1 Jan 2027).
+// Frames: ping | meta (early, parallel) | chapters (per emitted batch) |
+// progress {pagesDone,pagesTotal,emitted} | error {message,complete:false} |
+// done {total, complete} — complete:true ONLY when the full TOC is in.
+// A partial preview followed by error/done complete:false must be
+// discarded by converters (never-ship-short); the reader may open on the
+// first batch labelled loading-rest until done complete:true.
+// One shared crawl per book: reader + converter subscribers replay batches
+// already emitted, then receive live ones — no duplicate crawl. A running
+// crawl is always shared; reuse runs 60s from completion, ~10s from failure.
+const tocCrawls = createTocCrawlCache();
+function getTocCrawl(url, selector, mode = "convert") {
+  return tocCrawls.get(`${url}\n${selector || ""}`, async (emit, signal, publishMeta) => {
+    const metaPromise = fetchBookMeta(url).then((meta) => { publishMeta(meta); return meta; }).catch(() => ({}));
+    const chapters = await fetchChapterLinks(url, selector, { emit, signal, mode, deadlineMs: mode === "reader" ? 25_000 : null });
+    const meta = await metaPromise;
+    return { chapters, meta };
   });
-  if (tocCache.size > 50) tocCache.delete(tocCache.keys().next().value);
-  return promise;
+}
+// Back-compat promise view (legacy /api/toc): resolves only on complete TOC.
+function getTocCached(url, selector) {
+  return getTocCrawl(url, selector).promise;
 }
 
 app.get("/api/toc/stream", async (req, res) => {
@@ -1047,27 +1031,32 @@ app.get("/api/toc/stream", async (req, res) => {
 
   let closed = false;
   let heartbeat;
-  req.on("close", () => { closed = true; clearInterval(heartbeat); });
   const flush = (obj) => { if (!closed && !res.writableEnded) { try { res.write(JSON.stringify(obj) + "\n"); res.flush?.(); } catch { closed = true; } } };
-  // Heroku drops a response that sends no bytes for 55s (H15), which made the
-  // browser give up and fetch the chapter list again. Keep it alive.
+  // Heroku drops a response that sends no bytes for 55s (H15).
   flush({ type: "ping" });
   heartbeat = setInterval(() => flush({ type: "ping" }), 15_000);
 
-  try {
-    const { chapters, meta } = await getTocCached(url, String(req.query.selector || ""));
-    // Send in batches of 100 so the client can start showing chapters early.
-    const BATCH = 100;
-    for (let i = 0; i < chapters.length; i += BATCH) {
-      flush({ type: "chapters", items: chapters.slice(i, i + BATCH) });
-    }
-    flush({ type: "meta", ...meta });
-  } catch (e) {
-    flush({ type: "error", message: e.message });
-  }
-  clearInterval(heartbeat);
-  flush({ type: "done" });
-  res.end();
+  const mode = req.query.mode === "reader" ? "reader" : "convert";
+  const crawl = getTocCrawl(url, String(req.query.selector || ""), mode);
+  await new Promise((resolve) => {
+    let unsub = () => {};
+    const finish = () => { clearInterval(heartbeat); unsub(); resolve(); };
+    req.on("close", () => { closed = true; finish(); });
+    unsub = tocCrawls.subscribe(crawl, (frame) => {
+      // Chunk huge single batches so the client paints progressively.
+      if (frame.type === "chapters" && frame.items.length > 100) {
+        for (let i = 0; i < frame.items.length; i += 100) flush({ type: "chapters", items: frame.items.slice(i, i + 100) });
+      } else flush(frame);
+      if (frame.type === "done") {
+        if (mode === "reader") {
+          let host = ""; try { host = new URL(url).hostname; } catch { /* ignore */ }
+          recordTocTiming({ host, tocMs: crawl.stats.tocMs, firstBatchMs: crawl.stats.firstBatchMs, pages: crawl.stats.pages, mode, readerOutcome: frame.complete ? "server" : "failed", complete: frame.complete, chapters: frame.total || 0 });
+        }
+        finish();
+      }
+    });
+  });
+  if (!res.writableEnded) res.end();
 });
 
 
@@ -1393,7 +1382,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
       ? providedChapters.map((c, i) =>
           typeof c === "string" ? { url: c, title: `Chapter ${i + 1}` } : c
         )
-      : await fetchChapterLinks(tocUrl, selector);
+      : (await getTocCrawl(tocUrl, selector, "convert").promise).chapters;
   } finally {
     clearInterval(tocHeartbeat);
     touch();

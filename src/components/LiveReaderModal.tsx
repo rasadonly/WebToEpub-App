@@ -6,7 +6,7 @@ import { ChapterDrawer, ChapterList, ExitFullPage, IconButton, ListenBar, Reader
 import { chapterBlocks, type Block } from '@/components/reader/chapterHtml';
 import { fontCss, useReaderPrefs } from '@/components/reader/prefs';
 import { canReadAloud, useReadAloud } from '@/components/reader/useReadAloud';
-import { engineFetchToc, engineFetchChapter, engineGetBookInfo } from '@/utils/webtoepub/bridge';
+import { engineFetchTocLive, engineFetchChapter, engineGetBookInfo } from '@/utils/webtoepub/bridge';
 import { backendToc, backendChapter } from '@/utils/backend';
 
 interface LiveReaderModalProps {
@@ -52,6 +52,7 @@ export function LiveReaderModal({ url, open, onClose }: LiveReaderModalProps) {
   const [loadingChapter, setLoadingChapter] = useState(false);
   const [chapterError, setChapterError] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
+  const [tocLoading, setTocLoading] = useState(false);
   const [atEnd, setAtEnd] = useState(false);
 
   const [panel, setPanel] = useState<'chapters' | 'settings' | null>(null);
@@ -68,53 +69,105 @@ export function LiveReaderModal({ url, open, onClose }: LiveReaderModalProps) {
   const loadBook = useCallback(async (target: string) => {
     const id = ++bookRequest.current;
     const current = () => id === bookRequest.current;
-    const show = (info: BookInfo, list: { url: string; title: string }[]) => {
+    const slug = target.split('/').filter(Boolean).pop() || '';
+    const infoFrom = (meta: Record<string, string>): BookInfo => ({
+      title: meta.title || slug.replace(/[-_]+/g, ' ').trim() || 'Untitled',
+      author: meta.author || '',
+      description: meta.description || '',
+      coverUrl: meta.cover || '',
+    });
+    const show = (info: BookInfo, list: { url: string; title: string }[], loadingRest: boolean) => {
+      if (!current()) return;
       setCoverFailed(false);
       setBook(info);
       setChapters(list.map((c, i) => ({ key: `${i}-${c.url}`, url: c.url, label: (c.title || `Chapter ${i + 1}`).trim() })));
-      setChapterIndex(-1);
+      setTocLoading(loadingRest);
       setView('details');
     };
     setError(null);
     setPanel(null);
+    setChapterIndex(-1);
+    setTocLoading(true);
     setView('loading');
     setStatus('Loading the book…');
-    let timer = 0;
+
+    // Reader auto-adapt budget (1 Jan 2027): open on the first batch,
+    // labelled loading-rest until done complete:true. No chapters within
+    // 25s -> race the plugin engine WITHOUT abandoning the server crawl
+    // (it keeps running in the shared server cache); first usable list
+    // wins, loser cancelled via AbortSignal. Idle 30s between batches is
+    // enforced in backendToc; no total cap while progress arrives.
+    const serverCtrl = new AbortController();
+    const pluginCtrl = new AbortController();
+    let winner: 'server' | 'plugin' | null = null;
+    let serverMeta: Record<string, string> = {};
+    const preview: { url: string; title: string }[] = [];
+    const previewSeen = new Set<string>();
+    const addPreview = (items: { url: string; title: string }[]) => {
+      for (const c of items) {
+        if (c?.url && !previewSeen.has(c.url)) { previewSeen.add(c.url); preview.push(c); }
+      }
+      if (preview.length) show(infoFrom(serverMeta), [...preview], true);
+    };
+
+    const runPlugin = async () => {
+      const list: { url: string; title: string }[] = [];
+      const seen = new Set<string>();
+      const done = await engineFetchTocLive(target, (batch) => {
+        if (winner === 'server') return;
+        if (!winner && batch.length) { winner = 'plugin'; serverCtrl.abort(); }
+        for (const c of batch) if (!seen.has(c.url)) { seen.add(c.url); list.push(c); }
+        if (list.length) show(infoFrom(serverMeta), [...list], true);
+      }, 120_000, pluginCtrl.signal);
+      const info = await engineGetBookInfo().catch(() => null);
+      return { list: done.length ? done : list, info };
+    };
+
+    let raceTimer = 0;
     try {
-      // Server first: the same chapter parsers the EPUB converter uses. If it
-      // cannot answer within 90 s (some sites block it), read in the browser.
-      // Big books legitimately take longer than 30 s to list (NovelNice:
-      // 2,604 chapters took 27-41 s on prod, 2026-12-28), and abandoning the
-      // server then only handed the same slow walk to the browser parser.
-      const tooLong = new Promise<never>((_, reject) => {
-        timer = window.setTimeout(() => reject(new Error('The server took too long')), 90_000);
+      const serverPromise = backendToc(target, '', (items, meta) => {
+        if (meta) serverMeta = { ...serverMeta, ...meta };
+        if (winner === 'plugin') return;
+        if (items.length && !winner) { winner = 'server'; pluginCtrl.abort(); }
+        if (items.length) addPreview(items);
+        else if (preview.length) show(infoFrom(serverMeta), [...preview], true);
+      }, { mode: 'reader', signal: serverCtrl.signal });
+      // First-batch deadline: start the plugin race, keep server running.
+      const pluginPromise = new Promise<Awaited<ReturnType<typeof runPlugin>>>((resolve, reject) => {
+        raceTimer = window.setTimeout(() => {
+          if (winner || !current()) return;
+          setStatus('Still working — trying another way to open this site…');
+          runPlugin().then(resolve, reject);
+        }, 25_000);
       });
-      const { chapters: list, meta } = await Promise.race([backendToc(target), tooLong]);
-      if (!current()) return;
-      if (!list.length) throw new Error('No chapters found');
-      const slug = target.split('/').filter(Boolean).pop() || '';
-      show({
-        title: meta.title || slug.replace(/[-_]+/g, ' ').trim() || 'Untitled',
-        author: meta.author || '',
-        description: meta.description || '',
-        coverUrl: meta.cover || '',
-      }, list);
-    } catch {
-      if (!current()) return;
+      pluginPromise.catch(() => { /* loser/fallback handled below */ });
       try {
+        const { chapters: list, meta, complete } = await Promise.race([
+          serverPromise.then(r => ({ kind: 'server' as const, ...r })),
+          pluginPromise.then(r => ({ kind: 'plugin' as const, chapters: r.list, meta: serverMeta, complete: true, info: r.info })),
+        ]);
+        if (!current()) return;
+        if (!complete || !list.length) throw new Error('No chapters found');
+        window.clearTimeout(raceTimer);
+        show(infoFrom(meta), list, false);
+      } catch (serverErr) {
+        if (!current()) return;
+        if (winner === 'plugin') throw serverErr;
+        // Server failed (incl. incomplete after a preview): plugin fallback.
+        window.clearTimeout(raceTimer);
         setStatus('Still working — trying another way to open this site…');
-        const list = await engineFetchToc(target);
-        const info = await engineGetBookInfo();
+        const { list, info } = await runPlugin();
         if (!current()) return;
         if (!list.length) throw new Error('No chapters found');
-        show(info, list);
-      } catch (e) {
-        if (!current()) return;
-        setError(`We could not find a chapter list at that link. Check that it is the book’s own page. (${messageOf(e)})`);
-        setView('url');
+        show(info?.title ? info : infoFrom(serverMeta), list, false);
       }
+    } catch (e) {
+      if (!current()) return;
+      setTocLoading(false);
+      setError(`We could not find a chapter list at that link. Check that it is the book’s own page. (${messageOf(e)})`);
+      setView('url');
     } finally {
-      window.clearTimeout(timer);
+      window.clearTimeout(raceTimer);
     }
   }, []);
 
@@ -328,7 +381,7 @@ export function LiveReaderModal({ url, open, onClose }: LiveReaderModalProps) {
               <div className="space-y-3">
                 <h1 className="break-words font-display text-xl font-bold sm:text-3xl">{book.title || 'Untitled'}</h1>
                 <p className="text-sm text-muted-foreground">
-                  {book.author && <>by {book.author} · </>}{chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}
+                  {book.author && <>by {book.author} · </>}{chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}{tocLoading ? ' · loading rest…' : ''}
                 </p>
                 <Button onClick={() => openChapter(Math.max(0, chapterIndex))}>
                   <BookOpen /> {chapterIndex > 0 ? `Continue chapter ${chapterIndex + 1}` : 'Start reading'}
@@ -342,7 +395,7 @@ export function LiveReaderModal({ url, open, onClose }: LiveReaderModalProps) {
               <p className="line-clamp-6 whitespace-pre-line break-words text-sm leading-relaxed sm:hidden">{book.description}</p>
             )}
             <section>
-              <h2 className="mb-2 text-sm font-semibold">Chapters</h2>
+              <h2 className="mb-2 text-sm font-semibold">Chapters{tocLoading ? ' — loading rest…' : ''}</h2>
               <ChapterList items={chapters} current={chapterIndex} onPick={openChapter}
                 className="max-h-[70vh] overflow-hidden rounded-xl border border-border bg-card" />
             </section>

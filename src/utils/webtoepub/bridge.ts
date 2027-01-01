@@ -386,7 +386,8 @@ export async function engineFetchToc(url: string): Promise<EngineChapter[]> {
 export async function engineFetchTocLive(
   url: string,
   onBatch: (chapters: EngineChapter[]) => void,
-  timeoutMs = 60_000
+  timeoutMs = 60_000,
+  signal?: AbortSignal
 ): Promise<EngineChapter[]> {
   const win = await ensureIframe();
   if (!win.main) throw new Error('Engine not ready');
@@ -435,6 +436,11 @@ export async function engineFetchTocLive(
 
   // Poll every 300 ms, streaming new chapters as they appear.
   while (Date.now() - started < timeoutMs) {
+    if (signal?.aborted) {
+      // Race loser (reader auto-adapt): stop polling and reset the engine.
+      try { win.main.resetUI(); } catch { /* ignore */ }
+      throw new DOMException('Aborted', 'AbortError');
+    }
     await new Promise(r => setTimeout(r, 300));
 
     // Bail on engine error.

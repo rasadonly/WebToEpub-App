@@ -1059,6 +1059,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -1105,6 +1108,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -1157,6 +1163,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -1198,6 +1207,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -1255,6 +1267,10 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "sequential-allowlisted",
+    "readerBudgetMs": 25000,
+    "paced": false,
+    "sequentialReason": "candidate-fallback: tries catalogue URL shapes, single list fetch wins",
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -1303,6 +1319,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -1342,6 +1361,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -1383,6 +1405,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -1422,6 +1447,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -1472,6 +1500,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -1518,6 +1549,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -1557,6 +1591,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -1598,6 +1635,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -1637,6 +1677,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -1676,6 +1719,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -1725,6 +1771,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -1834,6 +1883,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -1880,6 +1932,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -1960,6 +2015,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -2049,6 +2107,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -2155,6 +2216,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -2202,6 +2266,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -2258,6 +2325,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -2353,6 +2423,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -2448,6 +2521,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -2550,6 +2626,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -2652,6 +2731,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -2729,6 +2811,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -2817,6 +2902,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -2873,6 +2961,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -2912,6 +3003,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -2951,6 +3045,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -2990,6 +3087,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -3031,6 +3131,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -3078,6 +3181,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -3119,6 +3225,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -3160,6 +3269,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -3201,6 +3313,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -3242,6 +3357,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -3292,6 +3410,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -3333,6 +3454,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -3383,6 +3507,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -3437,6 +3564,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -3487,6 +3617,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -3534,6 +3667,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -3573,6 +3709,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -3701,6 +3840,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -3785,6 +3927,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -3833,6 +3978,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -3872,6 +4020,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -3922,6 +4073,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -3970,6 +4124,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -4018,6 +4175,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -4102,6 +4262,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -4150,6 +4313,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -4206,6 +4372,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -4307,6 +4476,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -4355,6 +4527,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -4396,6 +4571,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -4444,6 +4622,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -4490,6 +4671,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -4529,6 +4713,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -4570,6 +4757,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -4676,6 +4866,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -4764,6 +4957,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -4807,6 +5003,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -4846,6 +5045,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -4885,6 +5087,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -4924,6 +5129,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -4963,6 +5171,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -5010,6 +5221,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -5051,6 +5265,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -5090,6 +5307,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -5129,6 +5349,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -5170,6 +5393,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -5213,6 +5439,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -5252,6 +5481,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -5295,6 +5527,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -5340,6 +5575,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -5388,6 +5626,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -5434,6 +5675,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -5479,6 +5723,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -5522,6 +5769,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -5625,6 +5875,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -5664,6 +5917,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -5714,6 +5970,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -5764,6 +6023,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -5803,6 +6065,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -5849,6 +6114,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -5895,6 +6163,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -6002,6 +6273,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -6050,6 +6324,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -6091,6 +6368,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -6138,6 +6418,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -6177,6 +6460,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -6216,6 +6502,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -6266,6 +6555,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -6307,6 +6599,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -6357,6 +6652,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -6405,6 +6703,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -6444,6 +6745,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -6493,6 +6797,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -6573,6 +6880,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -6621,6 +6931,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -6720,6 +7033,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -6766,6 +7082,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -6850,6 +7169,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -6898,6 +7220,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -6937,6 +7262,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -6985,6 +7313,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -7033,6 +7364,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -7080,6 +7414,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -7121,6 +7458,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -7177,6 +7517,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -7216,6 +7559,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -7257,6 +7603,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -7301,6 +7650,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -7375,6 +7727,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -7483,6 +7838,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -7529,6 +7887,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -7570,6 +7931,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -7617,6 +7981,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -7664,6 +8031,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -7799,6 +8169,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -7847,6 +8220,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -7886,6 +8262,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -7925,6 +8304,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -7964,6 +8346,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -8003,6 +8388,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -8044,6 +8432,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -8083,6 +8474,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -8122,6 +8516,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -8161,6 +8558,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -8202,6 +8602,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -8248,6 +8651,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -8289,6 +8695,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -8337,6 +8746,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -8434,6 +8846,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -8479,6 +8894,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -8575,6 +8993,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -8625,6 +9046,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -8670,6 +9094,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -8711,6 +9138,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -8750,6 +9180,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -8789,6 +9222,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -8843,6 +9279,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -8884,6 +9323,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -8932,6 +9374,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -9034,6 +9479,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -9082,6 +9530,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -9129,6 +9580,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -9170,6 +9624,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -9209,6 +9666,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -9254,6 +9714,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -9303,6 +9766,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -9342,6 +9808,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -9396,6 +9865,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -9463,6 +9935,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -9530,6 +10005,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -9597,6 +10075,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -9664,6 +10145,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -9703,6 +10187,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -9742,6 +10229,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -9785,6 +10275,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -9833,6 +10326,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -9938,6 +10434,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -9986,6 +10485,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -10032,6 +10534,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -10086,6 +10591,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -10142,6 +10650,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -10191,6 +10702,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -10230,6 +10744,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -10286,6 +10803,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -10342,6 +10862,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -10383,6 +10906,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -10435,6 +10961,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -10517,6 +11046,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -10628,6 +11160,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -10667,6 +11202,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -10713,6 +11251,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -10763,6 +11304,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -10813,6 +11357,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -10911,6 +11458,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -11000,6 +11550,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -11056,6 +11609,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -11101,6 +11657,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -11146,6 +11705,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -11221,6 +11783,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -11262,6 +11827,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -11303,6 +11871,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -11344,6 +11915,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -11429,6 +12003,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -11477,6 +12054,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -11580,6 +12160,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -11628,6 +12211,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -11667,6 +12253,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -11708,6 +12297,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -11747,6 +12339,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -11786,6 +12381,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -11825,6 +12423,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -11864,6 +12465,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -11903,6 +12507,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -11955,6 +12562,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -12005,6 +12615,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -12052,6 +12665,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -12112,6 +12728,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -12153,6 +12772,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -12198,6 +12820,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -12292,6 +12917,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -12344,6 +12972,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -12392,6 +13023,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -12433,6 +13067,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -12483,6 +13120,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -12526,6 +13166,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -12572,6 +13215,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -12622,6 +13268,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -12668,6 +13317,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -12707,6 +13359,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -12757,6 +13412,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -12809,6 +13467,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -12860,6 +13521,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -12899,6 +13563,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -12940,6 +13607,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -12987,6 +13657,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -13035,6 +13708,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -13074,6 +13750,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -13113,6 +13792,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -13169,6 +13851,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -13219,6 +13904,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -13269,6 +13957,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -13316,6 +14007,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -13355,6 +14049,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -13429,6 +14126,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -13479,6 +14179,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -13518,6 +14221,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -13629,6 +14335,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -13679,6 +14388,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -13718,6 +14430,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -13757,6 +14472,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -13809,6 +14527,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -13850,6 +14571,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -13889,6 +14613,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -13956,6 +14683,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -14008,6 +14738,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -14058,6 +14791,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -14103,6 +14839,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -14222,6 +14961,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -14325,6 +15067,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -14371,6 +15116,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -14446,6 +15194,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -14494,6 +15245,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -14535,6 +15289,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -14576,6 +15333,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -14626,6 +15386,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -14678,6 +15441,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -14783,6 +15549,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -14833,6 +15602,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -14905,6 +15677,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -14994,6 +15769,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -15044,6 +15822,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -15085,6 +15866,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -15130,6 +15914,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -15179,6 +15966,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -15286,6 +16076,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -15336,6 +16129,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -15411,6 +16207,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -15489,6 +16288,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -15587,6 +16389,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -15637,6 +16442,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -15682,6 +16490,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -15721,6 +16532,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -15804,6 +16618,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -15854,6 +16671,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -15961,6 +16781,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -16009,6 +16832,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -16059,6 +16885,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -16098,6 +16927,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -16137,6 +16969,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -16176,6 +17011,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -16215,6 +17053,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -16260,6 +17101,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -16308,6 +17152,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -16363,6 +17210,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -16415,6 +17265,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -16456,6 +17309,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -16508,6 +17364,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -16585,6 +17444,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -16643,6 +17505,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -16739,6 +17604,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -16778,6 +17646,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -16819,6 +17690,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -16915,6 +17789,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -16961,6 +17838,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -17055,6 +17935,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -17096,6 +17979,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -17148,6 +18034,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -17198,6 +18087,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -17237,6 +18129,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -17278,6 +18173,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -17325,6 +18223,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -17366,6 +18267,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -17411,6 +18315,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -17463,6 +18370,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -17591,6 +18501,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -17643,6 +18556,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -17693,6 +18609,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -17768,6 +18687,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -17816,6 +18738,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -17901,6 +18826,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -17981,6 +18909,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -18056,6 +18987,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -18106,6 +19040,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -18197,6 +19134,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -18247,6 +19187,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -18301,6 +19244,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -18342,6 +19288,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -18470,6 +19419,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -18518,6 +19470,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -18593,6 +19548,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -18641,6 +19599,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -18691,6 +19652,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -18732,6 +19696,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -18773,6 +19740,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -18855,6 +19825,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -18939,6 +19912,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -18987,6 +19963,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19033,6 +20012,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19079,6 +20061,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19175,6 +20160,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19232,6 +20220,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -19318,6 +20309,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19368,6 +20362,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19415,6 +20412,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19490,6 +20490,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19540,6 +20543,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19612,6 +20618,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19662,6 +20671,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -19710,6 +20722,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -19751,6 +20766,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19792,6 +20810,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19833,6 +20854,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19883,6 +20907,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -19935,6 +20962,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -19982,6 +21012,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -20021,6 +21054,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20071,6 +21107,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20121,6 +21160,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20167,6 +21209,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20206,6 +21251,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20247,6 +21295,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -20288,6 +21339,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -20348,6 +21402,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20416,6 +21473,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -20455,6 +21515,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20496,6 +21559,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -20583,6 +21649,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -20639,6 +21708,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20678,6 +21750,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20724,6 +21799,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20765,6 +21843,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -20804,6 +21885,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20843,6 +21927,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20882,6 +21969,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20940,6 +22030,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -20979,6 +22072,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -21018,6 +22114,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -21068,6 +22167,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -21107,6 +22209,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -21157,6 +22262,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -21204,6 +22312,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -21243,6 +22354,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -21282,6 +22396,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -21334,6 +22451,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -21382,6 +22502,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -21423,6 +22546,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -21462,6 +22588,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -21501,6 +22630,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -21549,6 +22681,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -21590,6 +22725,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -21631,6 +22769,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -21678,6 +22819,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -21719,6 +22863,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -21767,6 +22914,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -21808,6 +22958,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -21866,6 +23019,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -21907,6 +23063,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -21954,6 +23113,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -21995,6 +23157,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -22044,6 +23209,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -22091,6 +23259,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -22186,6 +23357,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -22283,6 +23457,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -22331,6 +23508,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -22420,6 +23600,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -22470,6 +23653,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -22516,6 +23702,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -22600,6 +23789,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -22643,6 +23835,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -22684,6 +23879,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -22730,6 +23928,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -22786,6 +23987,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -22871,6 +24075,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -22957,6 +24164,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -23007,6 +24217,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -23048,6 +24261,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -23125,6 +24341,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -23166,6 +24385,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -23205,6 +24427,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -23280,6 +24505,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -23386,6 +24614,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -23434,6 +24665,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -23480,6 +24714,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -23519,6 +24756,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -23614,6 +24854,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -23718,6 +24961,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -23768,6 +25014,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -23815,6 +25064,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -23895,6 +25147,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -23943,6 +25198,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -23982,6 +25240,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -24029,6 +25290,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -24104,6 +25368,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -24147,6 +25414,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -24188,6 +25458,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -24229,6 +25502,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -24285,6 +25561,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -24334,6 +25613,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -24390,6 +25672,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -24435,6 +25720,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -24474,6 +25762,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -24593,6 +25884,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -24682,6 +25976,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -24740,6 +26037,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -24833,6 +26133,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -24908,6 +26211,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -24958,6 +26264,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -24999,6 +26308,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -25040,6 +26352,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -25146,6 +26461,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -25198,6 +26516,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -25245,6 +26566,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -25325,6 +26649,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -25376,6 +26703,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -25456,6 +26786,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -25533,6 +26866,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -25614,6 +26950,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -25709,6 +27048,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -25811,6 +27153,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -25869,6 +27214,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -25927,6 +27275,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -25974,6 +27325,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -26019,6 +27373,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -26073,6 +27430,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -26118,6 +27478,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -26163,6 +27526,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -26243,6 +27609,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -26291,6 +27660,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -26338,6 +27710,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -26387,6 +27762,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -26469,6 +27847,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": true,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -26556,6 +27937,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -26612,6 +27996,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -26699,6 +28086,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -26745,6 +28135,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -26786,6 +28179,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -26825,6 +28221,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -26875,6 +28274,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -26914,6 +28316,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -26959,6 +28364,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -27007,6 +28415,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -27054,6 +28465,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -27102,6 +28516,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -27184,6 +28601,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -27238,6 +28658,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -27279,6 +28702,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -27324,6 +28750,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -27367,6 +28796,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -27414,6 +28846,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -27472,6 +28907,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": true,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -27562,6 +29000,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -27603,6 +29044,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -27648,6 +29092,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -27740,6 +29187,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -27779,6 +29229,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -27827,6 +29280,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -27868,6 +29324,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -27909,6 +29368,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -27950,6 +29412,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28000,6 +29465,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28048,6 +29516,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -28098,6 +29569,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28181,6 +29655,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28231,6 +29708,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28276,6 +29756,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -28326,6 +29809,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28367,6 +29853,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28408,6 +29897,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28455,6 +29947,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28496,6 +29991,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28535,6 +30033,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -28578,6 +30079,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -28623,6 +30127,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28670,6 +30177,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -28720,6 +30230,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28821,6 +30334,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28867,6 +30383,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -28908,6 +30427,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -28955,6 +30477,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -29002,6 +30527,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -29087,6 +30615,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -29135,6 +30666,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -29185,6 +30719,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -29226,6 +30763,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -29276,6 +30816,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -29405,6 +30948,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -29453,6 +30999,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -29492,6 +31041,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -29533,6 +31085,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -29583,6 +31138,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -29633,6 +31191,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -29681,6 +31242,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -29720,6 +31284,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -29761,6 +31328,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -29836,6 +31406,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -29886,6 +31459,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -29925,6 +31501,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -29964,6 +31543,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -30005,6 +31587,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -30094,6 +31679,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -30142,6 +31730,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -30187,6 +31778,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -30270,6 +31864,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -30380,6 +31977,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -30486,6 +32086,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -30536,6 +32139,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -30584,6 +32190,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -30623,6 +32232,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -30664,6 +32276,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -30711,6 +32326,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -30796,6 +32414,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -30880,6 +32501,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -30928,6 +32552,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -30978,6 +32605,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -31017,6 +32647,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -31056,6 +32689,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -31095,6 +32731,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -31144,6 +32783,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -31185,6 +32827,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -31226,6 +32871,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -31273,6 +32921,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -31370,6 +33021,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -31420,6 +33074,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -31469,6 +33126,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -31554,6 +33214,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -31600,6 +33263,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -31648,6 +33314,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -31689,6 +33358,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -31764,6 +33436,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -31869,6 +33544,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -31917,6 +33595,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -32000,6 +33681,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -32048,6 +33732,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -32095,6 +33782,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -32142,6 +33832,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -32181,6 +33874,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -32230,6 +33926,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -32279,6 +33978,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -32320,6 +34022,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -32361,6 +34066,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -32402,6 +34110,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -32448,6 +34159,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -32537,6 +34251,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -32585,6 +34302,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -32628,6 +34348,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -32675,6 +34398,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -32790,6 +34516,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -32844,6 +34573,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -32929,6 +34661,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -32970,6 +34705,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -33009,6 +34747,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -33057,6 +34798,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -33138,6 +34882,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -33229,6 +34976,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -33277,6 +35027,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -33324,6 +35077,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -33368,6 +35124,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -33442,6 +35201,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -33483,6 +35245,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -33536,6 +35301,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -33577,6 +35345,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -33660,6 +35431,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -33766,6 +35540,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -33862,6 +35639,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -33942,6 +35722,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -33991,6 +35774,10 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "sequential-allowlisted",
+    "readerBudgetMs": 25000,
+    "paced": false,
+    "sequentialReason": "probe-until-404 fallback: sequential chapter-number probe, unknown total",
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34032,6 +35819,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -34092,6 +35882,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34170,6 +35963,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -34223,6 +36019,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34262,6 +36061,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34312,6 +36114,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34357,6 +36162,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34396,6 +36204,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34446,6 +36257,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34493,6 +36307,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34549,6 +36366,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34667,6 +36487,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -34717,6 +36540,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34822,6 +36648,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -34870,6 +36699,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34918,6 +36750,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34957,6 +36792,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -34998,6 +36836,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -35050,6 +36891,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -35102,6 +36946,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -35154,6 +37001,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -35259,6 +37109,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -35343,6 +37196,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -35440,6 +37296,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -35540,6 +37399,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -35588,6 +37450,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -35634,6 +37499,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -35673,6 +37541,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -35781,6 +37652,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -35870,6 +37744,10 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "sequential-allowlisted",
+    "readerBudgetMs": 25000,
+    "paced": false,
+    "sequentialReason": "cursor-api: wp-json page loop, unknown total, stops on short page",
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -35950,6 +37828,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -35998,6 +37879,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -36088,6 +37972,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -36136,6 +38023,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -36183,6 +38073,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -36304,6 +38197,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -36349,6 +38245,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -36397,6 +38296,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -36452,6 +38354,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -36508,6 +38413,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -36547,6 +38455,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -36632,6 +38543,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -36679,6 +38593,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -36720,6 +38637,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -36761,6 +38681,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -36841,6 +38764,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -36972,6 +38898,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -37026,6 +38955,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37065,6 +38997,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37111,6 +39046,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37188,6 +39126,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -37244,6 +39185,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37294,6 +39238,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -37333,6 +39280,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37376,6 +39326,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37415,6 +39368,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37461,6 +39417,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37507,6 +39466,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37559,6 +39521,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -37607,6 +39572,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37646,6 +39614,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37687,6 +39658,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -37728,6 +39702,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -37777,6 +39754,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37867,6 +39847,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -37911,6 +39894,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37950,6 +39936,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -37996,6 +39985,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -38035,6 +40027,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -38074,6 +40069,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -38115,6 +40113,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -38154,6 +40155,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -38195,6 +40199,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -38240,6 +40247,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -38353,6 +40363,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -38403,6 +40416,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -38450,6 +40466,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -38491,6 +40510,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -38541,6 +40563,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -38589,6 +40614,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -38637,6 +40665,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -38712,6 +40743,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -38760,6 +40794,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -38834,6 +40871,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -38881,6 +40921,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -38920,6 +40963,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -38961,6 +41007,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -39000,6 +41049,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -39039,6 +41091,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -39094,6 +41149,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -39144,6 +41202,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -39226,6 +41287,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -39310,6 +41374,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -39353,6 +41420,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -39401,6 +41471,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -39447,6 +41520,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -39486,6 +41562,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -39570,6 +41649,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -39620,6 +41702,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -39659,6 +41744,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -39763,6 +41851,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -39809,6 +41900,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -39858,6 +41952,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -39899,6 +41996,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -39947,6 +42047,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -40065,6 +42168,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -40113,6 +42219,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -40154,6 +42263,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -40209,6 +42321,10 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "sequential-allowlisted",
+    "readerBudgetMs": 25000,
+    "paced": false,
+    "sequentialReason": "cursor-chain: next-link walk, each URL known only from previous page",
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -40258,6 +42374,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -40305,6 +42424,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -40361,6 +42483,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -40411,6 +42536,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -40452,6 +42580,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -40532,6 +42663,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -40616,6 +42750,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -40664,6 +42801,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -40703,6 +42843,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -40778,6 +42921,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -40826,6 +42972,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -40865,6 +43014,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -40940,6 +43092,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -40981,6 +43136,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -41056,6 +43214,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -41172,6 +43333,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -41220,6 +43384,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -41261,6 +43428,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -41317,6 +43487,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -41358,6 +43531,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -41466,6 +43642,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -41516,6 +43695,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -41561,6 +43743,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -41600,6 +43785,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -41648,6 +43836,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -41689,6 +43880,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -41738,6 +43932,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -41835,6 +44032,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -41964,6 +44164,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -42012,6 +44215,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -42100,6 +44306,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -42145,6 +44354,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -42194,6 +44406,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -42271,6 +44486,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -42310,6 +44528,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -42359,6 +44580,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -42400,6 +44624,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -42456,6 +44683,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -42504,6 +44734,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -42551,6 +44784,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -42596,6 +44832,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -42641,6 +44880,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -42740,6 +44982,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -42788,6 +45033,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -42827,6 +45075,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -42870,6 +45121,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -42909,6 +45163,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -42952,6 +45209,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -42991,6 +45251,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -43040,6 +45303,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -43079,6 +45345,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -43124,6 +45393,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -43177,6 +45449,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -43257,6 +45532,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -43303,6 +45581,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -43351,6 +45632,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -43392,6 +45676,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -43500,6 +45787,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -43548,6 +45838,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -43621,6 +45914,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -43698,6 +45994,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -43748,6 +46047,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -43789,6 +46091,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -43837,6 +46142,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -43896,6 +46204,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "ajax",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -43951,6 +46262,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -43992,6 +46306,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44033,6 +46350,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44083,6 +46403,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44122,6 +46445,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -44172,6 +46498,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44219,6 +46548,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44264,6 +46596,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -44309,6 +46644,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44348,6 +46686,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -44387,6 +46728,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -44454,6 +46798,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44503,6 +46850,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44548,6 +46898,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44589,6 +46942,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44685,6 +47041,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44772,6 +47131,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44822,6 +47184,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44933,6 +47298,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -44981,6 +47349,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45022,6 +47393,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45063,6 +47437,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45104,6 +47481,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45177,6 +47557,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45250,6 +47633,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45291,6 +47677,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45332,6 +47721,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45373,6 +47765,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45412,6 +47807,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -45451,6 +47849,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -45499,6 +47900,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -45538,6 +47942,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -45612,6 +48019,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45653,6 +48063,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45692,6 +48105,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -45742,6 +48158,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45817,6 +48236,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45901,6 +48323,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -45959,6 +48384,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "paginated",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -46035,6 +48463,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -46085,6 +48516,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -46126,6 +48560,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -46174,6 +48611,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -46213,6 +48653,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -46252,6 +48695,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -46293,6 +48739,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -46338,6 +48787,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -46425,6 +48877,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -46471,6 +48926,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -46519,6 +48977,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -46621,6 +49082,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -46667,6 +49131,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -46708,6 +49175,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -46749,6 +49219,9 @@
    },
    "liveReader": {
     "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -46840,6 +49313,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
    },
@@ -46888,6 +49364,9 @@
    },
    "liveReader": {
     "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },

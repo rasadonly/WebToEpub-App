@@ -17,6 +17,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 
 import { extractCustomHandlers } from "./lib/custom-handlers.mjs";
 import { extractPluginSpec, GENERATED_MARKER } from "./lib/plugin-spec.mjs";
 import { loadPluginClasses, configPluginOverlap, duplicateClass, extractLocalWorker } from "./lib/plugin-overlap.mjs";
+import { deriveLiveReader, pacedHostsFromSource } from "./lib/live-reader.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -280,7 +281,13 @@ for (const domain of sorted(allDomains)) {
     liveReader: {
       // LiveReaderModal is server-first, plugin-engine fallback; the
       // standalone live-reader.html loads plugin parsers by list.
+      // tocMode/readerBudgetMs/paced: reader auto-adapt Phase 3 gate —
+      // a supported server-first site must declare its TOC shape.
       serverFirst: S.supported.has(domain),
+      ...deriveLiveReader({
+        domain, supported: S.supported.has(domain), customRecord, owner,
+        parserModules, pacedHosts: pacedHostsFromSource(read("server/src/fetch/paced.js")),
+      }),
       pluginInPopupList: pluginFiles.some((f) => S.popup.has(f)),
       pluginInLiveReaderList: pluginFiles.some((f) => S.liveReader.has(f)),
     },

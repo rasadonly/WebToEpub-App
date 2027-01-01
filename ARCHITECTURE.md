@@ -128,6 +128,29 @@ job re-downloads chapters; `completedBeforeRestart` records prior
 progress. Peers: DISABLE_JOB_RESTORE=1 so shadows never resume the
 primary's jobs. Deploy guard above still applies first.
 
+## Reader auto-adapt (Phase 1+3, 1 Jan 2027)
+
+TocSink contract: `fetchChapterLinks(url, selector, ctx?)`, ctx =
+`{emit, signal, mode:'reader'|'convert', deadlineMs}` (server/src/tocStream.js).
+Parsers ignoring ctx emit once at end; emitting parsers get dedupe/order.
+Only a returned full list completes a crawl — partial emits + throw
+(incompleteError) = failure. `/api/toc/stream` is true streaming over a
+shared crawl cache (reader+converter share one crawl, late subscribers
+replay batches): ping/meta/chapters/progress/error/done{total,complete}.
+CONVERTER NEVER-SHORT: frontend backendToc resolves only on done
+complete:true (or legacy full list); partial previews are discarded on
+failure, never converted. Reader opens on first batch labelled
+"loading rest…", 25s first-batch plugin race without abandoning the
+server crawl, loser AbortSignal-cancelled, 30s idle between batches, no
+total cap while progress arrives. Registry liveReader declares
+tocMode (single|ajax|paginated|generic|sequential-allowlisted),
+readerBudgetMs, paced — validator fails supported server-first sites
+undeclared or sequential without allowlist reason
+(scripts/lib/live-reader.mjs). Telemetry: tocMs/firstBatchMs/pages/mode/
+readerOutcome per crawl. Contract tests: server/test_toc_stream.js;
+big-book smoke: scripts/smoke-toc-timing.mjs. Phase 2 (tocPaginated
+helper + sequential migration) and Phase 4 (ajax auto-discovery) not done.
+
 ## Search / Live reader
 
 ```

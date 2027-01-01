@@ -60,7 +60,8 @@ Per site entry:
   `pluginDeadSite`, `localWorker`, `frontendSiteConfig`.
 - `search.engine` (SiteSearchEngine WORKING_HOSTS), `search.serverFns`
   (fetcher search fns whose body references this domain).
-- `liveReader.serverFirst`, `liveReader.pluginInPopupList`,
+- `liveReader.serverFirst`, `liveReader.tocMode` (single|ajax|paginated|generic|sequential-allowlisted), `liveReader.readerBudgetMs`, `liveReader.paced` (+ `sequentialReason` when allowlisted) — reader auto-adapt Phase 3: validator fails a supported server-first site that does not declare tocMode, or a sequential TOC loop without an allowlist reason in `scripts/lib/live-reader.mjs`. Adding a site forces the reader question at registration, same checklist slot as trying search.
+- `liveReader.pluginInPopupList`,
   `liveReader.pluginInLiveReaderList` (both lists generated in Step 5,
   identical 320, popup load order canonical).
 - `proxies.server` / `proxies.frontend` (proxyMap routes; values drift

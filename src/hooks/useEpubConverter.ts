@@ -194,10 +194,17 @@ export function useEpubConverter() {
         if (isBackendEnabled() && (await isBackendSupportedUrlAsync(data.tocUrl))) {
           try {
             addLog('Fetching chapter list from the server (streaming)…');
-            const { chapters } = await backendToc(data.tocUrl, data.tocSelector, (items) => {
+            // Never-short: backendToc resolves only on done complete:true.
+            // Batches before that are a preview, not a convertible list.
+            const { chapters, complete } = await backendToc(data.tocUrl, data.tocSelector, (items) => {
               if (items.length > 0) onBatch(items as ChapterLink[]);
-            });
-            if (chapters?.length || liveChaptersRef.current.length) {
+            }, { mode: 'convert' });
+            if (complete && chapters?.length) {
+              // Final list is authoritative (order/total), replace preview.
+              liveChaptersRef.current = chapters.map((c, i) => ({
+                id: `${i}-${c.url}`, url: c.url, title: c.title || `Chapter ${i + 1}`,
+              }));
+              setChapterList([...liveChaptersRef.current]);
               usedFastPath = true;
               addLog(`Server returned ${liveChaptersRef.current.length} chapters`);
             }
@@ -208,9 +215,11 @@ export function useEpubConverter() {
             // match the server's verbatim (server/src/fetcher.js).
             if ((e as Error).message === "This is a manga, currently we don't support manga.") throw e;
             if (liveChaptersRef.current.length > 0) {
-              // Keep what already arrived instead of re-fetching from zero.
-              usedFastPath = true;
-              addLog(`Server stream ended early (${(e as Error).message}); keeping ${liveChaptersRef.current.length} chapters`);
+              // NEVER keep a partial preview as the book: discard it and
+              // fall through to the next complete-list route.
+              addLog(`Server chapter list incomplete (${(e as Error).message}); discarding ${liveChaptersRef.current.length} preview chapters, trying another way…`);
+              liveChaptersRef.current = [];
+              setChapterList(null);
             } else {
               addLog(`Server TOC fetch failed (${(e as Error).message}), falling back…`);
             }

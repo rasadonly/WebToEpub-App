@@ -2,7 +2,7 @@
 import { absoluteUrl, parseHtml, unwrapProxyUrl } from "../fetch/html.js";
 import { fetchPagesComplete, getText } from "../fetch/http.js";
 
-export async function tocNovelFull(url) {
+export async function tocNovelFull(url, ctx = null) {
   const html = await getText(url);
   const doc = parseHtml(html);
   // The chapter-list block names the site's own list endpoint and totals:
@@ -42,6 +42,9 @@ export async function tocNovelFull(url) {
   };
   const results = collect(html);
   if (limit <= 1) return results;
+  // First page is a true prefix: let the reader open on it while the
+  // remaining pages crawl (converter still waits for the complete list).
+  try { ctx?.emit?.(results, { pagesDone: 1, pagesTotal: limit }); } catch { /* preview only */ }
 
   if (novelId) {
     try {
