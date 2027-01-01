@@ -122,6 +122,11 @@ export default function ProgressLog({ progress, logs, onStop, serverJob, onDownl
                 </Button>
               )}
             </div>
+            <p className="text-xs text-muted-foreground">
+              Worked for your book?{' '}
+              <a className="text-primary hover:underline" href="https://www.trustpilot.com/review/linktoepub.com" target="_blank" rel="noreferrer">Leave a short review</a>
+              {' '}— it helps other readers find LinkToEpub.
+            </p>
             {serverJob.libraryUrl ? (
               <p className="text-xs text-muted-foreground">Saved to the Community Library.</p>
             ) : serverJob.libraryStatus === 'uploading' ? (

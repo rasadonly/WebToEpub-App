@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { SUPPORTED_SITE_COUNT } from '@/utils/supportedHosts';
 import { trackPageView } from '@/utils/analytics';
@@ -23,6 +23,12 @@ export default function AlternativesPage() {
     serverJob,
     downloadServerJob,
   } = useEpubConverter();
+
+  const bookmarkletRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    // React strips javascript: hrefs; set it directly for the draggable bookmarklet.
+    bookmarkletRef.current?.setAttribute('href', "javascript:window.open('https://linktoepub.com/#/?url='+encodeURIComponent(location.href),'_blank')");
+  }, []);
 
   useEffect(() => {
     document.title = 'WebToEpub Alternative — Free Online Browser & Mobile Converter | LinkToEpub';
@@ -152,12 +158,71 @@ export default function AlternativesPage() {
                   <td className="py-3 px-4 text-red-600"><X className="inline w-4 h-4 mr-1 align-text-bottom" /> Local File Save Only</td>
                 </tr>
                 <tr>
+                  <td className="py-3 px-4 font-medium text-foreground">Works From Inside the Novel Page</td>
+                  <td className="py-3 px-4">Bookmarklet (below) sends the page here</td>
+                  <td className="py-3 px-4 text-primary font-bold"><Check className="inline w-4 h-4 mr-1 align-text-bottom text-green-500" /> Yes — extension advantage</td>
+                </tr>
+                <tr>
+                  <td className="py-3 px-4 font-medium text-foreground">Conversion Runs Locally / Private</td>
+                  <td className="py-3 px-4">Server-assisted for large books</td>
+                  <td className="py-3 px-4 text-primary font-bold"><Check className="inline w-4 h-4 mr-1 align-text-bottom text-green-500" /> Yes — extension advantage</td>
+                </tr>
+                <tr>
                   <td className="py-3 px-4 font-medium text-foreground">Supported Site Parsers</td>
                   <td className="py-3 px-4 text-primary font-bold">{SUPPORTED_SITE_COUNT} Pre-Configured Sites</td>
                   <td className="py-3 px-4">Its own parser list</td>
                 </tr>
               </tbody>
             </table>
+          </div>
+        </section>
+
+        {/* Migration for displaced extension users */}
+        <section className="bg-card border border-border rounded-xl p-6 sm:p-8 space-y-5">
+          <h2 className="text-2xl font-bold text-foreground">WebToEpub not working? Migrate in one minute</h2>
+          <p className="text-muted-foreground leading-relaxed">
+            If the WebToEpub extension disappeared from your browser, stopped loading, or never worked on your phone,
+            you do not need to install anything here. LinkToEpub is a separate free web app — not the extension and not
+            affiliated with its authors — built for the same job: turning a web novel's chapter list into one clean EPUB.
+          </p>
+          <ol className="list-decimal pl-6 space-y-2 text-muted-foreground">
+            <li>Open the novel's table-of-contents page on the source site.</li>
+            <li>Copy its link, or use the bookmarklet below from that page.</li>
+            <li>Paste it above, pick all chapters or a range, and generate your EPUB.</li>
+            <li>Download it and send it to Kindle, Apple Books, or any EPUB reader.</li>
+          </ol>
+          <div className="rounded-lg border border-border/60 bg-background/50 p-4 space-y-2">
+            <h3 className="font-bold text-foreground">One-click bookmarklet</h3>
+            <p className="text-sm text-muted-foreground">
+              Drag this button to your bookmarks bar. On any novel page, click it and LinkToEpub opens with that page
+              already filled in — the closest thing to the extension button, with no install.
+            </p>
+            <a ref={bookmarkletRef} href="https://linktoepub.com/#/" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">
+              Send to LinkToEpub
+            </a>
+            <p className="text-xs text-muted-foreground">On mobile, bookmark this page instead and paste the novel link — extensions cannot run there anyway.</p>
+          </div>
+        </section>
+
+        <section className="bg-card border border-border rounded-xl p-6 sm:p-8 space-y-5">
+          <h2 className="text-2xl font-bold text-foreground">Common questions from WebToEpub users</h2>
+          <div className="space-y-4 text-muted-foreground leading-relaxed">
+            <div>
+              <h3 className="font-bold text-foreground">What is the best WebToEpub alternative?</h3>
+              <p>For most readers, a no-install web converter that supports your source site. LinkToEpub covers {SUPPORTED_SITE_COUNT} sites, works on mobile, and converts in the background — but if you need fully local, in-page conversion, a working desktop extension still wins on privacy and convenience.</p>
+            </div>
+            <div>
+              <h3 className="font-bold text-foreground">How do I use WebToEpub on mobile?</h3>
+              <p>You generally cannot: Chrome and Safari on phones do not run desktop extensions. Open LinkToEpub in your mobile browser instead, paste the novel link, and download the EPUB directly on the phone.</p>
+            </div>
+            <div>
+              <h3 className="font-bold text-foreground">Why did WebToEpub stop working?</h3>
+              <p>Extensions break when browsers change extension rules, stores remove listings, or source sites change their pages. A server-updated web app can fix parsers centrally, so one fix reaches every user without an update.</p>
+            </div>
+            <div>
+              <h3 className="font-bold text-foreground">Is LinkToEpub the same as WebToEpub?</h3>
+              <p>No. LinkToEpub is an independent alternative inspired by the same workflow. It only converts free, publicly readable chapters and does not bypass paywalls or logins.</p>
+            </div>
           </div>
         </section>
 

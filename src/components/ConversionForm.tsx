@@ -51,7 +51,13 @@ export interface ConversionFormData {
 export default function ConversionForm({ showHeading = true, onSubmit, isConverting, hasFetchedChapters }: ConversionFormProps) {
   const { toast } = useToast();
 
-  const [tocUrl, setTocUrl] = useState('');
+  const [tocUrl, setTocUrl] = useState(() => {
+    // Bookmarklet / migration links land as /#/?url=<novel page>.
+    try {
+      const hashQuery = window.location.hash.split('?')[1] || '';
+      return new URLSearchParams(hashQuery).get('url') || new URLSearchParams(window.location.search).get('url') || '';
+    } catch { return ''; }
+  });
   const [tocSelector, setTocSelector] = useState('');
   const [contentSelector, setContentSelector] = useState('');
   const [selectedSite, setSelectedSite] = useState<string>('');
