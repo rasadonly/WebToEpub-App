@@ -578,10 +578,27 @@ export function assertNotPremium(url) {
   }
 }
 
+// Flipbook / ebook-reader links carry no chapter text: FlipHTML5 and
+// AnyFlip serve page images, Odilo's reader is an account ebook shell.
+// Jobs against them only churned to "All chapters failed to download"
+// (1 Jan 2027 sweep: online.fliphtml5.com, nubereader-epub.odilotk.es).
+// Fail fast with the real reason at the same shared layer.
+const READER_ONLY_HOSTS = ["fliphtml5.com", "anyflip.com", "odilotk.es"];
+export function assertConvertible(url) {
+  assertNotPremium(url);
+  let host = "";
+  try { host = new URL(String(url || "")).hostname.toLowerCase(); } catch { return; }
+  if (READER_ONLY_HOSTS.some((h) => host === h || host.endsWith("." + h))) {
+    const e = new Error("That link is a flipbook / ebook-reader page, not a novel site — its pages are images or locked in a reader, so there is no chapter text to convert. Please paste the book's page on a free novel site instead.");
+    e.unsupportedReader = true;
+    throw e;
+  }
+}
+
 export async function fetchChapterLinks(tocUrl, linkSelector = "") {
   // Links copied from a page we served carry our own proxy in front.
   if (PROXIES.some((p) => p && tocUrl.startsWith(p))) tocUrl = unwrapProxyUrl(tocUrl);
-  assertNotPremium(tocUrl);
+  assertConvertible(tocUrl);
   try {
     return await fetchChapterLinksInner(tocUrl, linkSelector);
   } catch (e) {
@@ -986,7 +1003,7 @@ async function firecrawlChapter(chapterUrl, key, selector) {
 }
 
 export async function fetchChapterContent(chapterUrl, contentSelector = "") {
-  assertNotPremium(chapterUrl);
+  assertConvertible(chapterUrl);
   let hostname = "";
   try {
     hostname = new URL(chapterUrl).hostname;
@@ -1377,7 +1394,7 @@ export function cleanBookTitle(raw) {
 
 /** Fetch metadata (title / author / cover) from a TOC page, best-effort. */
 export async function fetchBookMeta(tocUrl) {
-  assertNotPremium(tocUrl);
+  assertConvertible(tocUrl);
   // Ridibooks series pages render the book header (title / author / cover)
   // into __NEXT_DATA__; read the meta from there.
   try {
