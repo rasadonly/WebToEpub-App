@@ -153,6 +153,10 @@ const Index = () => {
           <div className="max-w-2xl mx-auto space-y-3">
             {[
               {
+                q: 'how to download an epub from a website',
+                a: 'Paste the website page\u2019s URL into LinkToEpub, click Fetch Chapters, then click Generate EPUB. LinkToEpub collects the chapters in order and gives you one EPUB file to download, free and with no account.',
+              },
+              {
                 q: 'How do I convert a web novel to EPUB?',
                 a: 'Paste the novel\u2019s table of contents URL into LinkToEpub, click Fetch, optionally pick a chapter range, then click Generate EPUB to download the file.',
               },
@@ -206,7 +210,7 @@ const Index = () => {
                 className="group rounded-xl border border-border bg-card overflow-hidden transition-all hover:border-primary/30"
               >
                 <summary className="flex items-center justify-between cursor-pointer px-4 sm:px-5 py-3.5 text-sm font-semibold text-foreground select-none list-none [&::-webkit-details-marker]:hidden">
-                  {q}
+                  <h3 className="m-0 text-sm font-semibold">{q}</h3>
                   <span className="ml-3 text-muted-foreground transition-transform group-open:rotate-45 text-lg leading-none shrink-0">+</span>
                 </summary>
                 <div className="px-4 sm:px-5 pb-4 text-sm text-muted-foreground leading-relaxed border-t border-border pt-3">
