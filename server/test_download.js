@@ -62,5 +62,8 @@ test("restored done job finds its exact library copy after restart", () => {
   ]};
   assert.equal(findLibraryCopy(job, idx), "books/2027-01-01/murim_in_my_hometown-ch181-gz2v8p.epub");
   assert.equal(findLibraryCopy({ ...job, size: 42 }, idx), null);
+  const longJob = { filename: "discovering_my_disciple_wants_to_eat_me_after_raising_him_–_lightnovelheaven_read_novel_online.epub", size: 692745 };
+  const longIdx = { f: [["books/2027-01-01/discovering_my_disciple_wants_to_eat_me_after_raising_him_-lightnovelheaven_read_-ch110-abc123.epub", 692745]] };
+  assert.ok(findLibraryCopy(longJob, longIdx));
   assert.match(libraryDownloadUrl(idx.repo, "books/2027-01-01/a b.epub"), /a%20b\.epub\?download=true$/);
 });

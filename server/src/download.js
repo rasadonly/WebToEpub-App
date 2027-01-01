@@ -30,11 +30,13 @@ export function findLibraryCopy(job, index) {
   if (!job?.filename || !Number(job.size) || !Array.isArray(index?.f)) return null;
   const wanted = normalizeBase(job.filename);
   if (!wanted) return null;
-  const matches = index.f.filter(([path, size]) =>
-    Number(size) === Number(job.size) &&
-    String(path).toLowerCase().endsWith(".epub") &&
-    normalizeBase(String(path).split("/").pop()) === wanted
-  );
+  const matches = index.f.filter(([path, size]) => {
+    if (Number(size) !== Number(job.size) || !String(path).toLowerCase().endsWith(".epub")) return false;
+    const candidate = normalizeBase(String(path).split("/").pop());
+    // Library slugs truncate at 80 chars, so long titles match by prefix;
+    // exact byte size above keeps this from serving a different copy.
+    return candidate === wanted || wanted.startsWith(candidate) || candidate.startsWith(wanted);
+  });
   return matches.length ? matches[matches.length - 1][0] : null;
 }
 
