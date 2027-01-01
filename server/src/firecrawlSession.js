@@ -340,3 +340,70 @@ export async function firecrawlFetchHtml(url) {
     setTimeout(() => { flush(sess).catch(() => {}); }, 300);
   });
 }
+
+// --- Royal Road temp-account cookie refresh (1 Jan 2027) -------------------
+// User idea: instead of scraping every chapter through Firecrawl, log in
+// ONCE through a Firecrawl browser session when the account cookie
+// expires, extract the identity cookie into server memory, then fetch
+// API TOC + chapter HTML directly (parallel, paced) until it expires
+// again (~14 days). Credentials come from server env only
+// (ROYALROAD_USERNAME / ROYALROAD_PASSWORD, set by the user in the
+// host dashboard — never chat/code/git/logs). The password is sent
+// only inside the Firecrawl interact payload to fill RR's own login
+// form; the returned cookie is held in memory by the caller and is
+// never logged or persisted. Login form verified live 1 Jan 2027:
+// #email / #password / #remember + submit on /account/login.
+export function royalRoadIdentityCookie(cookies) {
+  if (!Array.isArray(cookies)) return { cookie: "", expiresAt: 0 };
+  const c = cookies.find((x) => x && x.name === ".AspNetCore.Identity.Application" && x.value);
+  if (!c) return { cookie: "", expiresAt: 0 };
+  // Playwright expires = epoch seconds (-1 = session cookie). With
+  // Remember-me checked this must be long-lived (~14 days verified
+  // 1 Jan 2027); a session cookie means remember-me did not stick.
+  const expiresAt = Number.isFinite(c.expires) && c.expires > 0 ? c.expires * 1000 : 0;
+  return { cookie: `${c.name}=${c.value}`, expiresAt };
+}
+
+export async function firecrawlRoyalRoadLogin(username, password) {
+  if (!KEY) throw blockedError("Firecrawl route unavailable for Royal Road login");
+  if (capLeft() <= 25) {
+    const e = new Error(`Firecrawl monthly credit cap (${CAP}) reached`);
+    e.code = "FIRECRAWL_CAP";
+    throw e;
+  }
+  const { status, json } = await api("POST", "/v2/scrape", {
+    url: "https://www.royalroad.com/account/login",
+    formats: ["rawHtml"], proxy: "enhanced", waitFor: 5000, timeout: 90000,
+  });
+  const scrapeId = json?.data?.metadata?.scrapeId;
+  if (!scrapeId) throw blockedError(`Firecrawl login scrape failed (HTTP ${status})`);
+  charge(5);
+  try {
+    const body = `
+await page.goto('https://www.royalroad.com/account/login', { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => null);
+await page.waitForSelector('#email', { timeout: 20000 });
+await page.fill('#email', ${JSON.stringify(username)});
+await page.fill('#password', ${JSON.stringify(password)});
+await page.check('#remember');
+const remembered = await page.isChecked('#remember').catch(() => false);
+if (!remembered) throw new Error('remember-me not checked');
+await Promise.all([
+  page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => null),
+  page.click('form.form-login-details button[type=submit]'),
+]);
+await page.waitForTimeout(1500);
+const cookies = await page.context().cookies('https://www.royalroad.com');
+return JSON.stringify({ cookies: cookies.map(c => ({ name: c.name, value: c.value, expires: c.expires })) });
+`;
+    const out = await interact(scrapeId, body);
+    charge(2);
+    const { cookie, expiresAt } = royalRoadIdentityCookie(out?.cookies);
+    if (!cookie) throw blockedError("Royal Road login did not produce a session cookie");
+    if (!expiresAt) throw blockedError("Royal Road login cookie is session-only (remember-me did not stick)");
+    // Expiry date only — never the cookie value.
+    console.log(`royalroad: session cookie refreshed, expires ${new Date(expiresAt).toISOString().slice(0, 10)}`);
+    return { cookie, expiresAt };
+  } finally {
+    try { await api("DELETE", `/v2/scrape/${scrapeId}/interact`); } catch { /* best effort */ }
+  }
+}

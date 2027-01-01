@@ -30,11 +30,144 @@
 // snapshot, r.jina.ai hits the same 403, royalroadl 301s into the
 // wall, AMP/print params 403, RSS descriptions are excerpts only,
 // and mirrors (novelbin etc.) are unofficial — none implemented.
-import { firecrawlFetchHtml, firecrawlHost } from "../firecrawlSession.js";
+//
+// API-first (1 Jan 2027, user-found): GET api.royalroad.com/v1/
+// fiction/{id} is public JSON (title/authorInfo/cover/description/
+// status + complete chapters[{id,title,isEarlyAccess,isUnlocked,
+// isExclusiveChapter,visible,order,published}]; verified 109082 =
+// 1129 ch, 21220 = 109 ch, 17731 = 1 ch, all complete, no rate-limit
+// headers). No chapter-content route exists (16 candidate shapes
+// 404 with a valid session; /v1/fiction/chapter is just the fiction
+// route with id="chapter"), and no search route. BUT the API host
+// sits behind the same Cloudflare wall: datacenter egress (VM,
+// Heroku via /api/proxy, all public proxies) gets 403 "Just a
+// moment..." with any UA; residential/crawler egress and Firecrawl
+// scrape get 200. A logged-in .AspNetCore.Identity.Application
+// cookie alone also passes (fiction + chapter HTML + API, ~0.2-0.8s)
+// — that is a personal account session (expires ~14 days), so it is
+// NOT deployed: ROYALROAD_COOKIE / USERNAME+PASSWORD env (temp account,
+// user-approved 1 Jan 2027) with Firecrawl-login cookie refresh. Without it the API attempt
+// fails fast and a global 30-min negative cache keeps prod on the
+// Wayback/RSS/Firecrawl route below at ~zero added cost; with any
+// working egress/cookie the API gives exact TOC/meta + paid flags.
+import { firecrawlFetchHtml, firecrawlHost, firecrawlRoyalRoadLogin } from "../firecrawlSession.js";
 import { extractChapterFromHtml } from "../fetch/generic.js";
 import https from "node:https";
 import zlib from "node:zlib";
 import { UA } from "../fetch/http.js";
+
+// --- API route -------------------------------------------------------
+// Temp-account session (user decision 1 Jan 2027): cookie from env
+// ROYALROAD_COOKIE, or auto-refreshed by logging in ONCE through a
+// Firecrawl browser session with env ROYALROAD_USERNAME/PASSWORD
+// (set by user in host dashboard only; Secure Vault logins cannot be
+// read by the server). Cookie lives in memory only, never logged or
+// persisted; refresh on 403/expiry (~14-day identity cookie), direct
+// API+HTML meanwhile, Wayback/Firecrawl fallback unchanged. Paid
+// exclusion stays exact regardless of account state.
+let rrCookie = (process.env.ROYALROAD_COOKIE || "").trim();
+let rrCookieAt = rrCookie ? Date.now() : 0;
+let rrCookieExpiresAt = 0; // from login harvest; 0 = env cookie, age-based
+let rrLoginPromise = null;
+const RR_USER = (process.env.ROYALROAD_USERNAME || "").trim();
+const RR_PASS = process.env.ROYALROAD_PASSWORD || "";
+const RR_COOKIE_MAX_MS = 12 * 24 * 60 * 60 * 1000;
+
+async function rrEnsureCookie(force = false) {
+  if (rrCookie && !force) {
+    const fresh = rrCookieExpiresAt
+      ? Date.now() < rrCookieExpiresAt - 24 * 60 * 60 * 1000
+      : Date.now() - rrCookieAt < RR_COOKIE_MAX_MS;
+    if (fresh) return rrCookie;
+  }
+  if (!RR_USER || !RR_PASS) return force ? "" : rrCookie;
+  if (!rrLoginPromise) {
+    rrLoginPromise = firecrawlRoyalRoadLogin(RR_USER, RR_PASS)
+      .then(({ cookie, expiresAt }) => { rrCookie = cookie; rrCookieAt = Date.now(); rrCookieExpiresAt = expiresAt || 0; apiBlockedUntil = 0; return cookie; })
+      .finally(() => { rrLoginPromise = null; });
+  }
+  return rrLoginPromise;
+}
+function rrDropCookie() { rrCookie = ""; rrCookieAt = 0; rrCookieExpiresAt = 0; }
+
+// Pure API parse: {meta, items} with paid exclusion exact — only
+// visible && unlocked && !earlyAccess && !exclusive chapters list.
+// Chapter URL uses the /fiction/chapter/{id} redirector form (same
+// as RSS items; canonical slug is unknown to the API payload).
+export function royalRoadApiParse(json) {
+  if (!json || typeof json !== "object" || !Array.isArray(json.chapters)) return null;
+  const items = json.chapters
+    .filter(
+      (c) =>
+        c &&
+        Number.isFinite(Number(c.id)) &&
+        c.visible === true &&
+        c.isUnlocked === true &&
+        c.isEarlyAccess !== true &&
+        c.isExclusiveChapter !== true
+    )
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map((c) => ({
+      url: `https://www.royalroad.com/fiction/chapter/${c.id}`,
+      title: String(c.title || "").trim() || `Chapter ${c.id}`,
+    }));
+  const description = String(json.description || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+  return {
+    meta: {
+      title: String(json.title || "").trim(),
+      author: String(json.authorInfo?.username || "").trim(),
+      cover: String(json.cover || ""),
+      description,
+    },
+    items,
+    totalChapters: json.chapters.length,
+  };
+}
+
+const apiCache = new Map(); // fictionId -> {ts, parsed}
+let apiBlockedUntil = 0; // global: the CF wall is IP-level, not per-fiction
+
+async function royalRoadApiFiction(id, retried = false) {
+  const hit = apiCache.get(id);
+  if (hit && Date.now() - hit.ts < 10 * 60 * 1000) return hit.parsed;
+  const cookie = await rrEnsureCookie().catch(() => "");
+  if (!cookie && Date.now() < apiBlockedUntil) throw new Error("Royal Road API walled (negative cache)");
+  let res;
+  try {
+    res = await fetch(`https://api.royalroad.com/v1/fiction/${id}`, {
+      headers: {
+        "User-Agent": UA,
+        Accept: "application/json",
+        ...(cookie ? { Cookie: cookie } : {}),
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (e) {
+    apiBlockedUntil = Date.now() + 5 * 60 * 1000;
+    throw e;
+  }
+  if (!res.ok) {
+    if (res.status === 403 && cookie && !retried && RR_USER && RR_PASS) {
+      rrDropCookie();
+      await rrEnsureCookie(true).catch(() => "");
+      if (rrCookie) return royalRoadApiFiction(id, true);
+    }
+    // 403 = Cloudflare wall on this egress; don't re-probe per book.
+    apiBlockedUntil = Date.now() + (res.status === 403 ? 30 : 5) * 60 * 1000;
+    throw new Error(`Royal Road API HTTP ${res.status}`);
+  }
+  const parsed = royalRoadApiParse(await res.json().catch(() => null));
+  if (!parsed || !parsed.items.length) throw new Error("Royal Road API returned no free chapters");
+  apiBlockedUntil = 0;
+  apiCache.set(id, { ts: Date.now(), parsed });
+  if (apiCache.size > 6) apiCache.delete(apiCache.keys().next().value);
+  return parsed;
+}
 
 export function royalRoadFictionId(url) {
   let u;
@@ -288,7 +421,12 @@ export function royalRoadParseMeta(html) {
 }
 
 export async function royalRoadMeta(tocUrl) {
-  if (!royalRoadFictionId(tocUrl)) return null;
+  const id = royalRoadFictionId(tocUrl);
+  if (!id) return null;
+  try {
+    const { meta } = await royalRoadApiFiction(id);
+    if (meta.title) return meta;
+  } catch { /* API walled on this egress — Wayback/Firecrawl below */ }
   return royalRoadParseMeta((await royalRoadFictionHtml(tocUrl)).html);
 }
 
@@ -298,6 +436,10 @@ export async function tocRoyalRoad(tocUrl) {
     e.blocked = true;
     throw e;
   }
+  try {
+    const { items } = await royalRoadApiFiction(royalRoadFictionId(tocUrl));
+    if (items.length) return items;
+  } catch { /* API walled on this egress — Wayback/Firecrawl below */ }
   const { html, tail } = await royalRoadFictionHtml(tocUrl);
   const items = [...royalRoadParseChapters(html), ...(tail || [])];
   if (!items.length) {
@@ -308,9 +450,52 @@ export async function tocRoyalRoad(tocUrl) {
   return items;
 }
 
-// Chapter body straight through the session route — direct routes
-// always 403, so the generic ladder would only waste time/credits.
+// Chapter body: no API content route exists. Direct www fetch only
+// when ROYALROAD_COOKIE is configured (verified ~0.6s, chapter-inner
+// present; without a session cookie datacenter egress always 403s).
+// Otherwise Wayback snapshot, then the Firecrawl session route.
+// Direct chapter lane: 4 parallel, 150ms global start gap — fast
+// (~0.6s/chapter measured) without hammering the temp account.
+const rrDirectLane = (() => {
+  let active = 0, nextStart = 0; const queue = [];
+  const pump = () => {
+    while (active < 4 && queue.length) {
+      const job = queue.shift(); active++;
+      (async () => {
+        const wait = Math.max(0, nextStart - Date.now());
+        nextStart = Math.max(Date.now(), nextStart) + 150;
+        if (wait) await new Promise((r) => setTimeout(r, wait));
+        try { job.resolve(await job.fn()); } catch (e) { job.reject(e); }
+        finally { active--; pump(); }
+      })();
+    }
+  };
+  return (fn) => new Promise((resolve, reject) => { queue.push({ fn, resolve, reject }); pump(); });
+})();
+
+async function rrDirectChapter(chapterUrl, retried = false) {
+  const cookie = await rrEnsureCookie().catch(() => "");
+  if (!cookie) return null;
+  const res = await rrDirectLane(() => fetch(chapterUrl, {
+    headers: { "User-Agent": UA, Accept: "text/html", Cookie: cookie },
+    signal: AbortSignal.timeout(20000),
+  }));
+  if (res.status === 403 && !retried && RR_USER && RR_PASS) {
+    rrDropCookie();
+    await rrEnsureCookie(true).catch(() => "");
+    if (rrCookie) return rrDirectChapter(chapterUrl, true);
+    return null;
+  }
+  if (!res.ok) return null;
+  const out = extractChapterFromHtml(await res.text(), chapterUrl, "royalroad", "");
+  return out && out.replace(/<[^>]+>/g, "").trim().length >= 200 ? out : null;
+}
+
 export async function bodyRoyalRoad(chapterUrl) {
+  try {
+    const direct = await rrDirectChapter(chapterUrl);
+    if (direct) return direct;
+  } catch { /* cookie stale/walled — Wayback/Firecrawl below */ }
   try {
     const archived = await waybackHtml(chapterUrl);
     if (archived) {

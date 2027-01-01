@@ -101,3 +101,43 @@ test("royalroad: stale Wayback TOC merges contiguous RSS tail", () => {
   assert.equal(royalRoadMergeRssTail([], items), null);
   assert.equal(royalRoadMergeRssTail(["103"], []), null);
 });
+
+import { royalRoadApiParse } from "../../src/parsers/royalroad.js";
+
+// API payload shape verified live 1 Jan 2027 (109082/21220/17731).
+test("royalroad: API parse, paid/early/exclusive/hidden excluded", () => {
+  const parsed = royalRoadApiParse({
+    id: 21220, title: "Demo", slug: "demo",
+    description: "<p>A &amp; B&nbsp;summary</p>",
+    cover: "https://www.royalroadcdn.com/cover.webp", status: "Ongoing",
+    authorInfo: { username: "demoauthor" },
+    chapters: [
+      { id: 12, title: "2. Free", isEarlyAccess: false, isUnlocked: true, isExclusiveChapter: false, visible: true, order: 1 },
+      { id: 11, title: "1. Free", isEarlyAccess: false, isUnlocked: true, isExclusiveChapter: false, visible: true, order: 0 },
+      { id: 13, title: "3. Early", isEarlyAccess: true, isUnlocked: false, isExclusiveChapter: false, visible: true, order: 2 },
+      { id: 14, title: "4. Exclusive", isEarlyAccess: false, isUnlocked: true, isExclusiveChapter: true, visible: true, order: 3 },
+      { id: 15, title: "5. Hidden", isEarlyAccess: false, isUnlocked: true, isExclusiveChapter: false, visible: false, order: 4 },
+      { id: 16, title: "6. Locked", isEarlyAccess: false, isUnlocked: false, isExclusiveChapter: false, visible: true, order: 5 },
+    ],
+  });
+  assert.deepEqual(parsed.items.map((i) => i.title), ["1. Free", "2. Free"]);
+  assert.equal(parsed.items[0].url, "https://www.royalroad.com/fiction/chapter/11");
+  assert.equal(parsed.totalChapters, 6);
+  assert.equal(parsed.meta.author, "demoauthor");
+  assert.equal(parsed.meta.description, "A & B summary");
+  assert.equal(royalRoadApiParse(null), null);
+  assert.equal(royalRoadApiParse({ chapters: "nope" }), null);
+});
+
+import { royalRoadIdentityCookie } from "../../src/firecrawlSession.js";
+test("royalroad: identity cookie harvest keeps expiry, rejects session-only shape", () => {
+  const exp = Math.floor(Date.now() / 1000) + 14 * 24 * 3600;
+  const got = royalRoadIdentityCookie([
+    { name: "other", value: "x", expires: exp },
+    { name: ".AspNetCore.Identity.Application", value: "v", expires: exp },
+  ]);
+  assert.equal(got.cookie, ".AspNetCore.Identity.Application=v");
+  assert.equal(got.expiresAt, exp * 1000);
+  assert.equal(royalRoadIdentityCookie([{ name: ".AspNetCore.Identity.Application", value: "v", expires: -1 }]).expiresAt, 0);
+  assert.deepEqual(royalRoadIdentityCookie([]), { cookie: "", expiresAt: 0 });
+});
