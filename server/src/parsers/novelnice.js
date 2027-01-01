@@ -1,7 +1,7 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { textOf } from "../fetch/generic.js";
 import { extractWithSelector, parseHtml } from "../fetch/html.js";
-import { getText, incompleteError, mapPool, retryTocPage } from "../fetch/http.js";
+import { getText, tocPaginated } from "../fetch/http.js";
 
 // --- NovelNice (novelnice.com) ---
 // The site moved from WordPress/Madara to a Next.js design (verified live
@@ -25,50 +25,40 @@ export function novelNiceCleanTitle(raw, n) {
   return t ? `Chapter ${n}: ${t}` : `Chapter ${n}`;
 }
 
-export async function tocNovelNice(url) {
+export async function tocNovelNice(url, ctx = null) {
   const m = String(url).match(/novelnice\.com\/read\/([a-z0-9][a-z0-9-]*)/i);
   if (!m) throw new Error("NovelNice: no novel slug in URL");
   const slug = m[1];
   const origin = new URL(url).origin;
-  const byNum = new Map();
   const collect = (html) => {
-    if (!html) return 0;
-    const doc = parseHtml(html);
-    let added = 0;
-    doc.querySelectorAll("a[href]").forEach((a) => {
+    const items = [];
+    if (!html) return { items, rawCount: 0 };
+    parseHtml(html).querySelectorAll("a[href]").forEach((a) => {
       const href = a.getAttribute("href") || "";
       const cm = decodeURIComponent(href).match(new RegExp(`/read/${slug}/chapter-(\\d+)`, "i"));
       if (!cm) return;
       const n = parseInt(cm[1], 10);
-      if (byNum.has(n)) return;
       const ps = a.querySelectorAll("p");
       const sub = ps.length > 1 ? textOf(ps[1]) : "";
-      byNum.set(n, { url: `${origin}/read/${slug}/chapter-${n}`, title: novelNiceCleanTitle(sub, n) });
-      added++;
+      items.push({ url: `${origin}/read/${slug}/chapter-${n}`, title: novelNiceCleanTitle(sub, n), _num: n });
     });
-    return added;
+    return { items, rawCount: items.length };
   };
-  const fetchPage = (page, collected) =>
-    retryTocPage(() => getText(`${origin}/read/${slug}/chapters?page=${page}`), collected);
-
-  const first = await fetchPage(1, 0);
-  if (!collect(first)) throw new Error("NovelNice: no chapters found");
+  const loadPage = (page) => getText(`${origin}/read/${slug}/chapters?page=${page}`);
+  const first = await loadPage(1).catch(() => loadPage(1));
+  const firstItems = collect(first).items;
+  if (!firstItems.length) throw new Error("NovelNice: no chapters found");
   const totalPages = Math.min(80, parseInt(String(first).match(/Page\s+1\s*\/\s*(\d+)/)?.[1] || "0", 10));
-  if (totalPages > 1) {
-    const pages = Array.from({ length: totalPages - 1 }, (_, i) => i + 2);
-    const htmls = await mapPool(pages, 3, (page) => fetchPage(page, byNum.size));
-    // A middle page can list fewer than 100 (verified: page 4 of a
-    // 947-chapter novel lists 98), so every stated page is read; an empty
-    // one inside the stated count means the list came back incomplete.
-    for (const html of htmls) {
-      if (!collect(html)) throw incompleteError("NovelNice chapter list: a stated page came back empty");
-    }
-  } else {
-    for (let page = 2; page <= 80; page++) {
-      if (!collect(await fetchPage(page, byNum.size))) break;
-    }
-  }
-  return [...byNum.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+  // Gentle 3 lanes: this host's Cloudflare wall trips on bursts. A middle
+  // page can list fewer than 100, so every stated page is read and an
+  // empty one inside the stated count is incomplete (helper default).
+  const items = await tocPaginated({
+    ctx, host: new URL(url).hostname, firstItems, concurrency: 3, loadPage, collect, dedupe: false,
+    ...(totalPages > 1 ? { totalPages } : { maxPages: 80 }),
+  });
+  const byNum = new Map();
+  for (const i of items) if (!byNum.has(i._num)) byNum.set(i._num, i);
+  return [...byNum.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => ({ url: v.url, title: v.title }));
 }
 
 export async function bodyNovelNice(url) {

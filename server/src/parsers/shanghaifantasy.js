@@ -1,9 +1,9 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { dedupeByUrl } from "../fetch/generic.js";
 import { extractWithSelector, parseHtml } from "../fetch/html.js";
-import { getJson, getText } from "../fetch/http.js";
+import { getJson, getText, tocPaginated } from "../fetch/http.js";
 
-export async function tocShanghaiFantasy(url) {
+export async function tocShanghaiFantasy(url, ctx = null) {
   let html = await getText(url);
   let cat = html.match(/data-cat=["']?(\d+)/i)?.[1];
   if (!cat) {
@@ -14,17 +14,23 @@ export async function tocShanghaiFantasy(url) {
     }
   }
   if (!cat) throw new Error("Shanghai Fantasy: chapter list id not found");
-  const out = [];
-  for (let page = 1; page <= 100; page++) {
-    const json = await getJson(
-      `https://shanghaifantasy.com/wp-json/fiction/v1/chapters?category=${cat}&order=asc&page=${page}&per_page=100`
-    );
-    if (!Array.isArray(json) || !json.length) break;
-    json
+  const loadPage = (page) => getJson(
+    `https://shanghaifantasy.com/wp-json/fiction/v1/chapters?category=${cat}&order=asc&page=${page}&per_page=100`
+  );
+  const collect = (json) => ({
+    rawCount: Array.isArray(json) ? json.length : 0,
+    items: (Array.isArray(json) ? json : [])
       .filter((c) => c && c.permalink && !c.locked)
-      .forEach((c) => out.push({ url: c.permalink, title: String(c.title || "").trim() }));
-    if (json.length < 100) break;
-  }
+      .map((c) => ({ url: c.permalink, title: String(c.title || "").trim() })),
+  });
+  const first = await loadPage(1);
+  if (!Array.isArray(first) || !first.length) return [];
+  // Rate wall at ~14 req/min: 2 lanes (httpGet throttle spacing still
+  // applies), speculative batches stop at the first short page.
+  const out = first.length < 100 ? collect(first).items : await tocPaginated({
+    ctx, host: "shanghaifantasy.com", firstItems: collect(first).items,
+    maxPages: 100, concurrency: 2, pageSize: 100, loadPage, collect,
+  });
   return dedupeByUrl(out);
 }
 

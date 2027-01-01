@@ -1,6 +1,6 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { parseHtml } from "../fetch/html.js";
-import { getJson, smartGetText } from "../fetch/http.js";
+import { getJson, smartGetText, tocPaginated } from "../fetch/http.js";
 
 // --- XperimentalHamid (xperimentalhamid.com, WordPress blog, ~2 novels) ---
 // The tag-archive TOC would need a ~784-page walk, so the TOC uses the
@@ -41,52 +41,23 @@ export async function tocXperimentalhamid(url) {
   if (!tag?.id) throw new Error("XperimentalHamid: tag not found for " + slug);
   const byNum = new Map();
   const ranges = [];
-  const loaded = new Map(); // page number -> posts
-  let failed = []; // { n, status }
-  let stalled = false;
   const pageUrl = (n) => `https://xperimentalhamid.com/wp-json/wp/v2/posts?tags=${tag.id}&per_page=100&page=${n}`;
-  // Past the last page WordPress answers 400; the tag's post count tells the
-  // same when a proxy hides that status.
-  const pastEnd = ({ n, status }) => status === 400 || status === 404 || (tag.count > 0 && n > Math.ceil(tag.count / 100));
-  const incomplete = () => new Error("Incomplete chapter list: a page could not be loaded after retry — please try again");
-  const sawShortPage = () => [...loaded.values()].some((posts) => !(posts?.length >= 100));
-  let page = 1;
-  let done = false;
-  while (!done && page <= 150) {
-    const batch = [];
-    for (let i = 0; i < 5 && page + i <= 150; i++) {
-      batch.push(
-        (async () => {
-          const n = page + i;
-          try {
-            loaded.set(n, await getJson(pageUrl(n), 15000));
-          } catch (e) {
-            // One failed page must not end the walk — later pages
-            // still hold chapters (a transient failure used to stop
-            // the walk at ~5,000 of 7,340 chapters). It is retried below.
-            failed.push({ n, status: e?.status });
-          }
-        })()
-      );
-    }
-    await Promise.all(batch);
-    const lastLoaded = Math.max(0, ...loaded.keys());
-    if (lastLoaded < page && !failed.some(pastEnd)) {
-      // Nothing in this batch loaded: try it once more before giving up.
-      if (stalled) throw incomplete();
-      stalled = true;
-      failed = failed.filter((f) => f.n < page);
-      continue;
-    }
-    stalled = false;
-    done = sawShortPage() || failed.some((f) => f.n > lastLoaded && pastEnd(f));
-    page += batch.length;
-  }
-  const lastLoaded = Math.max(0, ...loaded.keys());
-  const missing = failed.filter((f) => f.n < lastLoaded || (!sawShortPage() && !pastEnd(f)));
-  for (const { n } of missing) {
-    try { loaded.set(n, await getJson(pageUrl(n), 15000)); } catch { throw incomplete(); }
-  }
+  // Tag post count gives the page total; past the last page WP answers
+  // 400. Helper retries a failed page once, then incomplete — a
+  // transient failure must not stop the walk short (7,340 chapters).
+  const totalPages = tag.count > 0 ? Math.min(150, Math.ceil(tag.count / 100)) : null;
+  const loadPage = (n) => getJson(pageUrl(n), 15000)
+    .catch((e) => { if (e?.status === 400 || e?.status === 404) return []; throw e; });
+  const collectPosts = (posts) => ({
+    rawCount: Array.isArray(posts) ? posts.length : 0,
+    items: (Array.isArray(posts) ? posts : []).map((post) => ({ url: post.link || `post:${post.id}`, title: '', _post: post })),
+  });
+  const first = collectPosts(await loadPage(1));
+  const found = totalPages
+    ? await tocPaginated({ host: 'xperimentalhamid.com', firstItems: first.items, totalPages, concurrency: 5, retries: 2, retryAfterWalk: true, loadPage, collect: collectPosts, dedupe: false, allowEmptyPages: true })
+    : first.rawCount < 100 ? first.items
+    : await tocPaginated({ host: 'xperimentalhamid.com', firstItems: first.items, maxPages: 150, pageSize: 100, concurrency: 5, retries: 2, retryAfterWalk: true, loadPage, collect: collectPosts, dedupe: false });
+  const loaded = new Map([[1, found.map((i) => i._post)]]);
   for (const n of [...loaded.keys()].sort((a, b) => a - b)) {
     const posts = loaded.get(n);
     for (const p of Array.isArray(posts) ? posts : []) {

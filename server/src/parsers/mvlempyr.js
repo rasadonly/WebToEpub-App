@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { retryTocPage, smartGetText } from "../fetch/http.js";
+import { incompleteError, smartGetText, tocPaginated } from "../fetch/http.js";
 
 // --- MVLEmpyr (mvlempyr.com/.io): the Webflow book page carries only a
 // #novel-code; the chapter list lives in a backend WordPress whose tag id
@@ -16,21 +16,24 @@ export async function tocMvlempyr(startUrl) {
   let b = base % mod;
   while (exp > 0n) { if (exp & 1n) tag = (tag * b) % mod; b = (b * b) % mod; exp >>= 1n; }
   const api = 'https://chap.heliosarchive.online/wp-json/wp/v2/posts';
-  const byNum = new Map();
-  for (let page = 1; page <= 40; page++) {
-    const { posts, totalPages } = await retryTocPage(async () => {
-      const r = await fetch(`${api}?tags=${tag}&per_page=500&page=${page}`, { headers: { Accept: 'application/json' } });
-      if (r.status === 400 && page > 1) return { posts: [], totalPages: 0 }; // past the last page
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return { posts: await r.json(), totalPages: parseInt(r.headers.get('x-wp-totalpages') || '1', 10) };
-    }, 1);
-    if (!Array.isArray(posts) || !posts.length) break;
-    for (const p of posts) {
+  const loadPage = async (page) => {
+    const r = await fetch(`${api}?tags=${tag}&per_page=500&page=${page}`, { headers: { Accept: 'application/json' } });
+    if (r.status === 400 && page > 1) return { posts: [], totalPages: page - 1 }; // past the last page
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return { posts: await r.json(), totalPages: parseInt(r.headers.get('x-wp-totalpages') || '1', 10) };
+  };
+  const collect = ({ posts }) => ({
+    rawCount: Array.isArray(posts) ? posts.length : 0,
+    items: (Array.isArray(posts) ? posts : []).flatMap((p) => {
       const n = parseFloat(p?.acf?.chapter_number ?? ''); // 0 is a prologue, 10.5 an extra
-      if (Number.isNaN(n)) continue;
-      byNum.set(n, { url: `${u.origin}/chapter/${code}-${n}`, title: String(p?.acf?.ch_name || `Chapter ${n}`) });
-    }
-    if (page >= totalPages) break;
-  }
-  return [...byNum.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+      return Number.isNaN(n) ? [] : [{ url: `${u.origin}/chapter/${code}-${n}`, title: String(p?.acf?.ch_name || `Chapter ${n}`), _num: n }];
+    }),
+  });
+  const first = await loadPage(1).catch(() => loadPage(1)).catch((e) => { throw incompleteError('chapter list: first page could not be loaded', e); });
+  const items = await tocPaginated({
+    host: 'chap.heliosarchive.online', firstItems: collect(first).items,
+    totalPages: Math.min(40, first.totalPages || 1), loadPage, collect, dedupe: false,
+  });
+  const byNum = new Map(items.map((i) => [i._num, i]));
+  return [...byNum.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => ({ url: v.url, title: v.title }));
 }

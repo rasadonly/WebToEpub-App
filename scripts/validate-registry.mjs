@@ -19,7 +19,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { extractCustomHandlers } from "./lib/custom-handlers.mjs";
 import { extractPluginSpec, renderWrapper, GENERATED_MARKER } from "./lib/plugin-spec.mjs";
 import { loadPluginClasses, configPluginOverlap, duplicateClass, extractLocalWorker } from "./lib/plugin-overlap.mjs";
-import { deriveLiveReader, pacedHostsFromSource, TOC_MODES } from "./lib/live-reader.mjs";
+import { deriveLiveReader, pacedHostsFromSource, sequentialTocLoops, TOC_MODES } from "./lib/live-reader.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -72,10 +72,14 @@ const proxyFrontend = readJson("src/utils/proxyMap.json");
 // search/, dispatch in
 // fetcher.js (last, so dispatch-table slices are unchanged). Extraction
 // reads all so derived facts are identical to the pre-split monolith.
-const parserModules = existsSync(join(ROOT, "server/src/parsers"))
+const parserFileSrcs = existsSync(join(ROOT, "server/src/parsers"))
   ? readdirSync(join(ROOT, "server/src/parsers")).filter((f) => f.endsWith(".js")).sort()
-      .map((f) => read(`server/src/parsers/${f}`)).join("\n")
-  : "";
+      .map((f) => ({ name: f, src: read(`server/src/parsers/${f}`) }))
+  : [];
+const parserModules = parserFileSrcs.map((f) => f.src).join("\n");
+// CI ban: sequential TOC page loops must use tocPaginated (Phase 2).
+for (const hit of sequentialTocLoops(parserFileSrcs))
+  fail("liveReader", `${hit.file} ${hit.fn}: sequential TOC page loop — use tocPaginated (server/src/fetch/http.js) or allowlist in scripts/lib/live-reader.mjs with a reason`);
 const searchModules = existsSync(join(ROOT, "server/src/search"))
   ? readdirSync(join(ROOT, "server/src/search")).filter((f) => f.endsWith(".js")).sort()
       .map((f) => read(`server/src/search/${f}`)).join("\n")

@@ -4,6 +4,8 @@
 // The site is a Next.js app: its pages are empty shells and the chapter data
 // loads client-side from a public JSON API (api.jadescrolls.com/api), so
 // there is nothing to scrape in the HTML. The API is open for reads.
+import { tocPaginated } from "../fetch/http.js";
+
 export const JADESCROLLS_API = "https://api.jadescrolls.com/api";
 
 export const jadescrollsNovelIds = new Map();
@@ -36,28 +38,22 @@ export async function tocJadeScrolls(url) {
   if (!slug)
     throw new Error("JadeScrolls: could not read the novel slug from the URL");
   const novel = await jadescrollsNovel(slug);
-  const items = [];
-  let page = 1;
-  let totalPages = 1;
-  do {
-    const data = await jadescrollsGet(
-      `/novels-chapter/${novel.id}/chapters/list?page=${page}&limit=1000`
-    );
-    for (const ch of data.data || []) {
-      if (ch.status && ch.status !== "PUBLISHED") continue;
-      if (!ch.slug) continue;
-      items.push({
-        url: `https://jadescrolls.com/novel/${slug}/${ch.slug}`,
-        title: ch.title || `Chapter ${ch.chapter_number}`,
-        _num:
-          typeof ch.chapter_number === "number"
-            ? ch.chapter_number
-            : Number.MAX_SAFE_INTEGER,
-      });
-    }
-    totalPages = (data.meta && data.meta.total_pages) || 1;
-    page += 1;
-  } while (page <= totalPages);
+  const collect = (data) => ({ rawCount: (data.data || []).length, items: (data.data || [])
+    .filter((ch) => (!ch.status || ch.status === "PUBLISHED") && ch.slug)
+    .map((ch) => ({
+      url: `https://jadescrolls.com/novel/${slug}/${ch.slug}`,
+      title: ch.title || `Chapter ${ch.chapter_number}`,
+      _num: typeof ch.chapter_number === "number" ? ch.chapter_number : Number.MAX_SAFE_INTEGER,
+    })) });
+  const first = await jadescrollsGet(`/novels-chapter/${novel.id}/chapters/list?page=1&limit=1000`);
+  // Newest first: parallel via tocPaginated, but no ctx emit — the reader
+  // preview must be reading order, and only the sorted list is.
+  const items = await tocPaginated({
+    host: "jadescrolls.com", firstItems: collect(first).items,
+    totalPages: (first.meta && first.meta.total_pages) || 1,
+    loadPage: (page) => jadescrollsGet(`/novels-chapter/${novel.id}/chapters/list?page=${page}&limit=1000`),
+    collect,
+  });
   // The API returns newest first; the converter expects reading order.
   items.sort((a, b) => a._num - b._num);
   if (!items.length)

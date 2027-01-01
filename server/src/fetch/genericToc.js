@@ -81,29 +81,202 @@ function scriptLinks(html, pageUrl, known) {
   return [...out.values()];
 }
 
-/** The list that a page loads on its own: from an address in its scripts that
- *  names chapters, or from where the many "novelfull" style sites keep it. */
-async function ajaxLinks(html, pageUrl) {
-  const { origin } = new URL(pageUrl);
-  const addresses = new Set();
-  const id = /data-novel-id=["']([\w-]+)["']/i.exec(html)?.[1];
-  if (id) {
-    addresses.add(`${origin}/ajax/chapter-archive?novelId=${id}`);
-    addresses.add(`${origin}/ajax-chapter-option?novelId=${id}`);
+const sameSite = (a, b) => a.replace(/^www\./i, "") === b.replace(/^www\./i, "");
+
+/** Addresses a page may load its own list from: an explicit data-*-url, an
+ *  ajax/api/chapter-list address in its scripts (relative ones too), or the
+ *  usual endpoints for the book id the page carries (data-*-id attributes,
+ *  novelId/bookId in scripts) — the many "novelfull" style sites. At most
+ *  eight, same site only. `explicit` means the page itself declares the
+ *  mechanism (a data attribute), so what it shows may only be a taste. */
+function ajaxCandidates(html, pageUrl) {
+  const { origin, hostname } = new URL(pageUrl);
+  const clean = html.replace(/\\u002F|\\\//gi, "/").replace(/&amp;/gi, "&");
+  const ids = [];
+  const addId = (id) => { if (id && !ids.includes(id) && ids.length < 2) ids.push(id); };
+  let explicit = false;
+  for (const [, id] of clean.matchAll(/data-(?:novel-id|book-id|story-id|novelid|novel_id|book_id)\s*=\s*["']?([\w-]+)/gi)) {
+    explicit = true;
+    addId(id);
   }
-  for (const [, address] of html.matchAll(/["'](\/(?:[\w/.-]*\/)?(?:ajax|api)\/[\w/.-]*chapters?[\w/.-]*(?:\?[\w=&%.-]*)?)["']/gi)) {
-    if (addresses.size < 4 && !/\$|report|comment|=$/i.test(address)) addresses.add(origin + address);
+  const declared = [];
+  for (const [, address] of clean.matchAll(/data-(?:list|chapter-list|chapters|toc)-url\s*=\s*["']?([^"'\s>]+)/gi)) {
+    explicit = true;
+    declared.push(address);
   }
-  for (const address of addresses) {
-    try {
-      const list = (await smartGetText(address, 12000, 20000)).replace(/<\/?template\b[^>]*>/gi, "");
-      const found = collectTocLinks(parseHtml(list), pageUrl, ["a[href], option[value]"]);
-      if (found.length >= 3 && found.some(chapterish)) return found;
-    } catch {
-      /* not this address */
+  for (const [, id] of clean.matchAll(/(?:novelId|bookId|storyId)["']?\s*[:=]\s*["']([\w-]{1,64})["']/g)) addId(id);
+  for (const [, id] of clean.matchAll(/(?:novelId|bookId|storyId)=([\w-]{1,64})(?=[&"'\s;,)]|$)/g)) addId(id);
+  for (const [, id] of clean.matchAll(/(?:novelId|bookId|storyId)["']?\s*:\s*(\d{1,64})\b/g)) addId(id);
+
+  const scripted = [];
+  for (const [, raw] of clean.matchAll(/["'`]([^"'`\s<>]{3,300})["'`]/g)) {
+    if (!/[/\?]/.test(raw) || /\.(?:js|css|png|jpe?g|gif|svg|webp|woff2?)(?:\?|$)/i.test(raw)) continue;
+    if (/report|comment|bookmark|rating|vote|history|search/i.test(raw)) continue;
+    let address = raw;
+    // "/ajax/chapters?novelId=" + id, as scripts so often write it.
+    if (address.endsWith("=")) {
+      if (!ids.length) continue;
+      address += ids[0];
     }
+    if (/[$+{}]/.test(address)) continue; // a template, not an address yet
+    const path = address.split(/[?#]/)[0];
+    const endpoint = (/(?:^|\/)(?:ajax|api)(?:[-_/]|$)/i.test(path) && /(?:chapter|toc|list)/i.test(address))
+      || /(?:chapter[-_]?list|chapters[-_]?list|list[-_]?chapters?|chapter[-_]?archive|chapter[-_]?option|ajax[-_]?chapters?)/i.test(path);
+    if (!endpoint) continue;
+    if (!/^(?:https?:\/\/|\/|\.\.?\/|(?:ajax|api)\/)/i.test(address)
+      && !/(?:^|\/)(?:chapter[-_]?list|chapters[-_]?list|list[-_]?chapters?)(?:[/?#]|$)/i.test(address)) continue;
+    scripted.push(address);
   }
-  return [];
+
+  const derived = ids.flatMap((id) => [
+    `/ajax/chapter-archive?novelId=${id}`,
+    `/ajax-chapter-option?novelId=${id}`,
+    `/ajax-chapter-list?novelId=${id}`,
+    `/ajax/chapters?novelId=${id}`,
+  ].map((path) => origin + path));
+
+  const addresses = [];
+  const seen = new Set();
+  // Scripted addresses first, but never so many that the known endpoints
+  // for the book id are crowded out of the cap.
+  for (const raw of [...declared, ...scripted.slice(0, 4), ...derived, ...scripted.slice(4)]) {
+    let url;
+    try { url = new URL(raw, pageUrl); } catch { continue; }
+    if (!/^https?:$/.test(url.protocol) || !sameSite(url.hostname, hostname)) continue;
+    url.hash = "";
+    if (normUrl(url.href) === normUrl(pageUrl) && !url.search) continue;
+    if (!seen.has(url.href) && addresses.length < 8) { seen.add(url.href); addresses.push(url.href); }
+  }
+  return { addresses, explicit };
+}
+
+/** Chapters from a JSON answer: an array (possibly nested, possibly a map)
+ *  of objects with a url/href/link/path/slug and a title/name. Same site
+ *  only; a bare slug sits under the book's own address. */
+function jsonChapterItems(text, pageUrl) {
+  let data;
+  try {
+    data = JSON.parse(text.trim().replace(/^[\w$.]+\((.*)\)\s*;?$/s, "$1"));
+  } catch {
+    return [];
+  }
+  const slug = bookSlug(pageUrl);
+  const { hostname, pathname } = new URL(pageUrl);
+  const resolve = (raw) => {
+    if (typeof raw !== "string" || !raw.trim() || /\s/.test(raw.trim())) return null;
+    const value = raw.trim().replace(/\\\//g, "/").replace(/&amp;/gi, "&");
+    let url;
+    try {
+      if (/^https?:\/\//i.test(value) || value.startsWith("/")) url = new URL(value, pageUrl);
+      else if (slug && value.includes(slug)) url = new URL(`/${value.replace(/^\.?\//, "")}`, pageUrl);
+      else if (!value.includes("/")) url = new URL(`${pathname.replace(/\/$/, "")}/${value}`, pageUrl);
+      else url = new URL(value, pageUrl.endsWith("/") ? pageUrl : `${pageUrl}/`);
+    } catch {
+      return null;
+    }
+    if (!/^https?:$/.test(url.protocol) || !sameSite(url.hostname, hostname)) return null;
+    url.hash = "";
+    return normUrl(url.href) === normUrl(pageUrl) ? null : url.href;
+  };
+  const itemOf = (entry) => {
+    if (typeof entry === "string") {
+      const url = resolve(entry);
+      return url ? { url, title: "" } : null;
+    }
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+    const url = resolve(entry.url || entry.href || entry.link || entry.permalink
+      || entry.chapterUrl || entry.chapter_url || entry.path || entry.slug);
+    if (!url) return null;
+    const title = entry.title || entry.name || entry.chapterTitle || entry.chapter_title || entry.label || "";
+    return { url, title: String(title).trim() };
+  };
+  let best = [];
+  const visited = new Set();
+  const walk = (node, depth) => {
+    if (depth > 5 || !node || typeof node !== "object" || visited.has(node)) return;
+    visited.add(node);
+    const entries = Array.isArray(node) ? node : Object.values(node);
+    const items = [];
+    const seen = new Set();
+    for (const entry of entries) {
+      const item = itemOf(entry);
+      if (item && !seen.has(item.url)) { seen.add(item.url); items.push(item); }
+    }
+    if (items.length > best.length) best = items;
+    for (const entry of entries) walk(entry, depth + 1);
+  };
+  walk(data, 0);
+  return best;
+}
+
+/** An ajax answer as chapter items, whether it came back as HTML or JSON. */
+function parseAjaxList(text, pageUrl) {
+  const json = jsonChapterItems(text, pageUrl);
+  const html = collectTocLinks(
+    parseHtml(text.replace(/<\/?template\b[^>]*>/gi, "")), pageUrl, ["a[href], option[value]"]);
+  return json.length > html.length ? json : html;
+}
+
+/**
+ * An ajax list is only trusted when its count validates: at least the first
+ * page's count, at least 90% of the total the page's own numbering implies,
+ * and reaching into the pager's last linked page (every page before it is
+ * full). Its addresses must mostly name this book when the page's do, and it
+ * must not start at the latest chapters. Anything short or another book's
+ * is rejected and the normal crawl decides — never a short book.
+ */
+function validAjaxList(items, pageUrl, pageItems, expected, pagerFloor) {
+  if (items.length < 3 || !items.some(chapterish)) return false;
+  if (items.length < pageItems.length) return false;
+  if (expected > 0 && items.length < Math.ceil(expected * 0.9)) return false;
+  if (pagerFloor > 0 && items.length < pagerFloor) return false;
+  if (expectedCount(items) > 0) return false; // its own numbering says it is partial
+  const slug = bookSlug(pageUrl).toLowerCase();
+  if (slug.length >= 4 && /[a-z]/.test(slug)) {
+    const named = (list) => list.filter((i) => i.url.toLowerCase().includes(slug)).length / list.length;
+    // Only where this site's chapter addresses carry the slug at all.
+    if ((pageItems.length < 3 || named(pageItems) >= 0.5) && named(items) < 0.5) return false;
+  }
+  const lowest = (list) => {
+    const numbers = list.map(namedNumber).filter((n) => n !== null);
+    return numbers.length >= list.length * 0.6 && numbers.length ? Math.min(...numbers) : null;
+  };
+  const first = lowest(items);
+  if (first !== null && first > 2 && (lowest(pageItems) === null || lowest(pageItems) <= 2)) return false;
+  return true;
+}
+
+/**
+ * The list that a page loads on its own, probed in parallel and validated
+ * before it is believed. Probing is skipped when the page already shows a
+ * strong, complete list that a short crawl finishes — unless the page
+ * declares the mechanism itself, in which case what it shows may be only
+ * the first taste (the novelfull archive behind a 30-chapter page).
+ */
+async function ajaxLinks(html, pageUrl, doc, pageItems, plan = ajaxCandidates(html, pageUrl)) {
+  const { addresses, explicit } = plan;
+  if (!addresses.length) return [];
+  const pages = doc ? tocPages(doc, pageUrl) : [];
+  // Guessed pager pages count too: overstating the total only rejects the
+  // ajax list and falls back to the crawl, never ships a short book.
+  const lastPage = pages.length ? Math.max(...pages.map((p) => p.n || 1)) : 0;
+  const expected = expectedCount(pageItems);
+  const weak = pageItems.length < 5 || tocSetScore(pageItems) < STRONG;
+  const partial = pageItems.length > 0 && looksPartial(pageItems);
+  // More pager pages than one crawl wave (addPages reads 8 at a time).
+  const manyPages = pages.length > 8;
+  if (!explicit && !weak && !partial && expected <= pageItems.length && !manyPages) return [];
+  const pagerFloor = lastPage > 1 && pageItems.length ? (lastPage - 1) * pageItems.length + 1 : 0;
+  const results = await mapPool(addresses, 4, async (address) => {
+    try {
+      const items = parseAjaxList(await smartGetText(address, 12000, 20000), pageUrl);
+      return validAjaxList(items, pageUrl, pageItems, expected, pagerFloor) ? items : null;
+    } catch {
+      return null; /* not this address */
+    }
+  });
+  return results.filter(Boolean)
+    .sort((a, b) => b.length - a.length || tocSetScore(b) - tocSetScore(a))[0] || [];
 }
 
 /**
@@ -291,13 +464,29 @@ export async function tocFromConfig(url, config, linkSelector, out = null, ctx =
       candidates.splice(1, 0, ...listPages.filter((u) => !candidates.includes(u)));
     }
 
-    consider(collectTocLinks(doc, pageUrl, selectors),
+    const pageItems = collectTocLinks(doc, pageUrl, selectors);
+    consider(pageItems,
       { doc, pageUrl, layer: configured ? "config" : "generic", collect: bySelectors(selectors) });
     // Where the page fetches its list itself, what it shows is only a taste.
-    if (!configured) consider(await ajaxLinks(html, pageUrl), { doc, pageUrl, layer: "ajax", collect: null });
+    // A validated ajax list is the whole book, so the reader opens on it now.
+    // The page list it is judged against is the better of the selector and
+    // link-shape lists: bare chapter links are often only found by shape.
+    let similar = null;
+    if (!configured) {
+      const plan = ajaxCandidates(html, pageUrl);
+      if (plan.addresses.length) {
+        similar = heuristicTocLinks(doc, pageUrl);
+        const pageList = tocSetScore(similar) > tocSetScore(pageItems) ? similar : pageItems;
+        const ajax = await ajaxLinks(html, pageUrl, doc, pageList, plan);
+        if (ajax.length) {
+          try { ctx?.emit?.(sortChapterLinks([...ajax]), { pagesDone: 1 }); } catch { /* preview only */ }
+          consider(ajax, { doc, pageUrl, layer: "ajax", collect: null });
+        }
+      }
+    }
     if (enough()) break;
 
-    const similar = heuristicTocLinks(doc, pageUrl);
+    similar ??= heuristicTocLinks(doc, pageUrl);
     if (similar.length) consider(similar, { doc, pageUrl, layer: "heuristic", collect: likeThese(similar) });
     if (enough()) break;
 

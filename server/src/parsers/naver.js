@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { getText, retryTocPage } from "../fetch/http.js";
+import { getText, tocPaginated } from "../fetch/http.js";
 import { regexLinks } from "../parsers/_shared.js";
 
 // --- Naver Webnovel (novel.naver.com): the series list paginates with
@@ -11,23 +11,19 @@ export async function tocNaver(startUrl) {
   const volOf = (href) => parseInt(new URL(href, u.origin).searchParams.get('volumeNo') || '0', 10);
   const byVol = new Map();
   const collect = (html) => {
-    let found = 0;
-    for (const item of regexLinks(html, u.origin, /\/webnovel\/detail/)) {
-      if (item.url.includes(`novelId=${novelId}`) && item.url.includes('volumeNo=') && !byVol.has(item.url)) {
-        byVol.set(item.url, item); found++;
-      }
-    }
-    return found;
+    const items = regexLinks(html || '', u.origin, /\/webnovel\/detail/)
+      .filter((i) => i.url.includes(`novelId=${novelId}`) && i.url.includes('volumeNo='));
+    return { items, rawCount: items.filter((i) => !byVol.has(i.url)).length };
   };
-  const firstHtml = await retryTocPage(() => getText(`${u.origin}/webnovel/list?novelId=${novelId}&page=1`), 0);
-  if (firstHtml) collect(firstHtml);
-  for (let start = 2; start <= 200 && byVol.size; start += 8) {
-    const pages = Array.from({ length: Math.min(8, 201 - start) }, (_, i) => start + i);
-    const htmls = await Promise.all(pages.map((page, i) =>
-      retryTocPage(() => getText(`${u.origin}/webnovel/list?novelId=${novelId}&page=${page}`).catch((e) => { if (i && e?.status === 404) return ''; throw e; }), byVol.size)));
-    let added = 0, ended = false;
-    for (const h of htmls) { const n = h ? collect(h) : 0; added += n; if (!n) ended = true; }
-    if (!added || ended) break;
+  const loadPage = (page) => getText(`${u.origin}/webnovel/list?novelId=${novelId}&page=${page}`)
+    .catch((e) => { if (page > 2 && e?.status === 404) return ''; throw e; });
+  const first = collect(await loadPage(1).catch(() => ''));
+  for (const i of first.items) byVol.set(i.url, i);
+  if (byVol.size) {
+    const items = await tocPaginated({
+      host: u.hostname, firstItems: [], firstPage: 1, maxPages: 200, dedupe: false, loadPage, collect,
+    });
+    for (const i of items) if (!byVol.has(i.url)) byVol.set(i.url, i);
   }
   return [...byVol.values()].sort((a, b) => volOf(a.url) - volOf(b.url));
 }

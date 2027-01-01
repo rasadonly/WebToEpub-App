@@ -1,7 +1,7 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { textOf } from "../fetch/generic.js";
 import { absoluteUrl, extractWithSelector, parseHtml } from "../fetch/html.js";
-import { getText, retryTocPage, smartGetText } from "../fetch/http.js";
+import { getText, smartGetText, tocPaginated } from "../fetch/http.js";
 
 // --- XenForo threadmarks (SpaceBattles, althistory.com, alternatehistory.com) ---
 // Threadmark index: <thread>/threadmarks, 25/page. ?per_page=200 is
@@ -10,7 +10,7 @@ import { getText, retryTocPage, smartGetText } from "../fetch/http.js";
 // post-): the .structItem-title selector also catches award-badge links
 // (e.g. /awards/award/13/) on some threads. Chapter URLs keep their
 // #post-N fragment — bodyXenForo uses it to target the exact post.
-export async function tocXenForo(url) {
+export async function tocXenForo(url, ctx = null) {
   const u = new URL(url);
   const base = u.origin;
   // Thread segment is "{slug}.{id}" or a bare "{id}" (both forms occur in
@@ -23,36 +23,31 @@ export async function tocXenForo(url) {
   // The threadmark index hangs off the thread path itself; deriving it from
   // the input URL keeps any path prefix (e.g. alternatehistory.com/forum).
   const readerUrl = `${base}${threadMatch[1]}/threadmarks`;
-  const byPost = new Map();
   const collect = (html) => {
-    let added = 0;
-    parseHtml(html)
+    const items = [];
+    parseHtml(html || "")
       .querySelectorAll(".structItem--threadmark .structItem-title a[href]")
       .forEach((a) => {
         const href = absoluteUrl(readerUrl, a.getAttribute("href") || "");
         if (!href.includes("/threads/") || !href.includes("post-")) return;
         const pm = href.match(/post-(\d+)/);
-        if (!pm || byPost.has(pm[1])) return;
-        byPost.set(pm[1], { url: href, title: textOf(a) || `Post ${pm[1]}` });
-        added++;
+        if (pm) items.push({ url: href, title: textOf(a) || `Post ${pm[1]}` });
       });
-    return added;
+    return { items, rawCount: items.length };
   };
-  // First page at per_page=200 covers threads up to 200 threadmarks.
-  let page = 1;
-  let added = collect(await getText(`${readerUrl}?per_page=200`));
-  // Past 200, walk per_page=200 pages until one adds nothing new.
-  while (added >= 200) {
-    page++;
-    if (page > 50) break; // sanity cap: 10,000 threadmarks
-    added = collect(await retryTocPage(() => getText(`${readerUrl}?per_page=200&page=${page}`).catch((e) => {
-      if (e?.status === 404) return ""; // past the last page
-      throw e;
-    }), byPost.size));
-    if (!added) break;
+  const loadPage = (page) => getText(`${readerUrl}?per_page=200${page > 1 ? `&page=${page}` : ""}`)
+    .catch((e) => { if (page > 1 && e?.status === 404) return ""; throw e; });
+  const first = collect(await loadPage(1));
+  if (!first.items.length) throw new Error("XenForo: no threadmarks found");
+  if (first.rawCount < 200) {
+    const seen = new Set(); const items = first.items.filter((i) => !seen.has(i.url) && seen.add(i.url));
+    try { ctx?.emit?.(items, { pagesDone: 1 }); } catch {}
+    return items;
   }
-  if (!byPost.size) throw new Error("XenForo: no threadmarks found");
-  return [...byPost.values()];
+  return tocPaginated({
+    ctx, host: u.hostname, firstItems: first.items, maxPages: 50, pageSize: 200, loadPage,
+    collect: (html) => collect(html),
+  });
 }
 
 // Chapter body: target the exact post the threadmark points at. A thread

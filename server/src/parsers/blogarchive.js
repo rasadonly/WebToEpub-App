@@ -6,7 +6,7 @@
 import { CHAPTERISH_RE, chapterNumber, collectTocLinks, hiddenTocLinks, sortChapterLinks, tocPages } from "../fetch/generic.js";
 import { expectedCount } from "../fetch/genericToc.js";
 import { parseHtml, plainText } from "../fetch/html.js";
-import { fetchPagesComplete, getJson, getText } from "../fetch/http.js";
+import { fetchPagesComplete, getJson, getText, tocPaginated } from "../fetch/http.js";
 
 const WPCOM = "https://public-api.wordpress.com/wp/v2/sites/";
 
@@ -46,7 +46,15 @@ async function wordpressArchive(url, taxonomy, slug) {
     }
     const pages = terms.flatMap(({ id, count }) => Array.from({ length: Math.ceil(count / 100) }, (_, i) =>
       `${api}/posts?${taxonomy}=${id}&per_page=100&page=${i + 1}&orderby=date&order=asc&_fields=link,title,date,slug`));
-    const posts = (await fetchPagesComplete(pages, 4, (u) => getJson(u))).flat();
+    const firstPosts = pages.length ? await getJson(pages[0]) : [];
+    const posts = pages.length ? await tocPaginated({
+      host: hostname, firstItems: (firstPosts || []).map((post) => ({ ...post, url: post.link })),
+      totalPages: pages.length, concurrency: 4,
+      loadPage: (p) => getJson(pages[p - 1]),
+      collect: (list) => ({ rawCount: (list || []).length,
+        items: (list || []).map((post) => ({ ...post, url: post.link })) }),
+      dedupe: false,
+    }) : [];
     if (posts.length) {
       return inReadingOrder(posts.map((p) => ({ url: p.link, title: plainText(p.title?.rendered) || p.slug, date: p.date || "" })));
     }

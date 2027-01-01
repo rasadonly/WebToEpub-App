@@ -863,6 +863,167 @@ export async function retryTocPage(fn, collected, label = "chapter list") {
   }
 }
 
+/**
+ * The one paginated-TOC crawl (reader auto-adapt Phase 2, 1 Jan 2027).
+ * New parsers use this instead of hand-rolling a page loop: the CI ban in
+ * scripts/lib/live-reader.mjs rejects sequential TOC page loops.
+ *
+ *   tocPaginated({ ctx, host, firstItems, firstPage, totalPages,
+ *                  loadPage(page) -> raw, collect(raw, page) -> items
+ *                  | { items, rawCount?, hasMore? }, ... })
+ *
+ * - Known totalPages: remaining pages in `concurrency` lanes (8 default);
+ *   a failed page is retried once, then the TOC fails incomplete — a
+ *   partial list is never shipped. An empty page inside the stated total
+ *   is likewise incomplete unless allowEmptyPages.
+ * - Unknown total: speculative batches of `concurrency` pages, stopping
+ *   at the first empty / short (pageSize) / hasMore:false page; pages
+ *   speculatively fetched past the end are discarded, failures past the
+ *   end ignored, failures before it are incomplete.
+ * - Ordered emit: firstItems emit at once, then each page's items emit
+ *   as the contiguous prefix completes, so the live reader opens on
+ *   page 1 while the rest crawls. Callers whose pages are newest-first
+ *   (final list reversed/sorted) pass no ctx — preview order must be
+ *   reading order. The returned list is authoritative either way.
+ * - Paced hosts (paced.js fixed or learned) are capped to 1 lane: their
+ *   shared allowance already serialises, and bursts re-trip the wall.
+ *   Healthy hosts keep full speed (21 Dec rule).
+ */
+export async function tocPaginated({
+  ctx = null, host = "", label = "chapter list",
+  firstItems = [], firstPage = 1, totalPages = null, maxPages = 1000,
+  concurrency = 8, pageSize = null, allowEmptyPages = false,
+  dedupe = true, retryDelayMs = 2000, retries = 1, firstHasMore = false, retryAfterWalk = false, loadPage, collect,
+} = {}) {
+  if (typeof loadPage !== "function" || typeof collect !== "function")
+    throw new Error("tocPaginated needs loadPage and collect");
+  const lanes = Math.max(1, pacedSite(host) ? 1 : concurrency);
+  const seen = new Set();
+  const out = [];
+  const take = (items) => {
+    const fresh = [];
+    for (const item of items || []) {
+      if (!item?.url) continue;
+      if (dedupe && seen.has(item.url)) continue;
+      seen.add(item.url);
+      out.push(item);
+      fresh.push(item);
+    }
+    return fresh;
+  };
+  const emit = (items, page) => {
+    if (!items.length) return;
+    try { ctx?.emit?.(items, { pagesDone: page, pagesTotal: totalPages || null }); } catch { /* preview only */ }
+  };
+  emit(take(firstItems), firstPage);
+  if (totalPages !== null && totalPages > maxPages)
+    throw incompleteError(`${label}: ${totalPages} pages is past the ${maxPages}-page cap`);
+
+  const load = async (page) => {
+    if (ctx?.signal?.aborted) throw Object.assign(new Error("aborted"), { name: "AbortError" });
+    try {
+      const raw = await loadPage(page);
+      if (raw === null || raw === undefined) throw new Error("empty page response");
+      return { page, raw };
+    } catch (cause) {
+      if (cause?.name === "AbortError") throw cause;
+      let last = cause;
+      for (let attempt = 0; attempt < retries; attempt++) {
+        if (retryDelayMs) await sleep(retryDelayMs);
+        try {
+          const raw = await loadPage(page);
+          if (raw === null || raw === undefined) throw new Error("empty page response");
+          return { page, raw };
+        } catch (e) { last = e; }
+      }
+      return { page, error: last };
+    }
+  };
+  const read = ({ page, raw, error }) => {
+    if (error) return { page, error, items: [], rawCount: 0, hasMore: null };
+    const got = collect(raw, page) || [];
+    const items = Array.isArray(got) ? got : got.items || [];
+    return {
+      page, error: null, items,
+      rawCount: Array.isArray(got) ? items.length : got.rawCount ?? items.length,
+      hasMore: Array.isArray(got) ? null : got.hasMore ?? null,
+    };
+  };
+  const isEnd = (r) => r.hasMore === false || r.rawCount === 0 || (pageSize && r.rawCount < pageSize);
+
+  if (totalPages !== null) {
+    const pages = [];
+    for (let p = firstPage + 1; p <= totalPages; p++) pages.push(p);
+    // Lanes fetch ahead; emit only the contiguous completed prefix.
+    const done = new Map();
+    let emitNext = firstPage + 1;
+    const results = await mapPool(pages, lanes, async (page) => {
+      const r = read(await load(page));
+      done.set(page, r);
+      while (done.has(emitNext)) {
+        const cur = done.get(emitNext);
+        if (!cur.error) emit(take(cur.items), emitNext);
+        emitNext++;
+      }
+      return r;
+    });
+    let failed = results.filter((r) => r.error);
+    if (failed.length && retryAfterWalk) {
+      // Some hosts recover only after the rest of the walk (a busy page
+      // that answers once later pages have loaded): one more pass.
+      for (const f of failed) {
+        const r = read(await load(f.page));
+        if (!r.error) { results[results.indexOf(f)] = r; take(r.items); }
+      }
+      failed = results.filter((r) => r.error);
+    }
+    if (failed.length)
+      throw incompleteError(`${label}: ${failed.length} of ${pages.length} pages could not be loaded`, failed[0].error);
+    if (!allowEmptyPages) {
+      const empty = results.filter((r) => r.rawCount === 0);
+      if (empty.length)
+        throw incompleteError(`${label}: page ${empty[0].page} came back empty (page ${empty[0].page} of ${totalPages})`);
+    }
+    return out;
+  }
+
+  // Unknown total: speculative batches until the end page shows itself.
+  // A page that promised a next page (hasMore) makes an empty successor
+  // incomplete, not the end (Syosetu linked-page rule).
+  let promisedNext = firstHasMore;
+  const deferredFailures = [];
+  for (let start = firstPage + 1; start <= maxPages; start += lanes) {
+    const pages = Array.from({ length: Math.min(lanes, maxPages - start + 1) }, (_, i) => start + i);
+    const results = (await mapPool(pages, lanes, async (page) => read(await load(page))))
+      .sort((a, b) => a.page - b.page);
+    let ended = false;
+    for (const r of results) {
+      if (ended) break; // speculatively fetched past the end: discard
+      if (r.error) {
+        if (!retryAfterWalk)
+          throw incompleteError(`${label}: page ${r.page} could not be loaded`, r.error);
+        deferredFailures.push(r); // retried once the end page is known
+        continue;
+      }
+      if (promisedNext && r.rawCount === 0)
+        throw incompleteError(`${label}: page ${r.page} came back empty`);
+      emit(take(r.items), r.page);
+      promisedNext = r.hasMore === true;
+      if (isEnd(r)) ended = true;
+    }
+    if (ended) {
+      for (const f of deferredFailures) {
+        const r = read(await load(f.page));
+        if (r.error)
+          throw incompleteError(`${label}: page ${f.page} could not be loaded`, r.error);
+        take(r.items);
+      }
+      return out;
+    }
+  }
+  throw incompleteError(`${label}: no end page within ${maxPages} pages`);
+}
+
 export async function mapPool(items, concurrency, fn) {
   const out = new Array(items.length);
   let next = 0;

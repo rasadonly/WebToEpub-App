@@ -1,13 +1,13 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { parseHtml, unwrapProxyUrl } from "../fetch/html.js";
-import { smartGetText } from "../fetch/http.js";
+import { smartGetText, tocPaginated } from "../fetch/http.js";
 
 // --- NovelPhoenix (novelphoenix.com) ---
 // Chapter list is paginated at /novel/<slug>/chapters?page=N, 100 per page,
 // and every page names all the others in its range picker. Fast callers are
 // blocked for ~10 s, so requests go through the site's shared allowance
 // (fetch/paced.js). Chapter pages carry the prose in div#content.
-export async function tocNovelphoenix(url) {
+export async function tocNovelphoenix(url, ctx = null) {
   const m = String(url).match(/novelphoenix\.com\/novel\/([a-z0-9][a-z0-9\-]*)/i);
   if (!m) throw new Error("NovelPhoenix: no novel slug in URL");
   const slug = m[1];
@@ -41,22 +41,28 @@ export async function tocNovelphoenix(url) {
     }
   };
 
-  let links = await readPage(1);
-  add(links);
+  const collect = (links) => {
+    const before = byNum.size; add(links);
+    return { items: [...byNum.values()].slice(before), rawCount: links.length };
+  };
+  const first = collect(await readPage(1));
+  if (!byNum.size) throw new Error("NovelPhoenix: no chapters found");
+  // Paced host: tocPaginated caps to 1 lane; the shared allowance in
+  // paced.js still governs every request.
+  let lastRaw = first.rawCount;
+  const collectTracked = (links) => { const r = collect(links); lastRaw = r.rawCount; return r; };
   if (lastPage > 1) {
-    const named = lastPage;
-    const pages = await Promise.all(Array.from({ length: named - 1 }, (_, i) => readPage(i + 2)));
-    pages.forEach((found, i) => {
-      if (!found.length) throw new Error(`NovelPhoenix: chapter list page ${i + 2} came back empty`);
-      add(found);
+    await tocPaginated({
+      ctx, host: "novelphoenix.com", firstItems: first.items, totalPages: lastPage,
+      loadPage: readPage, collect: collectTracked,
     });
-    links = pages[pages.length - 1];
-    lastPage = named;
   }
   // A full last page may have a newer one behind it.
-  for (let page = lastPage + 1; links.length >= 100 && page <= 200; page++) {
-    links = await readPage(page);
-    add(links);
+  if (lastRaw >= 100) {
+    await tocPaginated({
+      ctx, host: "novelphoenix.com", firstItems: [], firstPage: Math.max(1, lastPage),
+      maxPages: 200, pageSize: 100, loadPage: readPage, collect: collectTracked,
+    });
   }
   if (!byNum.size) throw new Error("NovelPhoenix: no chapters found");
   return [...byNum.entries()]

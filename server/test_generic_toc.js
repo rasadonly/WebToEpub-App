@@ -212,6 +212,77 @@ test("a list the page loads on its own is read", async (t) => {
   assert.deepEqual(await list(), numbered(1, 90));
 });
 
+test("a validated ajax list wins over a long paginated crawl and opens the reader", async (t) => {
+  const requests = mockSite(t, {
+    [BOOK]: `<div data-book-id="demo"></div>${chapters(1, 10)}${pager(2, 10)}`,
+    [`${SITE}/ajax-chapter-list?novelId=demo`]: chapters(1, 100),
+  });
+  const emitted = [];
+  const items = await tocFromConfig(BOOK, null, "", null, { emit: (batch) => emitted.push(batch.length) });
+  assert.deepEqual(items.map((i) => i.url.replace(`${BOOK}/`, "")), numbered(1, 100));
+  assert.ok(emitted.includes(100), "validated ajax items are emitted early");
+  assert.ok(requests.some((r) => r.url === `${SITE}/ajax-chapter-list?novelId=demo`));
+  assert.ok(!requests.some((r) => r.url.includes("?page=")), "no paginated crawl");
+});
+
+test("a short ajax list is rejected and the paginated crawl is used", async (t) => {
+  const pages = Object.fromEntries(range(2, 10).map((p) => [`${BOOK}?page=${p}`, chapters(p * 10 - 9, p * 10)]));
+  const requests = mockSite(t, {
+    [BOOK]: `<div data-novel-id="demo"></div>${chapters(1, 10)}${pager(2, 10)}`,
+    [`${SITE}/ajax/chapter-archive?novelId=demo`]: chapters(1, 20), // pager implies 100
+    ...pages,
+  });
+  assert.deepEqual(await list(), numbered(1, 100));
+  assert.ok(requests.some((r) => r.url === `${BOOK}?page=2`), "fell back to the crawl");
+});
+
+test("an ajax list for another book is rejected", async (t) => {
+  const other = range(1, 30).map((n) => link(`/book/other-tale/chapter-${n}`, `Chapter ${n}`)).join("");
+  mockSite(t, {
+    [BOOK]: `<div data-story-id="demo"></div>${chapters(1, 10)}${pager(2, 3)}`,
+    [`${SITE}/ajax/chapter-archive?novelId=demo`]: other,
+    [`${BOOK}?page=2`]: chapters(11, 20),
+    [`${BOOK}?page=3`]: chapters(21, 30),
+  });
+  assert.deepEqual(await list(), numbered(1, 30));
+});
+
+test("a JSON ajax list found from a script book id is read", async (t) => {
+  mockSite(t, {
+    [BOOK]: `${chapters(1, 3)}<script>var novelId = "demo";</script>`,
+    [`${SITE}/ajax/chapters?novelId=demo`]: {
+      chapters: range(1, 40).map((n) => ({ slug: `chapter-${n}`, name: `Chapter ${n}` })),
+    },
+  });
+  assert.deepEqual(await list(), numbered(1, 40));
+});
+
+test("a data-list-url JSON list is read", async (t) => {
+  const requests = mockSite(t, {
+    [BOOK]: `<div data-list-url="/api/chapter-list?bookId=demo"></div>${chapters(1, 30)}`,
+    [`${SITE}/api/chapter-list?bookId=demo`]: range(1, 45).map((n) => ({ href: `/book/demo-tale/chapter-${n}`, title: `Chapter ${n}` })),
+  });
+  assert.deepEqual(await list(), numbered(1, 45));
+  assert.ok(requests.some((r) => r.url === `${SITE}/api/chapter-list?bookId=demo`));
+});
+
+test("a relative chapter-list address in a script is probed when the page list is weak", async (t) => {
+  mockSite(t, {
+    [BOOK]: `${chapters(1, 3)}<script>fetch("chapter-list?novelId=demo")</script>`,
+    [`${SITE}/book/chapter-list?novelId=demo`]: chapters(1, 25),
+  });
+  assert.deepEqual(await list(), numbered(1, 25));
+});
+
+test("a strong complete single-page list skips the ajax probe", async (t) => {
+  const requests = mockSite(t, {
+    [BOOK]: `${chapters(1, 30)}<script>fetch("/ajax/chapters?novelId=demo")</script>`,
+    [`${SITE}/ajax/chapters?novelId=demo`]: chapters(1, 90),
+  });
+  assert.deepEqual(await list(), numbered(1, 30));
+  assert.ok(!requests.some((r) => r.url.includes("/ajax/")), "ajax endpoint not probed");
+});
+
 test("a list kept only in the page's scripts is read", async (t) => {
   mockSite(t, { [BOOK]: `<p>Loading</p><script>push("${range(1, 12).map((n) => `{\\"href\\":\\"/book/demo-tale/chapter-${n}\\"}`).join(",")}")</script>` });
   assert.deepEqual(await list(), numbered(1, 12));

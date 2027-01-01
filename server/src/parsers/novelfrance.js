@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { fetchPagesComplete, getJson, retryTocPage } from "../fetch/http.js";
+import { getJson, retryTocPage, tocPaginated } from "../fetch/http.js";
 
 // --- NovelFrance (novelfrance.fr, French, API-only) ---
 // TOC: GET /api/chapters/<slug>?skip=<n>&take=100 returns
@@ -8,7 +8,7 @@ import { fetchPagesComplete, getJson, retryTocPage } from "../fetch/http.js";
 // in .chapter-content. Verified live 2026-12-06: Shadow Slave = 3,261
 // chapters, 0 premium, ch 1 = 11,693 chars. Premium chapters are
 // skipped so EPUBs contain only free chapters.
-export async function tocNovelFrance(url) {
+export async function tocNovelFrance(url, ctx = null) {
   const m = String(url).match(/novelfrance\.fr\/novel\/([a-z0-9][a-z0-9\-]*)/i);
   if (!m) throw new Error("NovelFrance: no novel slug in URL");
   const slug = m[1];
@@ -35,10 +35,18 @@ export async function tocNovelFrance(url) {
   let total = Number(firstData?.total) || 0;
   collect(firstData?.chapters || []);
   if (total > 100 && firstData?.hasMore && (firstData?.chapters || []).length >= 100) {
-    const skips = [];
-    for (let s = 100; s < Math.min(total, 20000); s += 100) skips.push(s);
-    const rest = await fetchPagesComplete(skips, 8, (s) => load(s, 100));
-    for (const d of rest) collect(d?.chapters || []);
+    // Page index = skip/100 (firstPage 0 already collected). collect()
+    // counts premium into byNum; helper emits each page's new items in
+    // order for the reader. Its returned list is ignored here.
+    try { ctx?.emit?.([...byNum.values()], { pagesDone: 1 }); } catch {}
+    await tocPaginated({
+      ctx, host: "novelfrance.fr", firstPage: 0, firstItems: [],
+      totalPages: Math.ceil(Math.min(total, 20000) / 100) - 1,
+      loadPage: (p) => load((p + 1) * 100, 100),
+      collect: (d) => { const before = new Set(byNum.keys()); collect(d?.chapters || []);
+        return { rawCount: (d?.chapters || []).length,
+          items: [...byNum.entries()].filter(([n]) => !before.has(n)).map(([, v]) => v) }; },
+    });
   } else if (firstData?.hasMore) {
     let skip = (firstData?.chapters || []).length;
     let data = firstData;
