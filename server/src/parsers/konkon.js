@@ -1,6 +1,6 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { bodyGeneric } from "../fetch/generic.js";
-import { DEFAULT_HEADERS } from "../fetch/http.js";
+import { DEFAULT_HEADERS, fetchPagesComplete } from "../fetch/http.js";
 
 // --- Konkon (konkon.ink, the new home of Zetro Translations): a Nuxt front
 // over a public API at api-k.konkon.ink. The SSR series page exposes only a
@@ -30,9 +30,10 @@ export async function tocKonkon(startUrl) {
   const first = await konkonGet(`/novels/${encodeURIComponent(slug)}`);
   collect(first);
   const lastPage = first?.data?.chapters_pagination?.last_page || 1;
-  for (let p = 2; p <= Math.min(lastPage, 50); p++) {
-    collect(await konkonGet(`/novels/${encodeURIComponent(slug)}?page=${p}`));
-  }
+  const pages = Array.from({ length: Math.min(lastPage, 50) - 1 }, (_, i) => i + 2);
+  const rest = await fetchPagesComplete(pages, 8, (p) =>
+    konkonGet(`/novels/${encodeURIComponent(slug)}?page=${p}`));
+  rest.forEach(collect);
   return [...byId.values()];
 }
 

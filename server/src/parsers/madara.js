@@ -1,7 +1,7 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { guardedFetch } from "../fetch/guard.js";
 import { dedupeByUrl, linksFrom } from "../fetch/generic.js";
-import { DEFAULT_HEADERS, PROXIES, buildUrl, getText, httpGet, isIncomplete, looksLikeChallenge, retryTocPage } from "../fetch/http.js";
+import { DEFAULT_HEADERS, PROXIES, buildUrl, getText, httpGet, isIncomplete, looksLikeChallenge, fetchPagesComplete } from "../fetch/http.js";
 
 // --- Madara (WordPress manga/novel theme) family: admin-ajax chapter list ---
 export async function tocMadara(url) {
@@ -24,15 +24,15 @@ export async function tocMadara(url) {
     if (!found.length) return found;
     let totalPages = parseInt(html.match(/Page\s*1\s*of\s*(\d+)/i)?.[1] || "1", 10);
     for (const m of html.matchAll(/data-page="(\d+)"/g)) totalPages = Math.max(totalPages, parseInt(m[1], 10));
-    for (let p = 2; p <= Math.min(totalPages, 400); p++) {
-      found.push(...await retryTocPage(async () => {
-        const more = await request(`${ajaxUrl}?t=${p}`);
-        const links = pick(more);
-        // Only a genuinely empty last page may end the list early.
-        if (!links.length && (p < totalPages || looksLikeChallenge(more))) throw new Error("empty page");
-        return links;
-      }, found.length));
-    }
+    const pages = Array.from({ length: Math.min(totalPages, 400) - 1 }, (_, i) => i + 2);
+    const blocks = await fetchPagesComplete(pages, 8, async (p) => {
+      const more = await request(`${ajaxUrl}?t=${p}`);
+      const links = pick(more);
+      // Only a genuinely empty last page may end the list early.
+      if (!links.length && (p < totalPages || looksLikeChallenge(more))) throw new Error("empty page");
+      return links.length ? more : " ";
+    });
+    for (const b of blocks) found.push(...pick(b));
     return found;
   };
   const ajax = { "X-Requested-With": "XMLHttpRequest" };

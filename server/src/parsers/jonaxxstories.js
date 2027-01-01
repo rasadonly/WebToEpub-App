@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { retryTocPage, smartGetText } from "../fetch/http.js";
+import { fetchPagesComplete, smartGetText } from "../fetch/http.js";
 import { regexLinks } from "../parsers/_shared.js";
 
 // --- JonaxxStories (jonaxxstories.com): a book's landing page carries no
@@ -23,10 +23,9 @@ export async function tocJonaxxStories(startUrl) {
   merge(first);
   let pages = 1;
   for (const m of first.matchAll(new RegExp(`/category/${bookSlug}/page/(\\d+)`, 'g'))) pages = Math.max(pages, parseInt(m[1], 10));
-  for (let p = 2; p <= Math.min(pages, 60); p++) {
-    const html = await retryTocPage(() => smartGetText(`${u.origin}/category/${bookSlug}/page/${p}/`), 1);
-    if (!merge(html)) break;
-  }
+  const pageNums = Array.from({ length: Math.min(pages, 60) - 1 }, (_, i) => i + 2);
+  const htmls = await fetchPagesComplete(pageNums, 8, (p) => smartGetText(`${u.origin}/category/${bookSlug}/page/${p}/`));
+  htmls.forEach((h) => merge(h));
   const num = (x) => {
     const k = x.url.match(/-kabanata-(\d+)/);
     if (k) return parseInt(k[1], 10);

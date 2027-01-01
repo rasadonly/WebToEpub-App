@@ -13,7 +13,7 @@ test("libread: walks the ranges until one adds nothing, in chapter order", async
     [`${BOOK}/3`]: link(11),
   });
   assert.deepEqual(await tocLibread(BOOK), [1, 2, 10, 11].map((n) => ({ url: `${BOOK}/chapter-${n}`, title: `Part ${n}` })));
-  assert.equal(requests.length, 3);
+  assert.ok(requests.length <= 25); // speculative parallel ranges past the end
 });
 
 test("libread: a range that never loads is an error, not a short book", async (t) => {

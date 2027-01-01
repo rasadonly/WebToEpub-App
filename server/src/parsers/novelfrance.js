@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { getJson, retryTocPage } from "../fetch/http.js";
+import { fetchPagesComplete, getJson, retryTocPage } from "../fetch/http.js";
 
 // --- NovelFrance (novelfrance.fr, French, API-only) ---
 // TOC: GET /api/chapters/<slug>?skip=<n>&take=100 returns
@@ -31,15 +31,24 @@ export async function tocNovelFrance(url) {
       });
     }
   };
-  let skip = 0;
-  let total = 0;
-  for (let page = 0; page < 200; page++) {
-    const data = await load(skip, 100);
-    if (data?.total) total = Number(data.total) || total;
-    const chapters = data?.chapters || [];
-    collect(chapters);
-    if (!data?.hasMore || !chapters.length) break;
-    skip += chapters.length;
+  const firstData = await load(0, 100);
+  let total = Number(firstData?.total) || 0;
+  collect(firstData?.chapters || []);
+  if (total > 100 && firstData?.hasMore && (firstData?.chapters || []).length >= 100) {
+    const skips = [];
+    for (let s = 100; s < Math.min(total, 20000); s += 100) skips.push(s);
+    const rest = await fetchPagesComplete(skips, 8, (s) => load(s, 100));
+    for (const d of rest) collect(d?.chapters || []);
+  } else if (firstData?.hasMore) {
+    let skip = (firstData?.chapters || []).length;
+    let data = firstData;
+    for (let page = 0; page < 200 && data?.hasMore && skip; page++) {
+      data = await load(skip, 100);
+      const chapters = data?.chapters || [];
+      collect(chapters);
+      if (!chapters.length) break;
+      skip += chapters.length;
+    }
   }
   // The API's tail paging can miss the last chapter (verified 2026-12-06:
   // skip=3250 returns ch 3250–3260 with hasMore=false while total=3261),

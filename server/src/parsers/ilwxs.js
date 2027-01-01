@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { retryTocPage, smartGetText } from "../fetch/http.js";
+import { fetchPagesComplete, smartGetText } from "../fetch/http.js";
 import { regexLinks } from "../parsers/_shared.js";
 
 // --- Ilwxs mobile (m.ilwxs.com): the book list paginates on the book URL
@@ -25,11 +25,8 @@ export async function tocIlwxsMobile(startUrl) {
   merge(first);
   let lastPage = 1;
   for (const mm of first.matchAll(new RegExp(bookPath.replace('/', '\\/') + '_(\\d+)/', 'g'))) lastPage = Math.max(lastPage, parseInt(mm[1], 10));
-  for (let n = 2; n <= Math.min(lastPage, 200); n++) {
-    let html;
-    html = await retryTocPage(() => smartGetText(`${u.origin}${bookPath}_${n}/`), byUrl.size);
-    if (!html) break;
-    if (!merge(html) && n > lastPage) break;
-  }
+  const pages = Array.from({ length: Math.min(lastPage, 200) - 1 }, (_, i) => i + 2);
+  const htmls = await fetchPagesComplete(pages, 8, (n) => smartGetText(`${u.origin}${bookPath}_${n}/`));
+  htmls.forEach((h) => merge(h));
   return [...byUrl.values()];
 }

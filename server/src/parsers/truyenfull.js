@@ -1,6 +1,6 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { parseHtml, unwrapProxyUrl } from "../fetch/html.js";
-import { smartGetText } from "../fetch/http.js";
+import { fetchPagesComplete, smartGetText } from "../fetch/http.js";
 
 // --- TruyenFull (truyenfull.live) ---
 // Chapter list is paginated at /<slug>/trang-N/, 50 per page (verified
@@ -47,11 +47,12 @@ export async function tocTruyenfull(url) {
     }
   }
   total = Math.min(total, 200);
-  for (let page = 2; page <= total; page++) {
-    const html = await smartGetText(`${base}/trang-${page}/`, 15000, 45000);
-    const doc = parseHtml(html);
-    if (!collect(doc)) break;
-  }
+  // Parallel like NovelFull (1 Jan 2027): sequential full pages put big
+  // books past the live reader's 90 s wait; host pacing still applies.
+  const pages = Array.from({ length: total - 1 }, (_, i) => i + 2);
+  const htmls = await fetchPagesComplete(pages, 8, (page) =>
+    smartGetText(`${base}/trang-${page}/`, 15000, 45000));
+  for (const html of htmls) collect(parseHtml(html));
   if (!byNum.size) throw new Error("TruyenFull: no chapters found");
   return [...byNum.entries()]
     .sort((a, b) => a[0] - b[0])

@@ -25,11 +25,13 @@ export async function tocLibread(startUrl) {
     return added;
   };
   merge(collect(await smartGetText(startUrl), startUrl));
-  for (let n = 2; n <= 80; n++) {
-    let html;
-    html = await retryTocPage(() => smartGetText(`${u.origin}${bookPath}/${n}`), byUrl.size);
-    if (!html) break;
-    if (!merge(collect(html, startUrl))) break;
+  for (let start = 2; start <= 80; start += 8) {
+    const pages = Array.from({ length: Math.min(8, 81 - start) }, (_, i) => start + i);
+    const htmls = await Promise.all(pages.map((n, i) =>
+      retryTocPage(() => smartGetText(`${u.origin}${bookPath}/${n}`).catch((e) => { if (i && e?.status === 404) return ''; throw e; }), byUrl.size)));
+    let added = 0, ended = false;
+    for (const h of htmls) { const n = h ? merge(collect(h, startUrl)) : 0; added += n; if (!n) ended = true; }
+    if (!added || ended) break;
   }
   return [...byUrl.values()].sort((a, b) => chapNum(a.url) - chapNum(b.url));
 }

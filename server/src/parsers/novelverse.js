@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { retryTocPage, smartGetText } from "../fetch/http.js";
+import { fetchPagesComplete, smartGetText } from "../fetch/http.js";
 import { regexLinks } from "../parsers/_shared.js";
 
 // --- NovelVerseTranslations (novelversetranslations.com): the series page
@@ -19,10 +19,9 @@ export async function tocNovelVerseTranslations(startUrl) {
   merge(first);
   let pages = 1;
   for (const m of first.matchAll(/lcp_page0=(\d+)/g)) pages = Math.max(pages, parseInt(m[1], 10));
-  for (let p = 2; p <= Math.min(pages, 60); p++) {
-    const html = await retryTocPage(() => smartGetText(`${base}?lcp_page0=${p}`), 1);
-    if (!merge(html)) break;
-  }
+  const pageNums = Array.from({ length: Math.min(pages, 60) - 1 }, (_, i) => i + 2);
+  const htmls = await fetchPagesComplete(pageNums, 8, (p) => smartGetText(`${base}?lcp_page0=${p}`));
+  htmls.forEach((h) => merge(h));
   const num = (x) => parseInt(x.url.match(/-chapter-(\d+)\/?$/)?.[1] || '0', 10);
   return [...byUrl.values()].sort((a, b) => num(a) - num(b));
 }

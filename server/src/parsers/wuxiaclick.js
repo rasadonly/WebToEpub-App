@@ -1,5 +1,5 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
-import { retryTocPage, smartGetText } from "../fetch/http.js";
+import { fetchPagesComplete, smartGetText } from "../fetch/http.js";
 import { regexLinks } from "../parsers/_shared.js";
 
 // --- Wuxia.click (WuxiaWorld.eu-family software): the book page paginates
@@ -21,11 +21,8 @@ export async function tocWuxiaClick(startUrl) {
   collect(first);
   let maxPage = 1;
   for (const m of first.matchAll(/[?&]page=(\d+)/g)) maxPage = Math.max(maxPage, parseInt(m[1], 10));
-  for (let p = 2; p <= Math.min(maxPage, 80); p++) {
-    let html;
-    html = await retryTocPage(() => smartGetText(`${base}?page=${p}`), byNum.size);
-    if (!html) break;
-    collect(html);
-  }
+  const pages = Array.from({ length: Math.min(maxPage, 80) - 1 }, (_, i) => i + 2);
+  const htmls = await fetchPagesComplete(pages, 8, (p) => smartGetText(`${base}?page=${p}`));
+  htmls.forEach(collect);
   return [...byNum.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 }
