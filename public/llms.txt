@@ -1,8 +1,8 @@
 # LinkToEpub
 
-> Free online web novel to EPUB converter. Paste a table of contents URL and download a clean, device-ready EPUB. Supports 404 novel sites.
+> Free online web novel to EPUB converter. Paste a table of contents URL and download a clean, device-ready EPUB. Supports 408 novel sites.
 
-LinkToEpub is a web app that builds EPUB files on its server. No account or install required. Supports 404 web novel sites, including NovelFull, NovelFire, Scribble Hub, FreeWebNovel and NovelBuddy.
+LinkToEpub is a web app that builds EPUB files on its server. No account or install required. Supports 408 web novel sites, including NovelFull, NovelFire, Scribble Hub, FreeWebNovel and NovelBuddy.
 
 ## Core
 
@@ -15,7 +15,7 @@ LinkToEpub is a web app that builds EPUB files on its server. No account or inst
 
 ## Features
 
-- 404 supported web novel sites
+- 408 supported web novel sites
 - Chapter range selection, reordering, and deletion
 - Custom metadata: title, author, description, cover image, filename
 - Font selection with reader-friendly defaults (Merriweather, Georgia, etc.)

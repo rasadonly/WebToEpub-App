@@ -184,6 +184,22 @@ const Index = () => {
                 q: 'What if my site isn\u2019t supported?',
                 a: 'LinkToEpub includes an AI fallback that automatically detects chapter structure on unsupported sites. Just paste the URL and try \u2014 it works on most novel sites even without an explicit parser.',
               },
+              {
+                q: 'How do I convert a web novel to EPUB online for free?',
+                a: 'Paste the novel\u2019s main-page URL into LinkToEpub and click Fetch Chapters, then Generate EPUB. It is free, needs no account, and the EPUB downloads straight to your device.',
+              },
+              {
+                q: 'How can I download a whole web novel as one EPUB file?',
+                a: 'Paste the table-of-contents URL, leave all chapters selected, and generate the EPUB. LinkToEpub fetches every chapter in order and binds them into a single EPUB file.',
+              },
+              {
+                q: 'How do I convert a NovelFull novel to EPUB for Kindle?',
+                a: 'Copy the novel\u2019s main page URL on NovelFull, paste it into LinkToEpub, fetch chapters and generate the EPUB. Then use Send to Kindle or your Kindle app to read it.',
+              },
+              {
+                q: 'Can I convert only some chapters of a long web novel?',
+                a: 'Yes, set a start and end chapter under advanced options before generating. This splits a huge novel into volumes or downloads only the newest chapters.',
+              },
             ].map(({ q, a }) => (
               <details
                 key={q}
