@@ -51,6 +51,7 @@
 // Wayback/RSS/Firecrawl route below at ~zero added cost; with any
 // working egress/cookie the API gives exact TOC/meta + paid flags.
 import { firecrawlFetchHtml, firecrawlHost, firecrawlRoyalRoadLogin } from "../firecrawlSession.js";
+import { createRoyalRoadCookieStore, rrCookieNeedsRefresh, rrCookieUsable } from "../royalRoadCookieStore.js";
 import { extractChapterFromHtml } from "../fetch/generic.js";
 import https from "node:https";
 import zlib from "node:zlib";
@@ -62,33 +63,70 @@ import { UA } from "../fetch/http.js";
 // Firecrawl browser session with env ROYALROAD_USERNAME/PASSWORD
 // (set by user in host dashboard only; Secure Vault logins cannot be
 // read by the server). Cookie lives in memory only, never logged or
-// persisted; refresh on 403/expiry (~14-day identity cookie), direct
+// persisted encrypted in Supabase (royalRoadCookieStore.js); refresh
+// 3 days before expiry or on 403/session-invalid, direct
 // API+HTML meanwhile, Wayback/Firecrawl fallback unchanged. Paid
 // exclusion stays exact regardless of account state.
 let rrCookie = (process.env.ROYALROAD_COOKIE || "").trim();
-let rrCookieAt = rrCookie ? Date.now() : 0;
-let rrCookieExpiresAt = 0; // from login harvest; 0 = env cookie, age-based
+let rrCookieExpiresAt = 0; // env cookie: unknown expiry, validated by use
+let rrLoadedFromStore = false;
 let rrLoginPromise = null;
 const RR_USER = (process.env.ROYALROAD_USERNAME || "").trim();
 const RR_PASS = process.env.ROYALROAD_PASSWORD || "";
-const RR_COOKIE_MAX_MS = 12 * 24 * 60 * 60 * 1000;
+const rrStore = createRoyalRoadCookieStore();
+
+async function rrLoadStoredCookie() {
+  if (rrLoadedFromStore || !rrStore.configured) return;
+  rrLoadedFromStore = true; // once per process: restarts reuse, never login
+  const stored = await rrStore.load().catch(() => null);
+  if (stored?.cookie && rrCookieUsable(stored.expiresAt)) {
+    rrCookie = stored.cookie; rrCookieExpiresAt = stored.expiresAt;
+    console.log(`royalroad: cached session cookie loaded, expires ${new Date(stored.expiresAt).toISOString().slice(0, 10)}`);
+  }
+}
+
+async function rrRefreshCookie() {
+  // Cross-instance single-flight: only the lock holder logs in.
+  const claimed = await rrStore.claimRefresh().catch(() => false);
+  if (!claimed) {
+    // Another instance is refreshing. Keep using the current cookie
+    // while it is still valid; if it is dead, poll the store briefly
+    // for the winner's fresh cookie instead of logging in ourselves.
+    if (rrCookie && rrCookieUsable(rrCookieExpiresAt)) return rrCookie;
+    for (let i = 0; i < 18; i++) {
+      await new Promise((r) => setTimeout(r, 5000));
+      const stored = await rrStore.load().catch(() => null);
+      if (stored?.cookie && rrCookieUsable(stored.expiresAt) && stored.cookie !== rrCookie) {
+        rrCookie = stored.cookie; rrCookieExpiresAt = stored.expiresAt; apiBlockedUntil = 0;
+        return rrCookie;
+      }
+    }
+    return "";
+  }
+  try {
+    const { cookie, expiresAt } = await firecrawlRoyalRoadLogin(RR_USER, RR_PASS);
+    rrCookie = cookie; rrCookieExpiresAt = expiresAt || 0; apiBlockedUntil = 0;
+    if (expiresAt) await rrStore.save(cookie, expiresAt).catch(() => false);
+    else await rrStore.release();
+    return cookie;
+  } catch (e) {
+    await rrStore.release();
+    throw e;
+  }
+}
 
 async function rrEnsureCookie(force = false) {
-  if (rrCookie && !force) {
-    const fresh = rrCookieExpiresAt
-      ? Date.now() < rrCookieExpiresAt - 24 * 60 * 60 * 1000
-      : Date.now() - rrCookieAt < RR_COOKIE_MAX_MS;
-    if (fresh) return rrCookie;
-  }
-  if (!RR_USER || !RR_PASS) return force ? "" : rrCookie;
+  await rrLoadStoredCookie();
+  if (!force && rrCookie && !rrCookieNeedsRefresh(rrCookieExpiresAt)) return rrCookie;
+  if (!force && rrCookie && !rrCookieExpiresAt) return rrCookie; // env cookie, no known expiry
+  if (!RR_USER || !RR_PASS) return rrCookieUsable(rrCookieExpiresAt) || !rrCookieExpiresAt ? rrCookie : "";
   if (!rrLoginPromise) {
-    rrLoginPromise = firecrawlRoyalRoadLogin(RR_USER, RR_PASS)
-      .then(({ cookie, expiresAt }) => { rrCookie = cookie; rrCookieAt = Date.now(); rrCookieExpiresAt = expiresAt || 0; apiBlockedUntil = 0; return cookie; })
-      .finally(() => { rrLoginPromise = null; });
+    rrLoginPromise = rrRefreshCookie().finally(() => { rrLoginPromise = null; });
   }
-  return rrLoginPromise;
+  try { return await rrLoginPromise; }
+  catch { return rrCookieUsable(rrCookieExpiresAt) ? rrCookie : ""; }
 }
-function rrDropCookie() { rrCookie = ""; rrCookieAt = 0; rrCookieExpiresAt = 0; }
+function rrDropCookie() { rrCookie = ""; rrCookieExpiresAt = 0; rrLoadedFromStore = true; }
 
 // Pure API parse: {meta, items} with paid exclusion exact — only
 // visible && unlocked && !earlyAccess && !exclusive chapters list.

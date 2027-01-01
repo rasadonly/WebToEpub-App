@@ -380,18 +380,23 @@ export async function firecrawlRoyalRoadLogin(username, password) {
   charge(5);
   try {
     const body = `
-await page.goto('https://www.royalroad.com/account/login', { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => null);
+// Scrape already landed on the login page; a second goto + short
+// navigation wait flaked 2/4 locally (1 Jan 2027). Fill directly.
 await page.waitForSelector('#email', { timeout: 20000 });
 await page.fill('#email', ${JSON.stringify(username)});
 await page.fill('#password', ${JSON.stringify(password)});
-await page.check('#remember');
+// RR styles/hides the checkbox inside label.mt-checkbox: page.check()
+// leaves it unchecked (verified live 1 Jan 2027), clicking its label
+// checks it. Only click when unchecked so a pre-checked box is not
+// toggled off, then verify before submit.
+if (!(await page.isChecked('#remember').catch(() => false))) {
+  await page.click('label[for=remember]');
+}
 const remembered = await page.isChecked('#remember').catch(() => false);
 if (!remembered) throw new Error('remember-me not checked');
-await Promise.all([
-  page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => null),
-  page.click('form.form-login-details button[type=submit]'),
-]);
-await page.waitForTimeout(1500);
+await page.click('form.form-login-details button[type=submit]');
+await page.waitForFunction(() => !location.pathname.startsWith('/account/login'), null, { timeout: 30000 }).catch(() => null);
+await page.waitForTimeout(1000);
 const cookies = await page.context().cookies('https://www.royalroad.com');
 return JSON.stringify({ cookies: cookies.map(c => ({ name: c.name, value: c.value, expires: c.expires })) });
 `;
