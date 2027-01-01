@@ -8,7 +8,7 @@ const chapter = { url: 'https://novgo.net/test/chapter-1.html', title: 'Chapter 
 const stream = () => new Response([
   JSON.stringify({ type: 'chapters', items: [chapter] }),
   JSON.stringify({ type: 'meta', title: 'Test book' }),
-  JSON.stringify({ type: 'done' }),
+  JSON.stringify({ type: 'done', total: 1, complete: true }),
   '',
 ].join('\n'));
 
