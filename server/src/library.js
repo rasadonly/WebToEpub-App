@@ -217,7 +217,14 @@ export async function uploadToLibraryWithJobState(buffer, filename, meta, job, s
   const { oid, size } = await runInPool(() => lfsUploadEpub(buffer, path));
 
   const statePath = `${JOB_STATE_PREFIX}${job.id}.json`;
-  const stateContent = Buffer.from(JSON.stringify({ job: publicJob(job), spec }), "utf8").toString("base64");
+  // The library path is known before the commit, and this state file is
+  // committed atomically with the EPUB — so record the library link in
+  // the durable job state. Without it a restart restored done jobs with
+  // no local file (ephemeral disk) and no libraryUrl, and their download
+  // 404'd even though the book was in the library (1 Jan 2027).
+  const urls = libraryEpubUrls(path);
+  const durableJob = { ...job, libraryUrl: urls.url, libraryPageUrl: urls.pageUrl, libraryPath: path, libraryStatus: "saved" };
+  const stateContent = Buffer.from(JSON.stringify({ job: publicJob(durableJob), spec }), "utf8").toString("base64");
   const lines = [
     JSON.stringify({
       key: "header",
@@ -234,7 +241,7 @@ export async function uploadToLibraryWithJobState(buffer, filename, meta, job, s
 
   await hfCommit(lines, `Add ${meta.title || base} + job state`);
 
-  return libraryEpubUrls(path);
+  return urls;
 }
 
 /** Downloads one library file (used to inspect the copy already stored). */

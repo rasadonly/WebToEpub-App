@@ -11,3 +11,33 @@ export function sendEpub(res, file, filename = "book.epub") {
       .json({ error: "EPUB download unavailable. Please convert the book again." });
   });
 }
+// A deploy/restart wipes the dyno disk, so a restored done job often has
+// no local EPUB even though its library copy exists. Match that copy
+// exactly: same byte size and same normalized filename base (library
+// names carry a -ch<N> marker and random suffix). Exact-size matching
+// prevents serving a different edition/copy of the same title.
+function normalizeBase(name) {
+  return String(name || "")
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/\.epub$/i, "")
+    .replace(/-ch\d+-[a-z0-9]{6}$/i, "")
+    .replace(/-[a-z0-9]{6}$/i, "")
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+export function findLibraryCopy(job, index) {
+  if (!job?.filename || !Number(job.size) || !Array.isArray(index?.f)) return null;
+  const wanted = normalizeBase(job.filename);
+  if (!wanted) return null;
+  const matches = index.f.filter(([path, size]) =>
+    Number(size) === Number(job.size) &&
+    String(path).toLowerCase().endsWith(".epub") &&
+    normalizeBase(String(path).split("/").pop()) === wanted
+  );
+  return matches.length ? matches[matches.length - 1][0] : null;
+}
+
+export function libraryDownloadUrl(repo, path) {
+  return `https://huggingface.co/datasets/${repo}/resolve/main/${String(path).split("/").map(encodeURIComponent).join("/")}?download=true`;
+}

@@ -4,7 +4,7 @@ import express from "express";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { sendEpub } from "./src/download.js";
+import { sendEpub, findLibraryCopy, libraryDownloadUrl } from "./src/download.js";
 import { buildEpub } from "./src/epub.js";
 
 async function downloadFixture(t, filename, missing = false) {
@@ -52,4 +52,15 @@ test("missing completed file returns a useful 404 instead of an unhandled stream
   const { response } = await downloadFixture(t, "book.epub", true);
   assert.equal(response.status, 404);
   assert.match((await response.json()).error, /convert the book again/);
+});
+test("restored done job finds its exact library copy after restart", () => {
+  const job = { filename: "murim_in_my_hometown.epub", size: 1363814 };
+  const idx = { repo: "prasaduser/webtoepub-library", f: [
+    ["books/2026-12-08/murim_login-daodi9.epub", 3869234],
+    ["books/2027-01-01/murim_in_my_hometown-ch181-gz2v8p.epub", 1363814],
+    ["books/2027-01-01/murim_in_my_hometown-ch181-aaaaaa.epub", 999],
+  ]};
+  assert.equal(findLibraryCopy(job, idx), "books/2027-01-01/murim_in_my_hometown-ch181-gz2v8p.epub");
+  assert.equal(findLibraryCopy({ ...job, size: 42 }, idx), null);
+  assert.match(libraryDownloadUrl(idx.repo, "books/2027-01-01/a b.epub"), /a%20b\.epub\?download=true$/);
 });

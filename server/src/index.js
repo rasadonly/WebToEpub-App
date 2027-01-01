@@ -40,7 +40,7 @@ import { newJobTelemetry, withJobTelemetry, finishJobTelemetry, telemetryTotals,
 import { buildEpub, sanitizeFilename, writeChapterFile, missingChapterContent, countEpubChapters, epubTitle } from "./epub.js";
 import { createWorkPool, DEFAULT_MAX_ACTIVE_JOBS } from "./workPool.js";
 import { uploadToLibrary, uploadToLibraryWithJobState, libraryEnabled, deleteFromLibrary, downloadFromLibrary, saveJobState, saveJobStatesBatch, deleteJobState, listJobStates } from "./library.js";
-import { sendEpub } from "./download.js";
+import { sendEpub, findLibraryCopy, libraryDownloadUrl } from "./download.js";
 import { ownsJob } from "./jobOwner.js";
 import { dropFromLibraryIndex, getLibraryIndex, startLibraryIndex, refreshLibraryIndex } from "./libraryIndex.js";
 
@@ -1821,6 +1821,7 @@ async function finishConvertedJob(job, { file, metadata, tocUrl, packedChapters,
       .then((up) => {
         job.libraryUrl = up.url;
         job.libraryPageUrl = up.pageUrl;
+        job.libraryPath = up.path;
         job.libraryStatus = "saved";
         // Done state already saved by the combined commit — drop the
         // safety-net checkpoint so it costs no extra commit. Local
@@ -2066,18 +2067,36 @@ app.post("/api/jobs/:id/cancel", express.json(), async (req, res) => {
   res.json(publicJob(job));
 });
 
-app.get("/api/jobs/:id/download", (req, res) => {
+app.get("/api/jobs/:id/download", async (req, res) => {
   const job = jobs.get(req.params.id);
   // Raw jobs also download when done_with_errors: the EPUB exists
   // (translated chapters + a notes page for the failed ones) and
   // refusing it would hide a usable book. Main jobs keep the
   // strict "done" rule.
   const downloadable =
-    job && job.file && (job.status === "done" || (job.kind === "raw" && job.status === "done_with_errors"));
+    job && (job.status === "done" || (job.kind === "raw" && job.status === "done_with_errors"));
   if (!downloadable) {
     return res.status(404).json({ error: "epub not ready" });
   }
-  sendEpub(res, job.file, job.filename);
+  if (job.file && fs.existsSync(job.file)) {
+    return sendEpub(res, job.file, job.filename);
+  }
+  // Local file gone (deploy/restart wipes the dyno disk): serve the
+  // library copy instead of 404ing a finished job. Prefer the recorded
+  // link; older restored jobs have none, so match the library index by
+  // exact size + filename and cache the link on the job.
+  if (job.libraryUrl) return res.redirect(302, job.libraryUrl);
+  try {
+    const idx = await getLibraryIndex();
+    const path = findLibraryCopy(job, idx);
+    if (path && idx?.repo) {
+      job.libraryPath = path;
+      job.libraryUrl = libraryDownloadUrl(idx.repo, path);
+      job.libraryStatus = "saved";
+      return res.redirect(302, job.libraryUrl);
+    }
+  } catch { /* fall through to the honest 404 below */ }
+  return res.status(404).json({ error: "EPUB download unavailable. Please convert the book again." });
 });
 
 // ---- /raw: direct-to-HF architecture (2026-11-01) ----------------
