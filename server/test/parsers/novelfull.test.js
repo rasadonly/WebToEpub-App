@@ -30,6 +30,29 @@ test("novelfull: a list page that stays unreachable is an error, not a short boo
   await assert.rejects(tocNovelFull(BOOK), /1 of 1 pages could not be loaded/);
 });
 
+test("novelfull: big books read the site's chapter-list endpoint, not full pages", async (t) => {
+  // Monster Paradise (1 Jan 2027): 49 full pages took ~96 s, past the live
+  // reader's 90 s server wait; /ajax-chapter-list answers rows alone.
+  const rows = (...ns) => ns.map((n) => `<li><a href="/demo/chapter-${n}.html">Chapter ${n}</a></li>`).join("");
+  const requests = mockSite(t, {
+    [BOOK]: `<div id="list-chapter" data-novel-id="218" data-total-page="3" data-total-chapters="5" data-list-url="/ajax-chapter-list"><ul id="idData">${rows(1, 2)}</ul></div>`,
+    [`${SITE}/ajax-chapter-list?novelId=218&page=2`]: { code: 200, html: rows(3, 4) },
+    [`${SITE}/ajax-chapter-list?novelId=218&page=3`]: { code: 200, html: rows(5) },
+  });
+  assert.deepEqual(await tocNovelFull(BOOK), expected(1, 2, 3, 4, 5));
+  assert.ok(!requests.some((r) => r.url.includes("per-page")), "no full-page crawl");
+});
+
+test("novelfull: a refused chapter-list endpoint falls back to full pages", async (t) => {
+  const rows = (...ns) => ns.map((n) => `<li><a href="/demo/chapter-${n}.html">Chapter ${n}</a></li>`).join("");
+  mockSite(t, {
+    [BOOK]: `<div id="list-chapter" data-novel-id="218" data-total-page="2" data-total-chapters="3" data-list-url="/ajax-chapter-list"><ul id="idData">${rows(1, 2)}</ul></div>`,
+    [`${SITE}/ajax-chapter-list?novelId=218&page=2`]: { code: 404, html: "", message: "Novel not found." },
+    [`${BOOK}?page=2&per-page=50`]: list(3),
+  });
+  assert.deepEqual(await tocNovelFull(BOOK), expected(1, 2, 3));
+});
+
 test("novelfull: a last-page link without data-page does not lead past the end", async (t) => {
   const requests = mockSite(t, {
     [BOOK]: `${list(1)}<li class="last"><a href="/demo.html?page=2">Last</a></li>`,

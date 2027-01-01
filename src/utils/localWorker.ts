@@ -444,11 +444,17 @@ async function tocNovelFull(
 ): Promise<string[]> {
   const html = await getText(url);
   const doc = parseHtml(html);
-  let limit = 1;
+  // The chapter-list block names the site's own list endpoint
+  // (/ajax-chapter-list?novelId=<id>&page=<n>, ~13 KB of rows) instead of
+  // the whole book page (~107 KB); big books crawled full pages past the
+  // live reader's server wait (Monster Paradise, 1 Jan 2027).
+  const listEl = doc.querySelector("#list-chapter[data-novel-id]");
+  const novelId = listEl?.getAttribute("data-novel-id") || "";
+  let limit = parseInt(listEl?.getAttribute("data-total-page") || "", 10) || 1;
   const options = doc.querySelectorAll("#indexselect option");
   if (options.length > 0) {
-    limit = options.length;
-  } else {
+    limit = Math.max(limit, options.length);
+  } else if (limit <= 1) {
     const lastPageEl = doc.querySelector("li.last a");
     if (lastPageEl) {
       const rawHref = unwrapProxyUrl(lastPageEl.getAttribute("href") || "");
@@ -479,15 +485,30 @@ async function tocNovelFull(
   if (onBatch && firstBatch.length > 0) onBatch(firstBatch);
 
   if (limit > 1) {
-    // Fetch pages 2..limit in parallel, then emit as they resolve.
+    // Fetch pages 2..limit in parallel, then emit as they resolve. The
+    // site's list endpoint answers each page alone; full pages are the
+    // fallback when it refuses.
+    const listPath = listEl?.getAttribute("data-list-url") || "/ajax-chapter-list";
     const pageUrls: string[] = [];
-    for (let i = 2; i <= limit; i++) pageUrls.push(`${url}?page=${i}&per-page=50`);
+    for (let i = 2; i <= limit; i++) {
+      pageUrls.push(novelId
+        ? `${origin}${listPath}?novelId=${encodeURIComponent(novelId)}&page=${i}`
+        : `${url}?page=${i}&per-page=50`);
+    }
     await Promise.all(
-      pageUrls.map(async (u) => {
+      pageUrls.map(async (u, idx) => {
         try {
-          const h = await getText(u);
-          if (!h) return;
-          const batch = collectPage(h);
+          let batch: ChapterLink[] = [];
+          if (novelId) {
+            const data = await getJson(u);
+            if (data?.code === 200 && data.html) {
+              batch = collectPage(`<ul id="idData">${data.html}</ul>`);
+            }
+          }
+          if (!batch.length) {
+            const h = await getText(`${url}?page=${idx + 2}&per-page=50`);
+            if (h) batch = collectPage(h);
+          }
           batch.forEach(c => results.push(c.url));
           if (onBatch && batch.length > 0) onBatch(batch);
         } catch { /* skip */ }

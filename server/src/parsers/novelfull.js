@@ -5,11 +5,20 @@ import { fetchPagesComplete, getText } from "../fetch/http.js";
 export async function tocNovelFull(url) {
   const html = await getText(url);
   const doc = parseHtml(html);
-  let limit = 1;
+  // The chapter-list block names the site's own list endpoint and totals:
+  // /ajax-chapter-list?novelId=<id>&page=<n> answers with just that page's
+  // <li> rows (~13 KB) instead of the whole book page (~107 KB). A big book
+  // (Monster Paradise: 1,935 chapters, 49 pages) took ~96 s crawling full
+  // pages — past the live reader's 90 s server wait, so the reader failed
+  // while the EPUB job (no such wait) worked (1 Jan 2027).
+  const listEl = doc.querySelector("#list-chapter[data-novel-id]");
+  const novelId = listEl?.getAttribute("data-novel-id") || "";
+  const totalChapters = parseInt(listEl?.getAttribute("data-total-chapters") || "", 10) || 0;
+  let limit = parseInt(listEl?.getAttribute("data-total-page") || "", 10) || 1;
   const options = doc.querySelectorAll("#indexselect option");
   if (options.length > 0) {
-    limit = options.length;
-  } else {
+    limit = Math.max(limit, options.length);
+  } else if (limit <= 1) {
     const lastPageEl = doc.querySelector("li.last a");
     if (lastPageEl) {
       const rawHref = unwrapProxyUrl(lastPageEl.getAttribute("href") || "");
@@ -32,6 +41,27 @@ export async function tocNovelFull(url) {
     return items;
   };
   const results = collect(html);
+  if (limit <= 1) return results;
+
+  if (novelId) {
+    try {
+      const listPath = listEl.getAttribute("data-list-url") || "/ajax-chapter-list";
+      const urls = [];
+      for (let i = 2; i <= limit; i++) {
+        urls.push(`${origin}${listPath}?novelId=${encodeURIComponent(novelId)}&page=${i}`);
+      }
+      const bodies = await fetchPagesComplete(urls, 8, (u) => getText(u));
+      const items = [...results];
+      for (const body of bodies) {
+        const data = JSON.parse(body);
+        if (data?.code !== 200 || !data.html) throw new Error("chapter list endpoint refused");
+        items.push(...collect(`<ul id="idData">${data.html}</ul>`));
+      }
+      // A short answer is not the book: fall through to the full pages.
+      if (!totalChapters || items.length >= totalChapters) return items;
+    } catch { /* full-page crawl below */ }
+  }
+
   const urls = [];
   for (let i = 2; i <= limit; i++) urls.push(`${url}?page=${i}&per-page=50`);
   const htmls = await fetchPagesComplete(urls, 8, (u) => getText(u));

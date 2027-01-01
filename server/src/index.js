@@ -1000,15 +1000,26 @@ app.post("/api/proxy", express.raw({ type: "*/*", limit: "2mb" }), async (req, r
 // client falls back from the stream to /api/toc whenever the stream errors
 // or stalls; without this, that fallback re-crawls every TOC page (and every
 // site request) from scratch seconds after the first crawl finished.
-const tocCache = new Map(); // key -> { at, promise }
+const tocCache = new Map(); // key -> { at, promise, settled }
 function getTocCached(url, selector) {
   const key = `${url}\n${selector || ""}`;
   const hit = tocCache.get(key);
-  if (hit && Date.now() - hit.at < 60_000) return hit.promise;
-  const promise = Promise.all([fetchChapterLinks(url, selector), fetchBookMeta(url)]).then(
+  // A crawl still running is always shared, however long it takes: expiring
+  // it at 60 s made a second caller (reader + converter on the same big
+  // book) start a duplicate crawl that slowed both (novelfull.net
+  // Monster Paradise, 1 Jan 2027). The 60 s reuse window runs from when
+  // the crawl finished, not from when it started.
+  if (hit && (!hit.settled || Date.now() - hit.at < 60_000)) return hit.promise;
+  const entry = { at: Date.now(), promise: null, settled: false };
+  entry.promise = Promise.all([fetchChapterLinks(url, selector), fetchBookMeta(url)]).then(
     ([chapters, meta]) => ({ chapters, meta })
   );
-  tocCache.set(key, { at: Date.now(), promise });
+  const promise = entry.promise;
+  tocCache.set(key, entry);
+  promise.then(
+    () => { entry.settled = true; entry.at = Date.now(); },
+    () => { entry.settled = true; }
+  );
   // A failed crawl is only worth reusing for ~10s (long enough for the
   // client's immediate fallback, short enough not to mask a recovery).
   promise.catch(() => {
