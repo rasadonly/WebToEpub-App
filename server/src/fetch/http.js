@@ -708,7 +708,10 @@ export async function httpGet(url, extra = {}, timeoutMs = 7000, opts = {}) {
             // itself (novgo.net's rate-limit wall carried no challenge
             // markers, so it never taught pacing and every sweep hammered
             // the wall again). Other statuses still need the markers.
-            let wall = r.status === 429;
+            // Bare 401/403 with no markers is still a wall when every
+            // route fails (indowebnovel.com 2 Jan 2027: plain HTTP 401,
+            // blocked=false, so Firecrawl TOC fallback never fired).
+            let wall = r.status === 429 || r.status === 401 || r.status === 403;
             try {
               const body = await r.text();
               if (looksLikeChallenge(body) || /blocked by anti-bot|anti-bot protection/i.test(body.slice(0, 5000))) {

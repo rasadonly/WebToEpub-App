@@ -272,11 +272,11 @@ export function renderWrapper(spec) {
   const L = [];
   L.push('"use strict";', "");
   L.push(`${GENERATED_MARKER} by scripts/sync-registry.mjs — do not edit by hand.`);
-  L.push(`// One ultimate parser for ${spec.domain}: declarative spec lives in the`);
+  L.push(`// One ultimate parser for ${[spec.domain, ...(spec.aliases || [])].sort().join(", ")}: declarative spec lives in the`);
   L.push(`// registry entry (conversion.pluginSpec); server selectors in siteConfig.`);
   L.push(`// Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs`);
   L.push("");
-  L.push(`parserFactory.register(${q(spec.domain)}, () => new ${spec.className}());`);
+  for (const domain of [spec.domain, ...(spec.aliases || [])].sort()) L.push(`parserFactory.register(${q(domain)}, () => new ${spec.className}());`);
   L.push("");
   L.push(`class ${spec.className} extends ${spec.baseClass ?? "Parser"} {`);
   L.push("    constructor() {", "        super();");

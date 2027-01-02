@@ -46,6 +46,19 @@ test("readnovel: joins every list page in the site's order, without buttons or o
   assert.equal(requests.length, 3);
 });
 
+test("readnovel: emits opening chapters for the live reader before later pages", async (t) => {
+  const newest = list(link(5, "Five"));
+  mockSite(t, {
+    [`${BOOK}.html`]: newest + list(link(1, "One"), link(2, "Two")) + pager(3),
+    [`${BOOK}.html?p=2`]: newest + list(link(3, "Three"), link(4, "Four")),
+    [`${BOOK}.html?p=3`]: newest,
+  });
+  const batches = [];
+  const items = await tocReadNovel(`${BOOK}.html`, { emit: (batch) => batches.push(batch.map((i) => i.title)) });
+  assert.deepEqual(batches[0], ["One", "Two"]);
+  assert.deepEqual(items.map((i) => i.title), ["One", "Two", "Three", "Four", "Five"]);
+});
+
 test("readnovel: keeps chapters whose name has no number, or repeats one", async (t) => {
   const urls = ["chapter0-prologue", "chapter1-chapter-1-a", "chapter2-chapter-1-b"].map((p) => `${BOOK}/${p}.html`);
   mockSite(t, { [`${BOOK}.html`]: list(...urls.toReversed().map((u) => `<li><a href="${new URL(u).pathname}">X</a></li>`)) });

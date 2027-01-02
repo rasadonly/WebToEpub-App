@@ -6,11 +6,11 @@
   "counts": {
    "domains": 825,
    "supported": 408,
-   "siteConfigs": 193,
+   "siteConfigs": 194,
    "pluginParserFiles": 320,
-   "pluginRegisteredDomains": 432,
+   "pluginRegisteredDomains": 433,
    "pluginDeadSiteDomains": 11,
-   "engineSearchHosts": 65,
+   "engineSearchHosts": 66,
    "serverSearchFns": 38,
    "searchRoutes": 37,
    "searchWrappers": 38,
@@ -18,20 +18,20 @@
    "proxyMapFrontendKeys": 440,
    "popupParserScripts": 320,
    "liveReaderParserScripts": 320,
-   "firecrawlHosts": 10,
+   "firecrawlHosts": 12,
    "localWorkerDomains": 14,
    "localWorkerKeys": 15,
    "duplicateCounts": {
     "single-plugin": 249,
-    "generic-only": 305,
+    "generic-only": 304,
     "custom-superset": 121,
     "single-custom": 69,
-    "exact-duplicate": 78,
+    "exact-duplicate": 79,
     "single-config": 2,
     "partial-overlap": 1
    },
    "customHandlerDomains": 190,
-   "generatedWrappers": 39,
+   "generatedWrappers": 40,
    "customInventory": {
     "siteKeyRules": 99,
     "majorSiteRules": 72,
@@ -14823,54 +14823,12 @@
    "domain": "indowebnovel.com",
    "supported": true,
    "conversion": {
-    "owner": "generic-fallback",
-    "customFetcher": false,
-    "custom": null,
-    "siteConfig": null,
-    "pluginParserFiles": [],
-    "pluginDeadSite": false,
-    "localWorker": false,
-    "localWorkerKey": null,
-    "soleBrowserFallback": false,
-    "neverDelete": false,
-    "frontendSiteConfig": false,
-    "configPluginOverlap": null,
-    "duplicateClass": "generic-only"
-   },
-   "search": {
-    "engine": false,
-    "serverFns": []
-   },
-   "liveReader": {
-    "serverFirst": true,
-    "tocMode": "generic",
-    "readerBudgetMs": 25000,
-    "paced": false,
-    "pluginInPopupList": false,
-    "pluginInLiveReaderList": false
-   },
-   "proxies": {
-    "server": null,
-    "frontend": null
-   },
-   "flags": {
-    "firecrawl": false,
-    "herokuOnly": false,
-    "altareProxy": false,
-    "backendSupported": false,
-    "inSupportedHostsTs": true
-   }
-  },
-  "indowebnovel.id": {
-   "domain": "indowebnovel.id",
-   "supported": true,
-   "conversion": {
     "owner": "site-config",
     "customFetcher": false,
     "custom": null,
     "pluginSpec": {
      "className": "IndowebnovelParser",
-     "domain": "indowebnovel.id",
+     "domain": "indowebnovel.com",
      "toc": {
       "menuSelectors": [
        "ul.series-chapterlists",
@@ -14907,7 +14865,10 @@
       "selector": ".lightnovel-info, .lightnovel-synopsis",
       "slice": null
      },
-     "cleanInfoRemove": "script"
+     "cleanInfoRemove": "script",
+     "aliases": [
+      "indowebnovel.id"
+     ]
     },
     "generatedWrapper": true,
     "siteConfig": {
@@ -14976,7 +14937,132 @@
     "frontend": null
    },
    "flags": {
-    "firecrawl": false,
+    "firecrawl": true,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "indowebnovel.id": {
+   "domain": "indowebnovel.id",
+   "supported": true,
+   "conversion": {
+    "owner": "site-config",
+    "customFetcher": false,
+    "custom": null,
+    "pluginSpec": {
+     "className": "IndowebnovelParser",
+     "domain": "indowebnovel.id",
+     "toc": {
+      "menuSelectors": [
+       "ul.series-chapterlists",
+       "div.lightnovel-episode"
+      ],
+      "adjustTitle": {
+       "stripPattern": "\\r\\n|\\r|\\n|Bahasa Indonesia",
+       "marker": "Chapter"
+      },
+      "reverse": true
+     },
+     "content": {
+      "selectors": [
+       "div#content",
+       "div.entry-content"
+      ],
+      "classNameFallback": {
+       "tag": "div",
+       "className": "123"
+      }
+     },
+     "title": {
+      "selector": "h1.entry-title",
+      "textContent": false
+     },
+     "chapterTitle": {
+      "selector": "h1.entry-title",
+      "textContent": false
+     },
+     "cover": {
+      "selector": "div.lightnovel-thumb"
+     },
+     "infoNodes": {
+      "selector": ".lightnovel-info, .lightnovel-synopsis",
+      "slice": null
+     },
+     "cleanInfoRemove": "script",
+     "aliases": [
+      "indowebnovel.com"
+     ]
+    },
+    "generatedWrapper": true,
+    "siteConfig": {
+     "parser": "IndowebnovelParser",
+     "toc": [
+      "ul.series-chapterlists a",
+      "div.lightnovel-episode a"
+     ],
+     "content": [
+      "div#content",
+      "div.entry-content"
+     ]
+    },
+    "pluginParserFiles": [
+     "IndowebnovelParser.js"
+    ],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": {
+     "inheritedClasses": [
+      "Parser"
+     ],
+     "toc": [
+      {
+       "sel": "ul.series-chapterlists a",
+       "matchedIn": "derived-subclass"
+      },
+      {
+       "sel": "div.lightnovel-episode a",
+       "matchedIn": "derived-subclass"
+      }
+     ],
+     "content": [
+      {
+       "sel": "div#content",
+       "matchedIn": "subclass"
+      },
+      {
+       "sel": "div.entry-content",
+       "matchedIn": "subclass"
+      }
+     ],
+     "contentOverall": "full",
+     "overall": "full"
+    },
+    "duplicateClass": "exact-duplicate"
+   },
+   "search": {
+    "engine": true,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "tocMode": "generic",
+    "readerBudgetMs": 25000,
+    "paced": false,
+    "pluginInPopupList": true,
+    "pluginInLiveReaderList": true
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": true,
     "herokuOnly": false,
     "altareProxy": false,
     "backendSupported": false,

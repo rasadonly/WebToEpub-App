@@ -1,10 +1,11 @@
 "use strict";
 
 // GENERATED from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit by hand.
-// One ultimate parser for indowebnovel.id: declarative spec lives in the
+// One ultimate parser for indowebnovel.com, indowebnovel.id: declarative spec lives in the
 // registry entry (conversion.pluginSpec); server selectors in siteConfig.
 // Change the registry, then: node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
 
+parserFactory.register("indowebnovel.com", () => new IndowebnovelParser());
 parserFactory.register("indowebnovel.id", () => new IndowebnovelParser());
 
 class IndowebnovelParser extends Parser {

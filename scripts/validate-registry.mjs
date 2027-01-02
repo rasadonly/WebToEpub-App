@@ -469,7 +469,7 @@ if (bIdx >= 0) {
     const src = file && parserFiles.includes(file) ? read(join(parsersDir, file)) : "";
     const isGenerated = src.includes(GENERATED_MARKER);
     const candidate = !!c.siteConfig && !c.customFetcher &&
-      c.pluginParserFiles?.length === 1 && fileDomainCount.get(file) === 1 &&
+      c.pluginParserFiles?.length === 1 && (fileDomainCount.get(file) === 1 || c.generatedWrapper) &&
       c.configPluginOverlap?.overall === "full";
     if (c.generatedWrapper) wrapperCount++;
     if (candidate && !("pluginSpec" in c))

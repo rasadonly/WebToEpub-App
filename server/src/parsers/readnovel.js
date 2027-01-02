@@ -17,7 +17,7 @@ export function readnovelNovelPrefix(url) {
 // above its own run, so chapters are collected by address and ordered by the
 // site's own index (/chapter149-chapter-150.html -> 149). That index is unique;
 // the number in the name can drift from it or be missing.
-export async function tocReadNovel(tocUrl) {
+export async function tocReadNovel(tocUrl, ctx = null) {
   const np = readnovelNovelPrefix(tocUrl);
   if (!np)
     throw new Error("ReadNovel: could not read the novel path from the URL");
@@ -46,9 +46,31 @@ export async function tocReadNovel(tocUrl) {
     if (page) lastPage = Math.max(lastPage, Number(page[1]));
   }
   const pages = Array.from({ length: lastPage - 1 }, (_, i) => i + 2);
+  // Live reader: emit the contiguous opening run as soon as it is known.
+  // List pages repeat the newest chapters, so only indexes forming an
+  // unbroken prefix may preview; the returned list stays complete/sorted.
+  let emittedThrough = -1;
+  const emitPrefix = () => {
+    const sorted = [...byUrl.values()].sort((a, b) => a.index - b.index);
+    const fresh = [];
+    for (const item of sorted) {
+      if (item.index <= emittedThrough) continue;
+      const expected = fresh.length ? fresh[fresh.length - 1].index + 1
+        : emittedThrough >= 0 ? emittedThrough + 1 : item.index;
+      if (item.index !== expected) break;
+      fresh.push(item);
+    }
+    if (!fresh.length) return;
+    emittedThrough = fresh[fresh.length - 1].index;
+    try { ctx?.emit?.(fresh.map(({ url, title }) => ({ url, title })), { pagesTotal: lastPage }); } catch { /* preview only */ }
+  };
+  emitPrefix();
   // A page without chapters is not the list (block or error page): count it as failed.
-  await fetchPagesComplete(pages, 8, async (p) =>
-    collect(parseHtml(await smartGetText(`${novelPageUrl}?p=${p}`, 15000, 45000))));
+  await fetchPagesComplete(pages, 8, async (p) => {
+    const found = collect(parseHtml(await smartGetText(`${novelPageUrl}?p=${p}`, 15000, 45000)));
+    emitPrefix();
+    return found;
+  });
   return [...byUrl.values()]
     .sort((a, b) => a.index - b.index)
     .map(({ url, title }) => ({ url, title }));

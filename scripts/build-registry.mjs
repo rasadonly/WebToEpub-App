@@ -212,8 +212,10 @@ function pluginSpecFor(domain, pluginFiles, customRecord, custom, overlap) {
   const config = siteConfigs[domain];
   if (!config || custom || pluginFiles.length !== 1) return {};
   const file = pluginFiles[0];
-  if (fileDomainCount.get(file) !== 1) return {};
   const src = read(join(parsersDir, file));
+  // Alias domains sharing one generated wrapper (indowebnovel .com/.id):
+  // keep each domain's spec; sync renders one file registering both.
+  if (fileDomainCount.get(file) !== 1 && !src.includes(GENERATED_MARKER)) return {};
   // Exact batch: candidate = single-domain file + full config/plugin
   // overlap (verbatim, derived container+anchor, base-class, or
   // server-fallback forms — see plugin-overlap.mjs). Hand-vs-generated
