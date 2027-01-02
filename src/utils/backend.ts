@@ -835,6 +835,17 @@ export async function searchBakaTsukiBooks(
   return data?.results || [];
 }
 
+/** Search mtl-novel.com catalogue on the server (generated, Step 9). */
+export async function searchMtlNovelBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/mtlnovel/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
 /** Search translation sites catalogue on the server (generated, Step 9). */
 export async function searchBookListBooks(
   query: string,

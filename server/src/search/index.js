@@ -46,6 +46,7 @@ import { searchMasseffect2 } from "./masseffect2.js";
 import { searchBookList } from "./booklist.js";
 import { searchFictionLive } from "./fictionlive.js";
 import { searchBakaTsuki } from "./bakatsuki.js";
+import { searchMtlNovel } from "./mtlnovel.js";
 
 export const SEARCH_SITES = [
   { slug: "noveli", domain: "noveli.to", fn: searchNoveli },
@@ -84,6 +85,7 @@ export const SEARCH_SITES = [
   { slug: "masseffect2", domain: "masseffect2.in", fn: searchMasseffect2 },
   { slug: "fictionlive", domain: "fiction.live", fn: searchFictionLive },
   { slug: "bakatsuki", domain: "baka-tsuki.org", fn: searchBakaTsuki },
+  { slug: "mtlnovel", domain: "mtl-novel.com", fn: searchMtlNovel },
   // Many small sites in one: their books are in bookList.json.
   { slug: "booklist", domain: "translation sites", fn: searchBookList },
 ];

@@ -37,6 +37,7 @@ import {
   searchMasseffect2Books,
   searchFictionLiveBooks,
   searchBakaTsukiBooks,
+  searchMtlNovelBooks,
   searchBookListBooks,
   type NoveliSearchResult,
 } from "./backend";
@@ -84,5 +85,6 @@ export const SERVER_SEARCHES: ServerSearch[] = [
   { domain: "masseffect2.in", search: searchMasseffect2Books },
   { domain: "fiction.live", search: searchFictionLiveBooks },
   { domain: "baka-tsuki.org", search: searchBakaTsukiBooks },
+  { domain: "mtl-novel.com", search: searchMtlNovelBooks },
   { domain: "translation sites", search: searchBookListBooks },
 ];

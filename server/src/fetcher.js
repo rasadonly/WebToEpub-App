@@ -159,7 +159,7 @@ import { tocHoneyfeed } from "./parsers/honeyfeed.js";
 import { tocMtlnovel } from "./parsers/mtlnovel.js";
 import { bodyWntl, tocWntl } from "./parsers/wntl.js";
 import { bodyNovelnow, tocNovelnow } from "./parsers/novelnow.js";
-import { tocMtlNovel } from "./parsers/mtl-novel.js";
+import { bodyMtlNovel, metaMtlNovel, tocMtlNovel } from "./parsers/mtl-novel.js";
 import { bodyNovelight, tocNovelight } from "./parsers/novelight.js";
 // bodyNoveli recurses into dispatch via parsers/_shared.js (no import cycle).
 setFetchChapterContent(fetchChapterContent);
@@ -1186,6 +1186,8 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyWntl(chapterUrl);
       case "novelnow":
         return bodyNovelnow(chapterUrl);
+      case "mtlnovelcom":
+        return bodyMtlNovel(chapterUrl);
 
       default:
         usedGeneric = true;
@@ -1469,6 +1471,17 @@ export async function fetchBookMeta(tocUrl) {
   try {
     if (new URL(tocUrl).hostname.includes("readnovel.eu")) {
       const meta = await readnovelEuMeta(tocUrl);
+      if (meta?.title) return meta;
+    }
+  } catch {
+    /* fall through to HTML scraping */
+  }
+  // mtl-novel.com: generic meta picked a chapter title as the author and
+  // no cover (lazy-loaded data-src); read the info table instead. The
+  // parser also normalizes slash-less/chapter URLs the site 403s.
+  try {
+    if (new URL(tocUrl).hostname.includes("mtl-novel.com")) {
+      const meta = await metaMtlNovel(tocUrl);
       if (meta?.title) return meta;
     }
   } catch {

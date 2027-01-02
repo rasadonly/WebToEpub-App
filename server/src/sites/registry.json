@@ -11,9 +11,9 @@
    "pluginRegisteredDomains": 433,
    "pluginDeadSiteDomains": 11,
    "engineSearchHosts": 66,
-   "serverSearchFns": 38,
-   "searchRoutes": 37,
-   "searchWrappers": 38,
+   "serverSearchFns": 39,
+   "searchRoutes": 38,
+   "searchWrappers": 39,
    "proxyMapServerKeys": 440,
    "proxyMapFrontendKeys": 440,
    "popupParserScripts": 320,
@@ -36,9 +36,9 @@
     "siteKeyRules": 99,
     "majorSiteRules": 72,
     "tocHandlerKeys": 141,
-    "bodyHandlerKeys": 75,
+    "bodyHandlerKeys": 76,
     "majorBodySelectorKeys": 87,
-    "metaRules": 11,
+    "metaRules": 12,
     "throttlePatterns": 17,
     "cfProtectedPatterns": 14
    }
@@ -345,6 +345,7 @@
    "searchMasseffect2",
    "searchMediaminer",
    "searchMidnightwhispers",
+   "searchMtlNovel",
    "searchMtt",
    "searchMvlempyr",
    "searchNarutofic",
@@ -384,6 +385,7 @@
    "/api/masseffect2/search",
    "/api/mediaminer/search",
    "/api/midnightwhispers/search",
+   "/api/mtlnovel/search",
    "/api/mtt/search",
    "/api/mvlempyr/search",
    "/api/narutofic/search",
@@ -446,6 +448,7 @@
    "searchMasseffect2Books",
    "searchFictionLiveBooks",
    "searchBakaTsukiBooks",
+   "searchMtlNovelBooks",
    "searchBookListBooks"
   ],
   "sites": [
@@ -700,6 +703,13 @@
     "fn": "searchBakaTsuki",
     "wrapper": "searchBakaTsukiBooks",
     "route": "/api/bakatsuki/search"
+   },
+   {
+    "slug": "mtlnovel",
+    "domain": "mtl-novel.com",
+    "fn": "searchMtlNovel",
+    "wrapper": "searchMtlNovelBooks",
+    "route": "/api/mtlnovel/search"
    },
    {
     "slug": "booklist",
@@ -22889,9 +22899,9 @@
     "custom": {
      "key": "mtlnovelcom",
      "tocFn": "tocMtlNovel",
-     "bodyFn": null,
+     "bodyFn": "bodyMtlNovel",
      "bodySelector": null,
-     "metaFn": null,
+     "metaFn": "realmreadMeta",
      "throttled": false,
      "cfProtected": false
     },
@@ -22908,7 +22918,9 @@
    },
    "search": {
     "engine": true,
-    "serverFns": []
+    "serverFns": [
+     "searchMtlNovel"
+    ]
    },
    "liveReader": {
     "serverFirst": true,
