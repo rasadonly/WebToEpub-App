@@ -804,7 +804,9 @@ export default function ConversionForm({ showHeading = true, onSubmit, isConvert
             )}
 
             {/* No results */}
-            <LibrarySuggestion query={isUrlLike(cleanUrl(tocUrl)) ? metadata.title : lastQuery} />
+            {/* Live typed query, not only the submitted one: library matches
+                appear while typing and a re-search retries the lookup. */}
+            <LibrarySuggestion query={isUrlLike(cleanUrl(tocUrl)) ? metadata.title : trimmed} />
 
             {!isSearching && lastQuery && searchResults.length === 0 && (
               <Card className="mt-4 p-4 text-center text-sm text-muted-foreground border border-border">

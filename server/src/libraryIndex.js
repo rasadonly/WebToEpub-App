@@ -101,3 +101,61 @@ export function startLibraryIndex() {
   refreshLibraryIndex();
   setInterval(refreshLibraryIndex, REFRESH_MS).unref();
 }
+
+/** Normalised title/query for library matching (mirrors librarySearch.ts). */
+export function normaliseLibrarySearch(value) {
+  return String(value || "").normalize("NFKC").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\.(epub|txt)$/i, "")
+    .replace(/[\u2019'`]/g, "")
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, " ")
+    .trim();
+}
+
+function librarySearchScore(bookTitle, wanted) {
+  const title = normaliseLibrarySearch(bookTitle);
+  const query = normaliseLibrarySearch(wanted);
+  if (!title || !query || title.length < 3 || query.length < 3) return 0;
+  if (title === query) return 1;
+  if (title.includes(query)) return 0.85;
+  if (query.includes(title) && title.length / query.length >= 0.75) return 0.85;
+  const titleWords = new Set(title.split(" ").filter((w) => w.length > 1));
+  const queryWords = query.split(" ").filter((w) => w.length > 1);
+  if (queryWords.length < 2) return 0;
+  const hits = queryWords.filter((w) => titleWords.has(w)).length;
+  // Every query word present (any order / extra title words) is a match
+  // even when the title is much longer than the query.
+  if (hits === queryWords.length) return 0.8;
+  return hits / Math.max(queryWords.length, titleWords.size);
+}
+
+/** Top library matches for a search-panel query, biggest copy per title.
+ *  The panel used to download the whole ~5 MB / 57k-book list on the
+ *  phone and score it locally; any failure/timeout silently showed no
+ *  matches. This answers from the server index in one tiny response. */
+export function searchLibraryMatches(files, query, titleFromPath, limit = 3) {
+  const best = new Map();
+  for (const [path, size] of files || []) {
+    if (!/\.epub(\.txt)?$/i.test(path)) continue;
+    if (typeof size === "number" && size < 100 * 1024) continue;
+    const title = titleFromPath(path);
+    const score = librarySearchScore(title, query);
+    if (score < 0.75) continue;
+    const chapters = Number((path.match(/-ch(\d+)-[a-z0-9]{6}\.epub(\.txt)?$/i) || [])[1]) || undefined;
+    const date = (path.match(/books\/(\d{4}-\d{2}-\d{2})\//) || [])[1];
+    const book = {
+      path, title: title.replace(/\b\w/g, (c) => c.toUpperCase()), size: typeof size === "number" ? size : undefined,
+      chapters, uploadedAt: date ? `${date}T00:00:00Z` : undefined, score,
+    };
+    const key = normaliseLibrarySearch(title).replace(/\s/g, "") || path;
+    const cur = best.get(key);
+    const better = !cur || score > cur.score ||
+      (score === cur.score && ((chapters || 0) > (cur.chapters || 0) ||
+        ((chapters || 0) === (cur.chapters || 0) && (book.size || 0) > (cur.size || 0))));
+    if (better) best.set(key, book);
+  }
+  return [...best.values()]
+    .sort((a, b) => b.score - a.score || (b.size || 0) - (a.size || 0))
+    .slice(0, limit);
+}
+

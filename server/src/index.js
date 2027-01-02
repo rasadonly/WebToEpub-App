@@ -44,7 +44,7 @@ import { createWorkPool, DEFAULT_MAX_ACTIVE_JOBS } from "./workPool.js";
 import { uploadToLibrary, uploadToLibraryWithJobState, libraryEnabled, deleteFromLibrary, downloadFromLibrary, saveJobState, saveJobStatesBatch, deleteJobState, listJobStates } from "./library.js";
 import { sendEpub, findLibraryCopy, libraryDownloadUrl } from "./download.js";
 import { ownsJob } from "./jobOwner.js";
-import { dropFromLibraryIndex, getLibraryIndex, startLibraryIndex, refreshLibraryIndex } from "./libraryIndex.js";
+import { dropFromLibraryIndex, getLibraryIndex, startLibraryIndex, refreshLibraryIndex, searchLibraryMatches, normaliseLibrarySearch } from "./libraryIndex.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -382,6 +382,19 @@ function titleFromLibraryPath(p) {
       .trim()
   );
 }
+
+app.get("/api/library/search", async (req, res) => {
+  const q = String(req.query.q || "").trim().slice(0, 200);
+  if (normaliseLibrarySearch(q).length < 3) return res.json({ books: [] });
+  try {
+    const idx = await getLibraryIndex();
+    if (!idx) return res.status(503).json({ error: "library list not ready" });
+    res.set("Cache-Control", "public, max-age=60");
+    res.json({ repo: idx.repo, books: searchLibraryMatches(idx.f, q, titleFromLibraryPath) });
+  } catch (e) {
+    res.status(503).json({ error: String(e?.message || e) });
+  }
+});
 
 /** All stored EPUBs whose derived title matches the given book title. */
 async function findLibraryCopies(title) {

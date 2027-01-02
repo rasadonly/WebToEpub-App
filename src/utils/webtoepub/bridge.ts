@@ -1279,12 +1279,41 @@ function refreshCommunity(): Promise<LibraryBook[]> {
     } else {
       try { // Paths + sizes only (~2 MB for 30k books) so it fits browser storage.
         const f = b.map((x) => [(x.handle as { epubPath: string }).epubPath, x.size ?? null]);
-        const at = Date.now(); localStorage.setItem(COMMUNITY_LS_KEY, JSON.stringify({ at, repo: HF_COMMUNITY_REPO_ID, f })); persistedMemo = { at, books: b }; } catch { /* quota */ }
+        const at = Date.now(); persistedMemo = { at, books: b }; localStorage.setItem(COMMUNITY_LS_KEY, JSON.stringify({ at, repo: HF_COMMUNITY_REPO_ID, f })); } catch { /* quota */ }
     }
     return b;
   }, (e) => { communityCache = null; throw e; });
   communityCache = { at: Date.now(), books };
   return books;
+}
+
+/** Search-panel matches from the server index: one tiny response instead
+ *  of downloading the whole ~5 MB / 57k-book list on the phone, where any
+ *  failure or timeout silently showed no library matches at all.
+ *  Throws when the endpoint is unavailable so callers can fall back. */
+export async function librarySearchCommunity(query: string): Promise<LibraryBook[]> {
+  const base = getBackendUrl();
+  if (!base) throw new Error('no backend');
+  const r = await withTimeout(
+    `${base}/api/library/search?q=${encodeURIComponent(query)}`, {}, 10_000,
+  );
+  if (!r.ok) throw new Error(`library search ${r.status}`);
+  const d = (await r.json()) as {
+    repo?: string;
+    books?: { path: string; title: string; size?: number; chapters?: number; uploadedAt?: string }[];
+  };
+  if (!Array.isArray(d?.books)) throw new Error('library search: bad response');
+  return d.books.map((b) => ({
+    id: `${d.repo || HF_COMMUNITY_REPO_ID}:${b.path}`,
+    title: b.title,
+    author: '',
+    description: '',
+    size: b.size,
+    chapters: b.chapters,
+    uploadedAt: b.uploadedAt,
+    handle: { epubPath: b.path, repoId: d.repo || HF_COMMUNITY_REPO_ID },
+    source: 'hf' as const,
+  }));
 }
 
 /** Instant from saved copy (refreshes in background); otherwise fetches. */

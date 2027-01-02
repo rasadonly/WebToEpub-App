@@ -3,7 +3,7 @@ import { Download, Loader2, X, CheckCircle2, Sparkles, BookOpen, Database, Calen
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { LibraryBook, libraryGetCommunity, libraryDownloadHF } from '@/utils/webtoepub/bridge';
+import { LibraryBook, libraryGetCommunity, librarySearchCommunity, libraryDownloadHF } from '@/utils/webtoepub/bridge';
 import { normalizeBookSearch as norm, libraryMatchScore as matchScore } from '@/utils/librarySearch';
 import { openLibraryBookInReader } from '@/utils/readLibraryBook';
 
@@ -18,6 +18,7 @@ export default function LibrarySuggestion({ query }: Props) {
   const { toast } = useToast();
 
   useEffect(() => {
+    if (dismissed && dismissed !== query) setDismissed('');
     const q = query.trim();
     if (norm(q).length < 3) { setMatches([]); return; }
     let alive = true;
@@ -30,15 +31,23 @@ export default function LibrarySuggestion({ query }: Props) {
       .map((x) => x.b);
 
     const t = window.setTimeout(() => {
-      libraryGetCommunity((updated) => {
-        if (alive) setMatches(score(updated));
-      })
-        .then((books) => { if (alive) setMatches(score(books)); })
-        .catch(() => alive && setMatches([]));
+      // Server index search first (tiny response). The old route scored
+      // the whole 57k-book list locally; on a phone that download/parse
+      // failing or timing out silently hid every library match.
+      librarySearchCommunity(q)
+        .then((books) => { if (alive) setMatches(books); })
+        .catch(() => {
+          if (!alive) return;
+          libraryGetCommunity((updated) => {
+            if (alive) setMatches(score(updated));
+          })
+            .then((books) => { if (alive) setMatches(score(books)); })
+            .catch(() => alive && setMatches([]));
+        });
     }, 400);
 
     return () => { alive = false; window.clearTimeout(t); };
-  }, [query]);
+  }, [query, dismissed]);
 
   if (!matches.length || dismissed === query) return null;
 
