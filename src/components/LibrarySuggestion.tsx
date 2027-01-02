@@ -7,6 +7,12 @@ import { LibraryBook, libraryGetCommunity, librarySearchCommunity, libraryDownlo
 import { normalizeBookSearch as norm, libraryMatchScore as matchScore } from '@/utils/librarySearch';
 import { openLibraryBookInReader } from '@/utils/readLibraryBook';
 
+function titleToHue(title: string) {
+  let hash = 0;
+  for (let i = 0; i < title.length; i++) hash = Math.imul(31, hash) + title.charCodeAt(i) | 0;
+  return Math.abs(hash) % 360;
+}
+
 interface Props {
   query: string;
 }
@@ -104,35 +110,41 @@ export default function LibrarySuggestion({ query }: Props) {
         {matches.map((b) => {
           const state = downloading[b.id];
           return (
-            <div key={b.id} className="p-3 rounded-xl bg-background border border-border hover:border-primary/30 transition-all min-w-0">
-              {/* Title on its own full line, size/date under it, buttons below —
-                  nothing beside the name to cramp it. */}
-              <p className="text-base sm:text-lg font-semibold leading-snug break-words text-foreground" title={b.title}>{b.title}</p>
+            <div key={b.id} className="flex gap-3 p-3 rounded-xl bg-background border border-border shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-primary/30 transition-all min-w-0">
+              {/* Small single first-letter tile — only name/info exist, no cover art */}
+              <div
+                aria-hidden="true"
+                className="w-11 h-11 shrink-0 rounded-lg flex items-center justify-center font-display font-semibold text-lg text-white/95 select-none"
+                style={{ background: `linear-gradient(140deg, hsl(${titleToHue(b.title)}deg 45% 32%), hsl(${(titleToHue(b.title) + 40) % 360}deg 50% 18%))` }}
+              >
+                {(b.title.trim()[0] || '?').toUpperCase()}
+              </div>
+              <div className="flex-1 min-w-0 flex flex-col">
+              <p className="text-[15px] font-semibold leading-snug break-words text-foreground" title={b.title}>{b.title}</p>
               {(b.size || b.uploadedAt) && (
-                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm text-muted-foreground">
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
                   {b.size ? (
                     <span className="inline-flex items-center gap-1 shrink-0 tabular-nums">
-                      <Database className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Database className="w-3 h-3" aria-hidden="true" />
                       {(b.size / 1_048_576).toFixed(1)} MB
                     </span>
                   ) : null}
-                  {b.size && b.uploadedAt ? <span aria-hidden="true">|</span> : null}
+                  {b.size && b.uploadedAt ? <span aria-hidden="true">•</span> : null}
                   {b.uploadedAt ? (
                     <span className="inline-flex items-center gap-1 shrink-0">
-                      <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
+                      <CalendarDays className="w-3 h-3" aria-hidden="true" />
                       {formatDate(b.uploadedAt)}
                     </span>
                   ) : null}
                 </div>
               )}
-              <div className="mt-2.5 flex gap-2">
+              <div className="mt-2 flex gap-2 w-full">
                 <Button
                   type="button"
                   onClick={() => download(b)}
                   disabled={!!state}
-                  variant={state === 'done' ? 'outline' : 'outline'}
                   aria-label={`Download ${b.title}`}
-                  className={`flex-1 min-w-0 h-10 rounded-xl px-1.5 text-[13px] sm:text-sm font-semibold gap-1 ${state === 'done' ? 'text-green-600 border-green-600/30' : 'border-primary/40 text-primary hover:bg-primary hover:text-primary-foreground'}`}
+                  className={`flex-1 min-w-0 h-[34px] rounded-lg px-2 text-[12.5px] font-medium gap-1.5 [&_svg]:size-3.5 ${state === 'done' ? 'bg-success text-success-foreground hover:bg-success hover:text-success-foreground' : ''}`}
                 >
                   {state === 'loading' && <Loader2 className="animate-spin" />}
                   {state === 'done' && <CheckCircle2 />}
@@ -144,11 +156,13 @@ export default function LibrarySuggestion({ query }: Props) {
                   onClick={() => read(b)}
                   disabled={!!state}
                   aria-label={`Read ${b.title}`}
-                  className="flex-1 min-w-0 h-10 rounded-xl px-1.5 text-[13px] sm:text-sm font-semibold gap-1"
+                  variant="outline"
+                  className="flex-1 min-w-0 h-[34px] rounded-lg px-2 text-[12.5px] font-medium gap-1.5 border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 hover:text-primary [&_svg]:size-3.5"
                 >
                   <BookOpen />
                   <span className="truncate">Read EPUB</span>
                 </Button>
+              </div>
               </div>
             </div>
           );

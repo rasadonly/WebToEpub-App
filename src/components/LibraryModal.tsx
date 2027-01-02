@@ -84,14 +84,14 @@ function formatDate(iso?: string) {
 /* ── Skeleton row placeholder ──────────────────────────────── */
 function SkeletonCard() {
   return (
-    <div className="flex flex-col gap-3 p-3 rounded-xl bg-card border border-border animate-pulse">
-      <div className="w-14 h-[4.5rem] sm:w-16 sm:h-20 rounded-xl bg-muted shrink-0" />
+    <div className="flex gap-3 p-3 rounded-xl bg-card border border-border animate-pulse">
+      <div className="w-11 h-11 rounded-lg bg-muted shrink-0" />
       <div className="flex-1 min-w-0 space-y-2">
         <div className="h-4 bg-muted rounded w-4/5" />
         <div className="h-3 bg-muted rounded w-2/5" />
-        <div className="flex gap-2 pt-1">
-          <div className="h-10 flex-1 bg-muted rounded-xl" />
-          <div className="h-10 flex-1 bg-muted rounded-xl" />
+        <div className="flex gap-2 pt-0.5">
+          <div className="h-[34px] flex-1 bg-muted rounded-lg" />
+          <div className="h-[34px] flex-1 bg-muted rounded-lg" />
         </div>
       </div>
     </div>
@@ -135,11 +135,10 @@ interface BookCardProps {
   const hasCover = Boolean(book.coverUrl) && !imgFailed;
 
   return (
-    <div className="group flex flex-col gap-3 p-3 rounded-xl bg-card border border-border hover:border-primary/40 hover:bg-muted/30 transition-colors min-w-0">
-      <div className="flex gap-3 min-w-0">
-      {/* Compact monogram chip (no cover art in this library) */}
+    <div className="group flex gap-3 p-3 rounded-xl bg-card border border-border shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-primary/40 hover:bg-muted/30 transition-colors min-w-0">
+      {/* Small single first-letter tile — only name/info exist, no cover art */}
       <div
-        className="w-14 h-[4.5rem] sm:w-16 sm:h-20 shrink-0 rounded-xl relative overflow-hidden flex items-center justify-center"
+        className="w-11 h-11 shrink-0 rounded-lg relative overflow-hidden flex items-center justify-center"
         style={{ background: `linear-gradient(140deg, hsl(${hue}deg 45% 32%), hsl(${hueEnd}deg 50% 18%))` }}
       >
         {hasCover ? (
@@ -151,7 +150,7 @@ interface BookCardProps {
             onError={() => setImgFailed(true)}
           />
         ) : (
-          <span aria-hidden="true" className="font-display font-bold text-2xl text-white/90 select-none">
+          <span aria-hidden="true" className="font-display font-semibold text-lg text-white/95 select-none">
             {(cleanTitle.trim()[0] || '?').toUpperCase()}
           </span>
         )}
@@ -160,10 +159,10 @@ interface BookCardProps {
       {/* Title on its own full line, size/date under it, buttons below —
           nothing beside the name to cramp it. */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <h3 className="font-sans font-semibold text-base sm:text-lg tracking-normal leading-snug break-words" title={book.title}>
+        <h3 className="font-sans font-semibold text-[15px] tracking-normal leading-snug break-words" title={book.title}>
           {cleanTitle}
         </h3>
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm text-muted-foreground min-w-0">
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground min-w-0">
           {chapterLabel && (
             <span className="shrink-0 px-1.5 py-px rounded bg-primary/10 text-primary font-semibold tabular-nums">
               {chapterLabel}
@@ -171,14 +170,14 @@ interface BookCardProps {
           )}
           {book.size !== undefined && (
             <span className="inline-flex items-center gap-1 shrink-0 tabular-nums">
-              <Database className="w-3.5 h-3.5" aria-hidden="true" />
+              <Database className="w-3 h-3" aria-hidden="true" />
               {formatSize(book.size)}
             </span>
           )}
-          {book.size !== undefined && book.uploadedAt && <span aria-hidden="true">|</span>}
+          {book.size !== undefined && book.uploadedAt && <span aria-hidden="true">•</span>}
           {book.uploadedAt && (
             <span className="inline-flex items-center gap-1 shrink-0">
-              <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
+              <CalendarDays className="w-3 h-3" aria-hidden="true" />
               {formatDate(book.uploadedAt)}
             </span>
           )}
@@ -193,20 +192,15 @@ interface BookCardProps {
           </div>
         )}
 
-      </div>
-      </div>
-
-      <div className="flex gap-2 w-full">
+      <div className="mt-2 flex gap-2 w-full">
           <Button
             type="button"
             onClick={handleClick}
             disabled={state === 'loading'}
             aria-label={`Download ${book.title}`}
-            variant="outline"
             className={cn(
-              'flex-1 min-w-0 h-10 rounded-xl px-2 text-sm font-semibold gap-1.5',
-              state === 'idle' && 'border-primary/40 text-primary hover:bg-primary hover:text-primary-foreground',
-              state === 'done' && 'border-success bg-success text-success-foreground hover:bg-success hover:text-success-foreground',
+              'flex-1 min-w-0 h-[34px] rounded-lg px-2 text-[12.5px] font-medium gap-1.5 [&_svg]:size-3.5',
+              state === 'done' && 'bg-success text-success-foreground hover:bg-success hover:text-success-foreground',
             )}
           >
             {state === 'loading' && progress > 0 && <span className="tabular-nums">{progress}%</span>}
@@ -220,13 +214,13 @@ interface BookCardProps {
             onClick={handleRead}
             disabled={state === 'loading'}
             aria-label={`Read ${book.title}`}
-            className="flex-1 min-w-0 h-10 rounded-xl px-2 text-sm font-semibold gap-1.5"
+            variant="outline"
+            className="flex-1 min-w-0 h-[34px] rounded-lg px-2 text-[12.5px] font-medium gap-1.5 border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 hover:text-primary [&_svg]:size-3.5"
           >
             <BookOpen />
-            <span className="truncate">
-              'Read EPUB'
-            </span>
+            <span className="truncate">Read EPUB</span>
           </Button>
+      </div>
       </div>
     </div>
   );
