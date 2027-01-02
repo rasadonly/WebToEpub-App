@@ -10,19 +10,36 @@
 // before Firecrawl's 600 s cap. Fetches queue per host and batch (up to 5
 // URLs per interact call) to stay under the free tier's 10 req/min.
 //
-// Cost control: estimated credits (1 per scrape + ~1 per 30 s of session
-// time, measured 2026-12-21) are counted against a monthly cap persisted in
-// JOB_STATE_DIR. At the cap the route refuses honestly instead of spending.
+// Cost control: estimated credits (enhanced scrape 5 + unlock 2 + ~1 per
+// 30 s of session time, measured 2026-12-21) are counted against a monthly
+// cap, metered per host, persisted in JOB_STATE_DIR and — when Supabase is
+// configured — in a shared counter row (firecrawlCapStore.js) so restarts
+// do not wipe it and Heroku + Northflank share one cap. At the cap the
+// route refuses honestly instead of spending.
 
 import fs from "node:fs";
 import path from "node:path";
+import { recordFirecrawl } from "./telemetry.js";
+import { createFirecrawlCapStore } from "./firecrawlCapStore.js";
+// Import graph: telemetry.js and firecrawlCapStore.js import nothing from
+// this module (telemetry imports only node:async_hooks), and fetch/http.js
+// importing both this module and telemetry creates no cycle.
 
 const API = "https://api.firecrawl.dev";
 const KEY = (process.env.FIRECRAWL_API_KEY || "").trim();
 const CAP = Number.isFinite(Number(process.env.FIRECRAWL_CREDIT_CAP)) && Number(process.env.FIRECRAWL_CREDIT_CAP) > 0 ? Number(process.env.FIRECRAWL_CREDIT_CAP) : 900;
 const PACING_MS = Number.isFinite(Number(process.env.FIRECRAWL_PACING_MS)) && Number(process.env.FIRECRAWL_PACING_MS) >= 0 ? Number(process.env.FIRECRAWL_PACING_MS) : 4000;
 const ROTATE_MS = 9 * 60 * 1000;
-const IDLE_CLOSE_MS = 10 * 60 * 1000;
+// Idle close (2 Jan 2027 audit): session time bills ~1 credit per 30 s,
+// so an idle session tail costs ~2 credits/min. Reopening costs ~7
+// credits (enhanced scrape 5 + unlock 2) before any chapter lands.
+// Breakeven: 7 / 2 ≈ 3.5 min of idle — keeping a session past that only
+// pays if reuse is near-certain, which the old 10 min assumed and the
+// fanmtl burn (5 jobs, 0 done, ~98 credits in a night) disproved.
+// 120 s caps the wasted tail at ~4 credits while still covering the
+// gap between a job's chapter batches / a quick follow-up job; a reuse
+// after 2-3.5 min idle costs at most ~3 credits extra vs staying open.
+const IDLE_CLOSE_MS = Number.isFinite(Number(process.env.FIRECRAWL_IDLE_CLOSE_MS)) && Number(process.env.FIRECRAWL_IDLE_CLOSE_MS) > 0 ? Number(process.env.FIRECRAWL_IDLE_CLOSE_MS) : 120000;
 // fanmtl cluster added 2026-12-21: Cloudflare-walled on Heroku and Altare
 // egress alike; Firecrawl session conversion verified 5/5.
 // novelcool.com added 22 Dec 2026: chapters wall after ~25 fetches.
@@ -60,12 +77,27 @@ export function firecrawlHost(host) {
 }
 
 // --- credit accounting ------------------------------------------------------
+// Per-host metering (2 Jan 2027): every charge names its host and kind
+// (scrape|unlock|time|reunlock|rr-login|scrapeHtml) so spend can be
+// attributed — the audit that prompted this could only guess which host
+// burned the credits. byHost[host] = { credits, sessions, scrapes,
+// fetches, chapters }: sessions = session opens (kind scrape), scrapes =
+// enhanced scrapes bought, fetches = in-page fetches attempted (plus
+// successful scrapeHtml pages), chapters = fetches that resolved with
+// usable HTML. Persisted in the credit file; the shared Supabase counter
+// tracks total + per-host credits only (its RPC takes just a credit delta).
 const stateDir = process.env.JOB_STATE_DIR || "/tmp";
 const creditFile = path.join(stateDir, "firecrawl-credits.json");
-let creditState = { month: "", credits: 0 };
+let creditState = { month: "", credits: 0, byHost: {} };
 try {
   const parsed = JSON.parse(fs.readFileSync(creditFile, "utf8"));
-  if (parsed && typeof parsed.month === "string" && Number.isFinite(parsed.credits)) creditState = parsed;
+  if (parsed && typeof parsed.month === "string" && Number.isFinite(parsed.credits)) {
+    creditState = {
+      month: parsed.month,
+      credits: parsed.credits,
+      byHost: parsed.byHost && typeof parsed.byHost === "object" ? parsed.byHost : {},
+    };
+  }
 } catch { /* first run */ }
 
 function monthKey() {
@@ -73,10 +105,48 @@ function monthKey() {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-function charge(credits) {
-  const m = monthKey();
-  if (creditState.month !== m) creditState = { month: m, credits: 0 };
-  creditState.credits += credits;
+function normHost(host) {
+  return String(host || "unknown").toLowerCase().replace(/^www\./, "") || "unknown";
+}
+
+function hostEntry(byHost, host) {
+  const h = normHost(host);
+  const e = byHost[h] || (byHost[h] = { credits: 0, sessions: 0, scrapes: 0, fetches: 0, chapters: 0 });
+  for (const k of ["credits", "sessions", "scrapes", "fetches", "chapters"]) {
+    if (!Number.isFinite(e[k])) e[k] = 0;
+  }
+  return e;
+}
+
+/**
+ * Pure metering step (exported for tests): apply one charge to a byHost
+ * map. Counter defaults by kind — scrape: +1 session, +1 scrape;
+ * scrapeHtml: +1 scrape; rr-login: +1 scrape (its second, interact,
+ * charge passes counts { scrapes: 0, fetch: false }); unlock/time/
+ * reunlock: credits only. `counts` overrides any of
+ * { sessions, scrapes, fetches, chapters, fetch }.
+ */
+export function meterFirecrawlCharge(byHost, credits, host, kind, counts = {}) {
+  const e = hostEntry(byHost, host);
+  const n = Number(credits);
+  // Exempt charges (Royal Road cookie refresh, user rule 2 Jan 2027:
+  // "No cap for RR") are metered separately and never count toward
+  // the cap total.
+  if (Number.isFinite(n) && n > 0) {
+    if (counts.exempt) e.exemptCredits = (Number.isFinite(e.exemptCredits) ? e.exemptCredits : 0) + n;
+    else e.credits += n;
+  }
+  const dflt = kind === "scrape" ? { sessions: 1, scrapes: 1 }
+    : kind === "scrapeHtml" || kind === "rr-login" ? { scrapes: 1 }
+    : {};
+  for (const k of ["sessions", "scrapes", "fetches", "chapters"]) {
+    const v = counts[k] ?? dflt[k] ?? 0;
+    if (Number.isFinite(v) && v) e[k] += v;
+  }
+  return e;
+}
+
+function persistCredits() {
   try {
     fs.mkdirSync(stateDir, { recursive: true });
     const tmp = creditFile + ".tmp";
@@ -85,9 +155,109 @@ function charge(credits) {
   } catch { /* accounting must never break fetching */ }
 }
 
+let remoteKnown = { month: monthKey(), credits: 0 };
+
+function rollMonth() {
+  const m = monthKey();
+  if (creditState.month !== m) {
+    creditState = { month: m, credits: 0, byHost: {} };
+    remoteKnown = { month: m, credits: 0 };
+  }
+  return m;
+}
+
+// Shared persistent counter (Supabase). Best effort throughout: when
+// unconfigured or failing, behaviour is exactly the old file-only
+// counter. remoteKnown is the highest shared total this process has
+// seen for the month (from the boot load or a charge RPC); the cap
+// check uses max(local, remoteKnown) so another backend's spend counts
+// against this backend's cap too.
+const capStore = createFirecrawlCapStore();
+
+function adoptRemote(month, total, byHost) {
+  if (month !== monthKey() || !Number.isFinite(total)) return;
+  if (remoteKnown.month !== month) remoteKnown = { month, credits: 0 };
+  if (total > remoteKnown.credits) remoteKnown.credits = total;
+  rollMonth();
+  let changed = false;
+  if (total > creditState.credits) {
+    // Adopt the shared total as the local base: the RPC takes deltas,
+    // so the next local charge + RPC increment stay in step, and the
+    // file now survives a restart with the global figure.
+    creditState.credits = total;
+    changed = true;
+  }
+  if (byHost && typeof byHost === "object") {
+    for (const [h, v] of Object.entries(byHost)) {
+      const remoteCredits = Number(v?.credits);
+      if (Number.isFinite(remoteCredits)) {
+        const e = hostEntry(creditState.byHost, h);
+        if (remoteCredits > e.credits) { e.credits = remoteCredits; changed = true; }
+      }
+    }
+  }
+  if (changed) persistCredits();
+}
+
+// Boot load: pick up the shared month total (other backend's spend,
+// pre-restart spend) without blocking module import or fetching.
+if (capStore.configured) {
+  const m = monthKey();
+  capStore.load(m)
+    .then((row) => { if (row) adoptRemote(row.month, row.credits, row.byHost); })
+    .catch(() => {});
+}
+
+function charge(credits, host, kind, counts = {}) {
+  const m = rollMonth();
+  const n = Number(credits);
+  if (!Number.isFinite(n) || n < 0) return;
+  // Exempt (RR cookie refresh): metered + telemetered, but neither
+  // the local cap total nor the shared counter ever sees it.
+  if (!counts.exempt) creditState.credits += n;
+  meterFirecrawlCharge(creditState.byHost, n, host, kind, counts);
+  persistCredits();
+  recordFirecrawl(normHost(host), n, kind, { fetch: counts.fetch });
+  if (n > 0 && !counts.exempt && capStore.configured) {
+    // Fire-and-forget: memory + file are already updated, the fetch
+    // path never waits on (or throws from) the shared counter.
+    capStore.charge(m, n, normHost(host))
+      .then((total) => { if (total != null) adoptRemote(m, total); })
+      .catch(() => {});
+  }
+}
+
+// Fetch/chapter counts carry no credits, so they update memory + file
+// only (the shared counter's by_host tracks credits; see migration).
+function noteFetches(host, fetches, chapters) {
+  rollMonth();
+  const e = hostEntry(creditState.byHost, host);
+  if (Number.isFinite(fetches) && fetches) e.fetches += fetches;
+  if (Number.isFinite(chapters) && chapters) e.chapters += chapters;
+  persistCredits();
+}
+
 function capLeft() {
-  if (creditState.month !== monthKey()) return CAP;
-  return CAP - creditState.credits;
+  const m = monthKey();
+  if (creditState.month !== m) return CAP;
+  const remote = remoteKnown.month === m ? remoteKnown.credits : 0;
+  return CAP - Math.max(creditState.credits, remote);
+}
+
+/** Snapshot for admin/telemetry surfaces: { month, credits, cap, capLeft, byHost }.
+ *  credits is max(local, shared-known) — the figure the cap enforces. */
+export function firecrawlUsage() {
+  const m = monthKey();
+  const local = creditState.month === m ? creditState.credits : 0;
+  const remote = remoteKnown.month === m ? remoteKnown.credits : 0;
+  const credits = Math.max(local, remote);
+  return {
+    month: m,
+    credits,
+    cap: CAP,
+    capLeft: CAP - credits,
+    byHost: creditState.month === m ? structuredClone(creditState.byHost) : {},
+  };
 }
 
 // --- API --------------------------------------------------------------------
@@ -179,12 +349,25 @@ async function openSession(host, sampleUrl) {
     e.code = "FIRECRAWL_CAP";
     throw e;
   }
-  const { status, json } = await api("POST", "/v2/scrape", {
-    url: sampleUrl, formats: ["rawHtml"], proxy: "enhanced", waitFor: 5000, timeout: 90000,
-  });
-  const scrapeId = json?.data?.metadata?.scrapeId;
+  // One bounded retry on a Firecrawl-side 5xx (indowebnovel.com scrapes
+  // 500 intermittently, 2 Jan 2027): a single transient 500 used to kill
+  // the whole job's route. Only 5xx retries — 4xx (auth/cap/bad URL)
+  // would fail identically. Charge model: 5 credits per attempt that
+  // returns a scrapeId (a session we can use); a failed attempt charges
+  // 0 in our estimate. If Firecrawl bills failed enhanced scrapes, the
+  // estimate undercounts by ≤5 per such failure — bounded by the one
+  // retry, and the cap headroom above absorbs it.
+  let status, json, scrapeId;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    ({ status, json } = await api("POST", "/v2/scrape", {
+      url: sampleUrl, formats: ["rawHtml"], proxy: "enhanced", waitFor: 5000, timeout: 90000,
+    }));
+    scrapeId = json?.data?.metadata?.scrapeId;
+    if (scrapeId || status < 500 || attempt === 1) break;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
   if (!scrapeId) throw blockedError(`Firecrawl scrape failed (HTTP ${status})`);
-  charge(5); // enhanced-proxy scrape
+  charge(5, host, "scrape"); // enhanced-proxy scrape
   const sess = {
     host, scrapeId, createdAt: Date.now(), lastUsed: Date.now(),
     queue: [], flushing: false, closed: false, idleTimer: null,
@@ -196,7 +379,7 @@ async function openSession(host, sampleUrl) {
     await closeSession(sess);
     throw blockedError("Firecrawl session could not unlock the site");
   }
-  charge(2);
+  charge(2, host, "unlock");
   if (!u || !u.unlocked) {
     await closeSession(sess);
     throw blockedError("Firecrawl session could not unlock the site");
@@ -214,7 +397,7 @@ async function closeSession(sess) {
   }
   if (sess.idleTimer) clearTimeout(sess.idleTimer);
   const secs = (Date.now() - sess.createdAt) / 1000;
-  charge(Math.max(0, Math.round(secs / 30) - 2 - (sess.chargedTime || 0))); // remainder
+  charge(Math.max(0, Math.round(secs / 30) - 2 - (sess.chargedTime || 0)), sess.host, "time"); // remainder
   if (sessions.get(sess.host) === sess) sessions.delete(sess.host);
   try { await api("DELETE", `/v2/scrape/${sess.scrapeId}/interact`); } catch { /* best effort */ }
 }
@@ -244,7 +427,7 @@ async function flush(sess) {
       inFlight = batch;
       // Charge elapsed session time as we go so a restart cannot lose it.
       const elapsedCharge = Math.max(0, Math.round((Date.now() - sess.createdAt) / 30000) - 2 - (sess.chargedTime || 0));
-      if (elapsedCharge > 0) { charge(elapsedCharge); sess.chargedTime = (sess.chargedTime || 0) + elapsedCharge; }
+      if (elapsedCharge > 0) { charge(elapsedCharge, sess.host, "time"); sess.chargedTime = (sess.chargedTime || 0) + elapsedCharge; }
       let results = await interact(sess.scrapeId, FETCH_BODY(batch.map((b) => b.url), sess.host === "royalroad.com" ? 600 : PACING_MS));
       sess.lastUsed = Date.now();
       if (!Array.isArray(results)) {
@@ -264,6 +447,8 @@ async function flush(sess) {
       }
       inFlight = [];
       const byUrl = new Map(results.map((r) => [r.url, r]));
+      noteFetches(sess.host, batch.length,
+        batch.filter((b) => { const r = byUrl.get(b.url); return r && r.status === 200 && !r.wall && r.html; }).length);
       let needReunlock = false;
       for (const item of batch) {
         const r = byUrl.get(item.url);
@@ -288,7 +473,7 @@ async function flush(sess) {
       const retries = batch.filter((b) => b.retry);
       if (needReunlock && retries.length) {
         const u = await interact(sess.scrapeId, UNLOCK_BODY(retries[0].url));
-        charge(2);
+        charge(2, sess.host, "reunlock");
         if (u && u.unlocked) {
           sess.queue.unshift(...retries.map((b) => ({ ...b, retry: false, attempts: b.attempts })));
         } else {
@@ -320,9 +505,10 @@ export async function firecrawlScrapeHtml(url) {
   const { status, json } = await api("POST", "/v2/scrape", {
     url, formats: ["html"], proxy: "enhanced", waitFor: 5000,
   });
-  charge(5);
+  charge(5, host, "scrapeHtml");
   const html = json?.data?.html || "";
   if (status !== 200 || !html) throw blockedError(`Firecrawl scrape failed (${status})`);
+  noteFetches(host, 1, 0); // a page fetched, not a session chapter
   return html;
 }
 
@@ -368,18 +554,17 @@ export function royalRoadIdentityCookie(cookies) {
 
 export async function firecrawlRoyalRoadLogin(username, password) {
   if (!KEY) throw blockedError("Firecrawl route unavailable for Royal Road login");
-  if (capLeft() <= 25) {
-    const e = new Error(`Firecrawl monthly credit cap (${CAP}) reached`);
-    e.code = "FIRECRAWL_CAP";
-    throw e;
-  }
+  // No cap for RR (user rule 2 Jan 2027): cookie refresh/login is
+  // exempt from the Firecrawl cap and must never be blocked by it —
+  // one ~7-credit login keeps ~14 days of direct fetching alive.
+  // Charges below are metered as exemptCredits only.
   const { status, json } = await api("POST", "/v2/scrape", {
     url: "https://www.royalroad.com/account/login",
     formats: ["rawHtml"], proxy: "enhanced", waitFor: 5000, timeout: 90000,
   });
   const scrapeId = json?.data?.metadata?.scrapeId;
   if (!scrapeId) throw blockedError(`Firecrawl login scrape failed (HTTP ${status})`);
-  charge(5);
+  charge(5, "royalroad.com", "rr-login", { exempt: true });
   try {
     const body = `
 // Scrape already landed on the login page; a second goto + short
@@ -403,7 +588,9 @@ const cookies = await page.context().cookies('https://www.royalroad.com');
 return JSON.stringify({ cookies: cookies.map(c => ({ name: c.name, value: c.value, expires: c.expires })) });
 `;
     const out = await interact(scrapeId, body);
-    charge(2);
+    // Same rr-login event as the scrape above: credits only, no second
+    // scrape/fetch count.
+    charge(2, "royalroad.com", "rr-login", { scrapes: 0, fetch: false, exempt: true });
     const { cookie, expiresAt } = royalRoadIdentityCookie(out?.cookies);
     if (!cookie) throw blockedError("Royal Road login did not produce a session cookie");
     if (!expiresAt) throw blockedError("Royal Road login cookie is session-only (remember-me did not stick)");

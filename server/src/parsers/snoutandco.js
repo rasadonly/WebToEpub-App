@@ -9,14 +9,16 @@
 // hung connection held the TOC stream for the full 120 s (step0 retest,
 // both books), and a folder-less address returned [] — which sent the
 // generic fallback crawling the home page for 139 s (408 run). Every
-// fetch here is now bounded (8 s), tries the other host spelling once,
-// and a non-book address fails honestly at once (restricted, so no
-// generic crawl). Search: this is a small translation site, so per the
+// fetch here is now bounded (8 s), tries the other host spelling once
+// and then a peer backend once (Heroku's egress gets 0 chapters where
+// Northflank reads all 174, 2 Jan 2027), and a non-book address fails
+// honestly at once (restricted, so no generic crawl). Search: this is
+// a small translation site, so per the
 // house rule its books belong in search/bookList.json, not a per-site
 // search function — the home page statically lists 18 books as
 // directory.html?book=…&folder=… links (verified 2 Jan 2027).
 import { guardedFetch } from "../fetch/guard.js";
-import { DEFAULT_HEADERS } from "../fetch/http.js";
+import { DEFAULT_HEADERS, looksLikeChallenge, peerFetchText } from "../fetch/http.js";
 
 const FETCH_TIMEOUT_MS = 8_000;
 const FOLDER_RE = /^[a-z0-9][a-z0-9_-]*$/i;
@@ -37,8 +39,11 @@ function alternateHost(url) {
 
 /**
  * Bounded text fetch: the address as given, then the other host
- * spelling. A 404 on both stays an honest HTTP 404; a hang on both is
- * an honest "did not answer", never an unbounded wait.
+ * spelling, then one peer-backend fetch (our second egress — Heroku's
+ * egress returns nothing for this host while Northflank reads the full
+ * index, 2 Jan 2027). A peer that answers nothing (or with a challenge
+ * page) changes nothing: a 404 on both spellings stays an honest HTTP
+ * 404, a hang an honest "did not answer", never an unbounded wait.
  */
 async function fetchTextBounded(url) {
   let lastErr = null;
@@ -57,6 +62,8 @@ async function fetchTextBounded(url) {
         : e;
     }
   }
+  const peerText = await peerFetchText(url).catch(() => null);
+  if (peerText && !looksLikeChallenge(peerText)) return peerText;
   throw lastErr || new Error("Snout and Co could not be reached");
 }
 

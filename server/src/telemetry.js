@@ -17,6 +17,12 @@ export const telemetryTotals = {
   // reader hosts are found by measurement, not complaint. Host+counts only.
   tocTiming: { crawls: 0, complete: 0, failed: 0, tocMsTotal: 0, firstBatchMsTotal: 0, firstBatchCount: 0, slowFirstBatch: 0 },
   readerOutcome: {}, // server|plugin-race|failed
+  // Firecrawl spend per host (2 Jan 2027): { host: { credits, fetches } }.
+  // credits = estimated credits charged; fetches = charge events that
+  // bought a page/session step (scrape/scrapeHtml/rr-login scrape),
+  // not chapters. Process-lifetime like the rest; the durable monthly
+  // totals live in firecrawlSession's credit file + Supabase counter.
+  firecrawl: {},
 };
 
 function bump(map, key) {
@@ -38,6 +44,7 @@ export function newJobTelemetry(host) {
     tocAiFilter: false,
     content: {},
     fetch: {},
+    firecrawlCredits: 0, // estimated Firecrawl credits charged inside this job
   };
 }
 
@@ -114,6 +121,32 @@ export function recordFetch(route) {
   } catch { /* never throw */ }
 }
 
+/**
+ * Record one Firecrawl charge. kind: scrape|unlock|time|reunlock|
+ * rr-login|scrapeHtml. Only page-buying kinds count as a fetch here;
+ * unlock/time/reunlock are session overhead on top of a scrape.
+ * Guarded like every recorder: never throws into a fetch path.
+ * Note the per-job ctx only sees charges made inside that job's async
+ * context — session time charged from the idle-close timer has no
+ * job ctx and lands in the totals only.
+ */
+export function recordFirecrawl(host, credits, kind, { fetch: countsAsFetch } = {}) {
+  try {
+    const h = String(host || "unknown").toLowerCase().replace(/^www\./, "") || "unknown";
+    const n = Number(credits);
+    if (!Number.isFinite(n) || n < 0) return;
+    const entry = telemetryTotals.firecrawl[h] || (telemetryTotals.firecrawl[h] = { credits: 0, fetches: 0 });
+    entry.credits += n;
+    // countsAsFetch overrides the kind default for multi-charge flows
+    // (Royal Road login charges scrape + interact under one kind, but
+    // only the scrape bought a page).
+    const isFetch = countsAsFetch ?? (kind === "scrape" || kind === "scrapeHtml" || kind === "rr-login");
+    if (isFetch) entry.fetches += 1;
+    const ctx = als.getStore();
+    if (ctx) ctx.firecrawlCredits = (ctx.firecrawlCredits || 0) + n;
+  } catch { /* never throw */ }
+}
+
 /** Attach summary to job + emit one structured log line. Guarded. */
 export function finishJobTelemetry(job, ctx, status) {
   try {
@@ -133,6 +166,7 @@ export function finishJobTelemetry(job, ctx, status) {
       tocAiFilter: !!ctx?.tocAiFilter,
       content: ctx?.content || {},
       fetch: ctx?.fetch || {},
+      firecrawlCredits: ctx?.firecrawlCredits || 0,
       completed: job.completed || 0,
       failed: job.failed || 0,
     }));

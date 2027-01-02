@@ -240,6 +240,20 @@ async function peerFetchHtml(url, onlyBase = null) {
   return null;
 }
 
+/**
+ * Text fetch through the peer backends (their full route ladder), for
+ * parsers whose own direct fetch has no ladder — e.g. SnoutAndCo's
+ * bounded JSON/.txt fetch, which Heroku's egress cannot reach while a
+ * peer's can (2 Jan 2027). Returns the body text, or null when no
+ * peers are configured or every peer failed; never throws, so the
+ * caller keeps its own honest error. Bounded by peerFetchHtml's
+ * per-peer timeout.
+ */
+export async function peerFetchText(url) {
+  if (!PEER_FETCH_URLS.length) return null;
+  return peerFetchHtml(url);
+}
+
 /** HTML fetch for the peer endpoint: full route ladder minus peer routes. */
 export async function peerFetchHtmlLocal(url) {
   const r = await httpGet(url, {}, 20000, { peerHop: true });

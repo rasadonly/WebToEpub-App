@@ -126,7 +126,7 @@ import { bodyIxdzs8 } from "./parsers/ixdzs8.js";
 import { bodyAlicesw, tocAlicesw } from "./parsers/alicesw.js";
 import { bodyCrushnovel } from "./parsers/crushnovel.js";
 import { tocMatchaNovels } from "./parsers/matchanovels.js";
-import { bodyShanghaiFantasy, tocShanghaiFantasy } from "./parsers/shanghaifantasy.js";
+import { bodyShanghaiFantasy, filterShanghaiLockedLinks, tocShanghaiFantasy } from "./parsers/shanghaifantasy.js";
 import { bodyNovelNice, tocNovelNice } from "./parsers/novelnice.js";
 import { bodyNovelFreely, tocNovelFreely } from "./parsers/novelfreely.js";
 import { bodyReadNovelMtl, tocReadNovelMtl } from "./parsers/readnovelmtl.js";
@@ -570,7 +570,13 @@ async function firecrawlToc(tocUrl) {
       }));
     }
   }
-  const swept = heuristicTocLinks(doc, tocUrl);
+  let swept = heuristicTocLinks(doc, tocUrl);
+  // ShanghaiFantasy's API marks locked chapters with a boolean the
+  // anchor sweep cannot see; drop rows the HTML marks locked/premium
+  // so a paywalled chapter never enters the list (see the parser).
+  if (/shanghaifantasy\.com$/i.test(host)) {
+    swept = filterShanghaiLockedLinks(doc, swept, tocUrl);
+  }
   if (swept.length) return swept;
   const e = new Error("Firecrawl session returned no chapter list");
   e.blocked = true;
@@ -955,14 +961,14 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "", ctx = null) {
   }
 
   // Slow-first-batch hosts with a proven faster complete list
-  // (indowebnovel.id, wuxiasky.net, 2 Jan 2027): their parsers emit the
+  // (indowebnovel.id/.com, wuxiasky.net, 2 Jan 2027): their parsers emit the
   // opening chapters after page 1. Host-scoped here, not in siteKey, so
   // chapter body/meta keep their existing generic/config paths. A plain
   // or incomplete failure falls through to the generic complete list
   // below (the sink dedupes any preview already emitted); a proven bot
   // wall rethrows so the Firecrawl TOC route can answer.
   const fastHost = new URL(tocUrl).hostname.toLowerCase().replace(/^www\./, "");
-  const fastToc = fastHost === "indowebnovel.id" ? tocIndowebnovelId
+  const fastToc = fastHost === "indowebnovel.id" || fastHost === "indowebnovel.com" ? tocIndowebnovelId
     : fastHost === "wuxiasky.net" ? tocWuxiasky : null;
   if (fastToc) {
     try {

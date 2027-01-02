@@ -1532,15 +1532,23 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   // sequential (pool 1) plus the 2000 ms HOST_THROTTLE gap. trxs.cc
   // failed 25/25 at pool 16 the same day, so it joins the gentle pool.
   const paced = pacedSite(URL.canParse(list[0]?.url || "") ? new URL(list[0].url).hostname : "");
-  // Firecrawl session hosts fetch through one paced browser session, so
-  // they run solo like ShanghaiFantasy (its session queue also serializes).
+  // Firecrawl session hosts fetch through one paced browser session:
+  // the session queue serializes in-page fetches at 4 s pacing and
+  // batches up to 5 URLs per interact call, so the pool must keep ~5
+  // chapters queued or every interact carries a single chapter. Pool 1
+  // ("solo") starved the batch to 1 chapter/interact — fanmtl measured
+  // 2.9 credits/chapter vs the 0.227 ideal at full batches (2 Jan 2027
+  // audit). Pool 5 does NOT raise the request rate at the site: pacing
+  // lives inside the session, chapters just wait in its queue. The
+  // wall-pause gate below is already shared job-wide, so concurrent
+  // walled chapters share one pause instead of burning budget each.
   const solo = /shanghaifantasy\.com|fanfiction\.net|trxs\.cc|fanmtl\.com|fannovel\.com|fannovels\.com|fansmtl\.com|novelcool\.com/i.test(list[0]?.url || "");
   // novelnice.com joins the gentle pool (2026-12-20): at full
   // concurrency its Cloudflare wall trips after ~50 chapter fetches
   // and the job dies mid-book; batches of 25 with pauses between jobs
   // converted cleanly, so 2-at-a-time stays under the burst limit.
   const gentle = /snowytranslations\.com|novelping\.com|trxs\.cc|czbooks\.net|mydramanovel\.com|mochistar\.org|novelnice\.com/i.test(list[0]?.url || "");
-  const poolSize = paced ? 6 : solo ? 1 : gentle ? 2 : CONCURRENCY;
+  const poolSize = paced ? 6 : solo ? 5 : gentle ? 2 : CONCURRENCY;
 
   // Bot-wall pause (2026-12-09): sites like shanghaifantasy.com wall the
   // shared proxy IPs with a Turnstile/Cloudflare check when the request

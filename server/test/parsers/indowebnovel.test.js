@@ -79,3 +79,16 @@ test("indowebnovel.id: a failed REST page falls back to the complete generic ser
   assert.equal(batches[0].length, 100);
   assert.equal(new Set(batches.flat()).size, batches.flat().length);
 });
+
+test("indowebnovel.com: the alias reads the same book through the .id API", async (t) => {
+  const requests = mockSite(t, {
+    [`${API}/categories?slug=demo-book&_fields=id,slug,count`]:
+      [{ id: 7, slug: "demo-book", count: 3 }],
+    [postsUrl(1)]: pageOf(0, 2),
+  });
+  const items = await tocIndowebnovelId("https://indowebnovel.com/series/demo-book/");
+  assert.deepEqual(items.map((i) => i.url), pageOf(0, 2).map((p) => p.link));
+  // The .com origin is never fetched — it empty-replies from datacenter
+  // egress while .id answers (2 Jan 2027).
+  assert.ok(!requests.some((r) => r.url.includes("indowebnovel.com")));
+});

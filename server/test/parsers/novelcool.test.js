@@ -75,3 +75,11 @@ test("novelcool: an unreachable latest chapter is an error, not a one-chapter bo
   mockSite(t, { [BOOK]: `<a href="${chapter(3)}">Latest</a>` });
   await assert.rejects(tocNovelCool(BOOK), /^Error: Incomplete chapter list: .*please try again$/);
 });
+
+test("novelcool: a down book page is a bounded honest error, not an empty list", async (t) => {
+  // No routes: every route 404s (the live site's DNS delegation is
+  // broken, so in production the ladder fails the same bounded way —
+  // smartGetText's 20 s deadline caps the book-page fetch).
+  mockSite(t, {});
+  await assert.rejects(tocNovelCool(BOOK), /HTTP 404/);
+});

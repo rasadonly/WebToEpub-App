@@ -1,4 +1,10 @@
-// indowebnovel.id only (the .com alias keeps the site-config path).
+// indowebnovel.id, and the .com alias read through it: the two are
+// plugin aliases of one site (same parser/selectors in the registry),
+// but .com's origin empty-replies/times out from datacenter egress and
+// Firecrawl 500s on it, while .id answers direct and its WP REST
+// category validates the exact slug+count (verified 2 Jan 2027:
+// martial-world, 2,276). A .com slug the .id category does not carry
+// returns [] and the old site-config/Firecrawl path decides, as before.
 // The series page carries every chapter in one newest-first list —
 // 1.3 MB for Martial World's 2,276 chapters — so the live reader's
 // first batch waited for the whole page through the route ladder
@@ -28,11 +34,14 @@ export async function tocIndowebnovelId(url, ctx = null) {
   } catch {
     return [];
   }
-  if (u.hostname.toLowerCase().replace(/^www\./, "") !== "indowebnovel.id") return [];
+  const host = u.hostname.toLowerCase().replace(/^www\./, "");
+  if (host !== "indowebnovel.id" && host !== "indowebnovel.com") return [];
   const slug = u.pathname.match(/^\/series\/([^/]+)\/?$/)?.[1];
   if (!slug) return [];
 
-  const api = `${u.origin}/wp-json/wp/v2`;
+  // Always the .id API (see header): chapter links it returns are .id
+  // addresses, which the generic body path already reads.
+  const api = "https://indowebnovel.id/wp-json/wp/v2";
   const categories = await getJson(
     `${api}/categories?slug=${encodeURIComponent(slug)}&_fields=id,slug,count`, 15000);
   const category = Array.isArray(categories)
