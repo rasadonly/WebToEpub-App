@@ -210,6 +210,12 @@ for (const e of pluginByDomain.values())
   for (const f of e.files) fileDomainCount.set(f, (fileDomainCount.get(f) ?? 0) + 1);
 function pluginSpecFor(domain, pluginFiles, customRecord, custom, overlap) {
   const config = siteConfigs[domain];
+  // A generated wrapper keeps its spec even after a custom server handler
+  // is added (fimfiction API TOC) — dropping it breaks validate/sync.
+  const prevSpec = existingRegistry.sites?.[domain]?.conversion?.pluginSpec;
+  if (prevSpec && pluginFiles.length === 1
+      && read(join(parsersDir, pluginFiles[0])).includes(GENERATED_MARKER))
+    return { pluginSpec: prevSpec, generatedWrapper: true };
   if (!config || custom || pluginFiles.length !== 1) return {};
   const file = pluginFiles[0];
   const src = read(join(parsersDir, file));

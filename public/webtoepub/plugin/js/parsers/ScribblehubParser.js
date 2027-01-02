@@ -75,7 +75,22 @@ class ScribblehubParser extends Parser {
 
     static getChapterUrlsFromTocPage(dom) {
         if (!dom || typeof dom.querySelectorAll !== "function") return [];
+        // Only published chapters ship: drop rows marked scheduled /
+        // premium / Patreon early-access (badge text beside the title,
+        // never the title itself).
         return [...dom.querySelectorAll("a.toc_a")]
+            .filter(a => {
+                let row = a;
+                let marker = `${a.getAttribute?.("class") || ""}`;
+                let title = (a.textContent || "").trim();
+                for (let i = 0; i < 3 && row.parentElement; i++) {
+                    row = row.parentElement;
+                    if (row.querySelectorAll("a[href]").length > 1) break;
+                    marker += ` ${row.getAttribute?.("class") || ""} ${(row.textContent || "").replace(title, " ")}`;
+                    if (/toc|chapter|release/i.test(row.getAttribute?.("class") || "")) break;
+                }
+                return !/scheduled|premium|patreon|early[ -]?access|locked|🔒/i.test(marker);
+            })
             .map(a => util.hyperLinkToChapter(a));
     }
 

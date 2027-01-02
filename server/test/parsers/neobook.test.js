@@ -31,3 +31,28 @@ test("neobook: falls back to the page text when the chapter is not embedded", as
   assert.match(text, /^Plain line 1 .*Plain line 12 /);
   assert.doesNotMatch(text, /Site menu/);
 });
+
+test("neobook: paid/closed chapters are excluded, free intro chapters stay", async (t) => {
+  mockSite(t, {
+    [`${SITE}/book/b1/`]: page({ price: 50, chapters: [
+      { sort: 1, token: "t1", title: "Free intro" },
+      { sort: 2, token: "t2", title: "Paid", price: 5 },
+      { sort: 3, token: "t3", title: "Closed", closed: true },
+      { sort: 4, token: "t4", title: "Also free", price: 0, closed: "0" },
+    ] }),
+  });
+  assert.deepEqual((await tocNeobook(`${SITE}/book/b1/`)).map((c) => c.title), ["Free intro", "Also free"]);
+});
+
+test("neobook: an all-paid book is an honest locked error", async (t) => {
+  mockSite(t, { [`${SITE}/book/b1/`]: page({ chapters: [{ sort: 1, token: "t1", title: "Paid", is_paid: 1 }] }) });
+  await assert.rejects(tocNeobook(`${SITE}/book/b1/`), (e) => e.lockedChapter === true);
+});
+
+test("neobook: a paid chapter body throws locked, never its teaser", async (t) => {
+  mockSite(t, { [READER]: page({ chapters: [
+    { token: "t1", loaded: "1", data: { html: "<p>First</p>" } },
+    { token: "t2", loaded: "1", price: 5, data: { html: "<p>Teaser fragment</p>" } },
+  ] }) });
+  await assert.rejects(bodyNeobook(READER), (e) => e.lockedChapter === true);
+});

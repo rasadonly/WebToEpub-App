@@ -1,6 +1,6 @@
 {
  "_generated": "from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit",
- "count": 408,
+ "count": 403,
  "domains": [
   "69shuba.com",
   "87percenttranslation.wordpress.com",
@@ -176,7 +176,6 @@
   "m.tapas.io",
   "m.ttshu8.com",
   "m.xpaoshuba.com",
-  "madnovel.com",
   "mainichitl.com",
   "maplesantl.com",
   "marinetl.xyz",
@@ -247,7 +246,6 @@
   "novelsquare.blog",
   "novelversetranslations.com",
   "novelworldtranslations.blogspot.com",
-  "novgo.me",
   "novgo.net",
   "nyantl.wordpress.com",
   "nyx-translation.com",
@@ -393,8 +391,6 @@
   "wuxiaworld.com",
   "wuxiaworld.eu",
   "wuxiaworld.site",
-  "www.fanfiction.net",
-  "www.fictionpress.com",
   "wwyxhqc.wordpress.com",
   "wyrdtranslations.blogspot.com",
   "xantandminions.wordpress.com",
@@ -407,7 +403,6 @@
   "yunyuntranslations.wordpress.com",
   "yuritranslations.wordpress.com",
   "zhenhunxiaoshuo.com",
-  "zhi-end.blogspot.co.id",
   "zirusmusings.net",
   "zkytl.wordpress.com"
  ]

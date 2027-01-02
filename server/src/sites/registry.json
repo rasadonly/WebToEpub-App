@@ -4,29 +4,29 @@
   "note": "Step 2 seed (26 Dec 2026). App does NOT read this yet. Regenerate mechanically; do not hand-edit.",
   "schemaVersion": 1,
   "counts": {
-   "domains": 826,
-   "supported": 408,
+   "domains": 824,
+   "supported": 403,
    "siteConfigs": 194,
    "pluginParserFiles": 320,
    "pluginRegisteredDomains": 433,
    "pluginDeadSiteDomains": 11,
    "engineSearchHosts": 66,
-   "serverSearchFns": 44,
-   "searchRoutes": 42,
-   "searchWrappers": 43,
+   "serverSearchFns": 46,
+   "searchRoutes": 44,
+   "searchWrappers": 45,
    "proxyMapServerKeys": 440,
    "proxyMapFrontendKeys": 440,
    "popupParserScripts": 320,
    "liveReaderParserScripts": 320,
-   "firecrawlHosts": 14,
+   "firecrawlHosts": 15,
    "localWorkerDomains": 14,
    "localWorkerKeys": 15,
    "duplicateCounts": {
     "single-plugin": 248,
-    "generic-only": 302,
-    "custom-superset": 124,
-    "single-custom": 72,
-    "exact-duplicate": 77,
+    "generic-only": 301,
+    "custom-superset": 125,
+    "single-custom": 71,
+    "exact-duplicate": 76,
     "single-config": 2,
     "partial-overlap": 1
    },
@@ -34,9 +34,9 @@
    "generatedWrappers": 40,
    "customInventory": {
     "siteKeyRules": 103,
-    "majorSiteRules": 72,
-    "tocHandlerKeys": 145,
-    "bodyHandlerKeys": 84,
+    "majorSiteRules": 73,
+    "tocHandlerKeys": 146,
+    "bodyHandlerKeys": 85,
     "majorBodySelectorKeys": 87,
     "metaRules": 12,
     "throttlePatterns": 17,
@@ -344,6 +344,8 @@
    "searchFictionalley",
    "searchFictionLive",
    "searchGluttonyfiction",
+   "searchInkitt",
+   "searchLiterotica",
    "searchMasseffect2",
    "searchMediaminer",
    "searchMidnightwhispers",
@@ -388,6 +390,8 @@
    "/api/fictionalley/search",
    "/api/fictionlive/search",
    "/api/gluttonyfiction/search",
+   "/api/inkitt/search",
+   "/api/literotica/search",
    "/api/masseffect2/search",
    "/api/mediaminer/search",
    "/api/midnightwhispers/search",
@@ -462,6 +466,8 @@
    "searchWebNovelOnlineBooks",
    "searchSonakoBooks",
    "searchUtopiastoriesBooks",
+   "searchLiteroticaBooks",
+   "searchInkittBooks",
    "searchBookListBooks"
   ],
   "sites": [
@@ -751,6 +757,20 @@
     "fn": "searchUtopiastories",
     "wrapper": "searchUtopiastoriesBooks",
     "route": "/api/utopiastories/search"
+   },
+   {
+    "slug": "literotica",
+    "domain": "literotica.com",
+    "fn": "searchLiterotica",
+    "wrapper": "searchLiteroticaBooks",
+    "route": "/api/literotica/search"
+   },
+   {
+    "slug": "inkitt",
+    "domain": "inkitt.com",
+    "fn": "searchInkitt",
+    "wrapper": "searchInkittBooks",
+    "route": "/api/inkitt/search"
    },
    {
     "slug": "booklist",
@@ -11162,7 +11182,7 @@
    },
    "liveReader": {
     "serverFirst": true,
-    "tocMode": "single",
+    "tocMode": "ajax",
     "readerBudgetMs": 25000,
     "paced": false,
     "pluginInPopupList": true,
@@ -11195,9 +11215,17 @@
    "domain": "fimfiction.net",
    "supported": true,
    "conversion": {
-    "owner": "site-config",
-    "customFetcher": false,
-    "custom": null,
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "fimfiction",
+     "tocFn": "tocFimfiction",
+     "bodyFn": "bodyFimfiction",
+     "bodySelector": null,
+     "metaFn": null,
+     "throttled": false,
+     "cfProtected": false
+    },
     "pluginSpec": {
      "className": "FimfictionParser",
      "domain": "fimfiction.net",
@@ -11268,7 +11296,7 @@
      "contentOverall": "full",
      "overall": "full"
     },
-    "duplicateClass": "exact-duplicate"
+    "duplicateClass": "custom-superset"
    },
    "search": {
     "engine": false,
@@ -11276,7 +11304,7 @@
    },
    "liveReader": {
     "serverFirst": true,
-    "tocMode": "generic",
+    "tocMode": "single",
     "readerBudgetMs": 25000,
     "paced": false,
     "pluginInPopupList": true,
@@ -15401,7 +15429,9 @@
    },
    "search": {
     "engine": false,
-    "serverFns": []
+    "serverFns": [
+     "searchInkitt"
+    ]
    },
    "liveReader": {
     "serverFirst": true,
@@ -20775,7 +20805,7 @@
   },
   "madnovel.com": {
    "domain": "madnovel.com",
-   "supported": true,
+   "supported": false,
    "conversion": {
     "owner": "site-config",
     "customFetcher": false,
@@ -20829,9 +20859,9 @@
     "serverFns": []
    },
    "liveReader": {
-    "serverFirst": true,
-    "tocMode": "generic",
-    "readerBudgetMs": 25000,
+    "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
     "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
@@ -20856,7 +20886,7 @@
     "herokuOnly": false,
     "altareProxy": false,
     "backendSupported": false,
-    "inSupportedHostsTs": true
+    "inSupportedHostsTs": false
    }
   },
   "magic.wizards.com": {
@@ -30722,56 +30752,6 @@
     "inSupportedHostsTs": false
    }
   },
-  "novgo.me": {
-   "domain": "novgo.me",
-   "supported": true,
-   "conversion": {
-    "owner": "custom-fetcher",
-    "customFetcher": true,
-    "custom": {
-     "key": "novgo",
-     "tocFn": "tocNovGo",
-     "bodyFn": "bodyNovGo",
-     "bodySelector": null,
-     "metaFn": null,
-     "throttled": false,
-     "cfProtected": false
-    },
-    "siteConfig": null,
-    "pluginParserFiles": [],
-    "pluginDeadSite": false,
-    "localWorker": false,
-    "localWorkerKey": null,
-    "soleBrowserFallback": false,
-    "neverDelete": false,
-    "frontendSiteConfig": false,
-    "configPluginOverlap": null,
-    "duplicateClass": "single-custom"
-   },
-   "search": {
-    "engine": false,
-    "serverFns": []
-   },
-   "liveReader": {
-    "serverFirst": true,
-    "tocMode": "ajax",
-    "readerBudgetMs": 25000,
-    "paced": false,
-    "pluginInPopupList": false,
-    "pluginInLiveReaderList": false
-   },
-   "proxies": {
-    "server": null,
-    "frontend": null
-   },
-   "flags": {
-    "firecrawl": false,
-    "herokuOnly": false,
-    "altareProxy": false,
-    "backendSupported": false,
-    "inSupportedHostsTs": true
-   }
-  },
   "novgo.net": {
    "domain": "novgo.net",
    "supported": true,
@@ -37535,7 +37515,7 @@
     "frontend": null
    },
    "flags": {
-    "firecrawl": false,
+    "firecrawl": true,
     "herokuOnly": false,
     "altareProxy": false,
     "backendSupported": true,
@@ -38722,9 +38702,12 @@
     "pluginSpec": null,
     "pluginSpecDeferred": [
      "method getChapterUrls: not a simple pattern",
+     "method isLockedRow: not a simple pattern",
      "method hyperLinkToChapter: not a simple pattern",
+     "method findContent: not a simple pattern",
      "method findChapterTitle: not a simple pattern",
-     "no toc spec"
+     "no toc spec",
+     "no content spec"
     ],
     "siteConfig": {
      "parser": "SkydemonorderParser",
@@ -47737,7 +47720,7 @@
   },
   "www.fanfiction.net": {
    "domain": "www.fanfiction.net",
-   "supported": true,
+   "supported": false,
    "conversion": {
     "owner": "custom-fetcher",
     "customFetcher": true,
@@ -47792,9 +47775,9 @@
     "serverFns": []
    },
    "liveReader": {
-    "serverFirst": true,
-    "tocMode": "single",
-    "readerBudgetMs": 25000,
+    "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
     "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
@@ -47808,12 +47791,12 @@
     "herokuOnly": false,
     "altareProxy": false,
     "backendSupported": false,
-    "inSupportedHostsTs": true
+    "inSupportedHostsTs": false
    }
   },
   "www.fictionpress.com": {
    "domain": "www.fictionpress.com",
-   "supported": true,
+   "supported": false,
    "conversion": {
     "owner": "custom-fetcher",
     "customFetcher": true,
@@ -47868,9 +47851,9 @@
     "serverFns": []
    },
    "liveReader": {
-    "serverFirst": true,
-    "tocMode": "single",
-    "readerBudgetMs": 25000,
+    "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
     "paced": false,
     "pluginInPopupList": true,
     "pluginInLiveReaderList": true
@@ -47884,7 +47867,7 @@
     "herokuOnly": false,
     "altareProxy": false,
     "backendSupported": false,
-    "inSupportedHostsTs": true
+    "inSupportedHostsTs": false
    }
   },
   "www.lightsnovel.com": {
@@ -49334,48 +49317,6 @@
      "cfworker",
      "lovable"
     ]
-   },
-   "flags": {
-    "firecrawl": false,
-    "herokuOnly": false,
-    "altareProxy": false,
-    "backendSupported": false,
-    "inSupportedHostsTs": true
-   }
-  },
-  "zhi-end.blogspot.co.id": {
-   "domain": "zhi-end.blogspot.co.id",
-   "supported": true,
-   "conversion": {
-    "owner": "generic-fallback",
-    "customFetcher": false,
-    "custom": null,
-    "siteConfig": null,
-    "pluginParserFiles": [],
-    "pluginDeadSite": false,
-    "localWorker": false,
-    "localWorkerKey": null,
-    "soleBrowserFallback": false,
-    "neverDelete": false,
-    "frontendSiteConfig": false,
-    "configPluginOverlap": null,
-    "duplicateClass": "generic-only"
-   },
-   "search": {
-    "engine": false,
-    "serverFns": []
-   },
-   "liveReader": {
-    "serverFirst": true,
-    "tocMode": "generic",
-    "readerBudgetMs": 25000,
-    "paced": false,
-    "pluginInPopupList": false,
-    "pluginInLiveReaderList": false
-   },
-   "proxies": {
-    "server": null,
-    "frontend": null
    },
    "flags": {
     "firecrawl": false,

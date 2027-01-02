@@ -34,11 +34,15 @@ export async function searchXperimentalhamid(query, limit = 10) {
     if (m) return m[1];
     m = raw.match(/chapter-\d+-to-\d+-of-([a-z0-9][a-z0-9\-]*?)-novel-/i);
     if (m) return m[1];
+    m = raw.match(/\/series\/([a-z0-9][a-z0-9\-]*)\/?(?:[?#]|$)/i);
+    if (m && m[1] !== "page") return m[1];
+    m = raw.match(/\/([a-z0-9][a-z0-9\-]*?)-chapter-\d+-\d+/i);
+    if (m) return m[1];
     return null;
   };
   const out = [];
   const seen = new Set();
-  for (const a of doc.querySelectorAll("a[href*=\"/novels/\"]")) {
+  for (const a of doc.querySelectorAll("a[href*=\"/novels/\"], a[href*=\"/series/\"]")) {
     let raw = unwrapProxyUrl(a.getAttribute("href") || "");
     if (raw.startsWith("/")) raw = "https://xperimentalhamid.com" + raw;
     const slug = slugFromUrl(raw);

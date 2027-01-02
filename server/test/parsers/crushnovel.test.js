@@ -22,9 +22,9 @@ function browserSession(reply) {
     "https://api.firecrawl.dev/v2/scrape": { data: { metadata: { scrapeId: "s1" } } },
     "https://api.firecrawl.dev/v2/scrape/s1/interact": ({ body, method }) => {
       if (method === "DELETE") return {};
-      const urls = JSON.parse(body).code.match(/const urls = (\[.*?\]);/)?.[1];
+      const urls = JSON.parse(body).code.match(/const items = (\[.*?\]);/)?.[1];
       const result = urls
-        ? JSON.parse(urls).map((url) => ({ url, status: 200, wall: false, html: reply(url) }))
+        ? JSON.parse(urls).map(({ url }) => ({ url, status: 200, wall: false, html: reply(url) }))
         : { unlocked: true, len: 5000 };
       return { result: JSON.stringify(result) };
     },

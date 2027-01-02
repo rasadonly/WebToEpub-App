@@ -2,8 +2,8 @@
 // — do not edit by hand. Change the registry, then re-run:
 //   node scripts/sync-registry.mjs && node scripts/validate-registry.mjs
 // The verified-working supported hosts (backend supportedDomains() set,
-// 408 hosts; webnovel.com excluded as premium).
-export const SUPPORTED_SITE_COUNT = 408;
+// 403 hosts; webnovel.com excluded as premium).
+export const SUPPORTED_SITE_COUNT = 403;
 
 export const SUPPORTED_HOSTS: string[] = [
   "69shuba.com",
@@ -180,7 +180,6 @@ export const SUPPORTED_HOSTS: string[] = [
   "m.tapas.io",
   "m.ttshu8.com",
   "m.xpaoshuba.com",
-  "madnovel.com",
   "mainichitl.com",
   "maplesantl.com",
   "marinetl.xyz",
@@ -251,7 +250,6 @@ export const SUPPORTED_HOSTS: string[] = [
   "novelsquare.blog",
   "novelversetranslations.com",
   "novelworldtranslations.blogspot.com",
-  "novgo.me",
   "novgo.net",
   "nyantl.wordpress.com",
   "nyx-translation.com",
@@ -397,8 +395,6 @@ export const SUPPORTED_HOSTS: string[] = [
   "wuxiaworld.com",
   "wuxiaworld.eu",
   "wuxiaworld.site",
-  "www.fanfiction.net",
-  "www.fictionpress.com",
   "wwyxhqc.wordpress.com",
   "wyrdtranslations.blogspot.com",
   "xantandminions.wordpress.com",
@@ -411,7 +407,6 @@ export const SUPPORTED_HOSTS: string[] = [
   "yunyuntranslations.wordpress.com",
   "yuritranslations.wordpress.com",
   "zhenhunxiaoshuo.com",
-  "zhi-end.blogspot.co.id",
   "zirusmusings.net",
   "zkytl.wordpress.com",
 ];

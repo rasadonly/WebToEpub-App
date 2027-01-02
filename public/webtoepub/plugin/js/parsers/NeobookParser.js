@@ -27,7 +27,13 @@ class NeobookParser extends Parser { // eslint-disable-line no-unused-vars
                         origin = u.origin;
                     } catch (e) { /* fall through */ }
                     if (book && origin) {
-                        return chapters.slice()
+                        // Paid/closed chapters (NEO coins) never ship;
+                        // a paid book's free intro chapters still do.
+                        let free = chapters.filter(c => c?.token && !NeobookParser.isLockedChapter(c));
+                        if (chapters.length && !free.length) {
+                            throw new Error("Neobook book is paid/closed (NEO coins) — only free chapters can be converted");
+                        }
+                        return free.slice()
                             .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
                             .map(c => ({
                                 sourceUrl: `${origin}/reader/?book=${book}&chapter=${c.token}`,
@@ -36,9 +42,22 @@ class NeobookParser extends Parser { // eslint-disable-line no-unused-vars
                     }
                 }
             }
-        } catch (e) { /* fall through to legacy list */ }
+        } catch (e) {
+            if (/paid\/closed/.test(e?.message || "")) throw e; // honest locked, not legacy fallback
+            /* fall through to legacy list */
+        }
         let menu = dom.querySelector("div#book-about-chapters");
-        return util.hyperlinksToChapterList(menu);
+        return util.hyperlinksToChapterList(menu)
+            .filter(c => !/🔒|\bpaid\b|\bclosed chapter\b/i.test(c.title || ""));
+    }
+
+    static isLockedChapter(c) {
+        if (!c || typeof c !== "object") return true;
+        let truthy = v => v === true || v === 1 || v === "1" || v === "true";
+        if (Number(c.price) > 0 || Number(c.cost) > 0 || Number(c.neo_price) > 0) return true;
+        if ([c.closed, c.locked, c.is_locked, c.paid, c.is_paid, c.premium, c.is_premium].some(truthy)) return true;
+        if (c.free === false || c.is_free === false || c.open === false || c.is_open === false) return true;
+        return /^(closed|paid|premium|locked|subscription)$/i.test(String(c.access || c.status || c.type || ""));
     }
 
     findContent(dom) {
@@ -75,9 +94,16 @@ class NeobookParser extends Parser { // eslint-disable-line no-unused-vars
         try {
             token = new URL(url).searchParams.get("chapter");
         } catch (e) { /* fall through */ }
-        let chapter = json.chapters
-            .filter(c => c?.token === token && String(c.loaded) === "1" && (c?.data?.html || c?.html))[0]
-            || json.chapters.filter(c => c?.data?.html != null)[0];
+        let mine = json.chapters.filter(c => c?.token === token)[0];
+        if (mine && NeobookParser.isLockedChapter(mine)) {
+            throw new Error("Neobook chapter is paid/closed (NEO coins) — only free chapters can be converted");
+        }
+        // Never substitute a neighbouring chapter (the old fallback
+        // shipped chapter 1 for any unloaded request).
+        let chapter = (mine && String(mine.loaded) === "1" && (mine?.data?.html || mine?.html)) ? mine : null;
+        if (!chapter) {
+            throw new Error("Neobook chapter text is not available (paid/closed or not loaded)");
+        }
         let newDoc = Parser.makeEmptyDocForContent(url);
         let title = newDoc.dom.createElement("h1");
         title.textContent = chapter.data?.title || chapter.title;

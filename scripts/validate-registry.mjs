@@ -421,7 +421,7 @@ for (const [k, v] of Object.entries(counts)) checkCount("counts", `_meta.counts.
   const listed = [...sitesHtml.matchAll(/(?:\/convert\?site=|\/convert\/)([^"/]+)/g)].map((m) => m[1]);
   checkSet("generated", "sites.html list vs registry supported", registrySupported, listed);
   const COUNT_FILES = [
-    "public/alternatives.html", "public/convert.html", "public/converter.html",
+    "index.html", "public/llms.txt", "public/alternatives.html", "public/convert.html", "public/converter.html",
     "public/guide.html", "public/sites.html", "public/web-to-epub.html",
     "src/pages/AlternativesPage.tsx", "src/pages/ConverterPage.tsx",
     "src/pages/WebToEpubPage.tsx", "src/utils/backend.ts",
@@ -468,7 +468,9 @@ if (bIdx >= 0) {
     const file = c.pluginParserFiles?.[0];
     const src = file && parserFiles.includes(file) ? read(join(parsersDir, file)) : "";
     const isGenerated = src.includes(GENERATED_MARKER);
-    const candidate = !!c.siteConfig && !c.customFetcher &&
+    // Generated wrapper + custom server handler is valid (fimfiction API
+    // TOC server-side, generated plugin parser browser-side).
+    const candidate = !!c.siteConfig && (!c.customFetcher || isGenerated) &&
       c.pluginParserFiles?.length === 1 && (fileDomainCount.get(file) === 1 || c.generatedWrapper) &&
       c.configPluginOverlap?.overall === "full";
     if (c.generatedWrapper) wrapperCount++;

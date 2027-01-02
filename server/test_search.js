@@ -165,3 +165,13 @@ test("bakatsuki search keeps series pages, drops chapter subpages", () => {
   assert.equal(bakaTsukiSearchResults(data)[0].url, "https://www.baka-tsuki.org/project/index.php?title=Invented_Series");
   assert.deepEqual(bakaTsukiSearchResults({ query: { search: [] } }), []);
 });
+
+import { searchGluttonyfiction } from "./src/search/gluttonyfiction.js";
+test("eFiction POST search parses viewstory links from response body", async (t) => {
+  const html = `<a href="viewstory.php?sid=12">Christmas Magic</a><a href="viewstory.php?sid=12">dup</a>`;
+  mockSite(t, { "https://gluttonyfiction.com/search.php?action=advanced": html });
+  const r = await searchGluttonyfiction("Christmas Magic");
+  assert.equal(r.length, 1);
+  assert.equal(r[0].title, "Christmas Magic");
+  assert.match(r[0].url, /sid=12/);
+});

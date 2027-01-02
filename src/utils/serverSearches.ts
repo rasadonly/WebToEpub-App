@@ -42,6 +42,8 @@ import {
   searchWebNovelOnlineBooks,
   searchSonakoBooks,
   searchUtopiastoriesBooks,
+  searchLiteroticaBooks,
+  searchInkittBooks,
   searchBookListBooks,
   type NoveliSearchResult,
 } from "./backend";
@@ -94,5 +96,7 @@ export const SERVER_SEARCHES: ServerSearch[] = [
   { domain: "webnovelonline.com", search: searchWebNovelOnlineBooks },
   { domain: "sonako.fandom.com", search: searchSonakoBooks },
   { domain: "utopiastories.com", search: searchUtopiastoriesBooks },
+  { domain: "literotica.com", search: searchLiteroticaBooks },
+  { domain: "inkitt.com", search: searchInkittBooks },
   { domain: "translation sites", search: searchBookListBooks },
 ];

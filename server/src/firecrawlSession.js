@@ -58,7 +58,12 @@ const IDLE_CLOSE_MS = Number.isFinite(Number(process.env.FIRECRAWL_IDLE_CLOSE_MS
 // parsers/fucknovelpia.js.
 // indowebnovel.com/.id added 2 Jan 2027: 401/Cloudflare on every
 // datacenter route (live reader dead), same WP parser both domains.
-const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "novelcool.com", "alicesw.com", "crushnovelpo.blog", "crushread.com", "royalroad.com", "indowebnovel.com", "indowebnovel.id"];
+// scribblehub.com added 2 Jan 2027 (Step 4A candidate #1): CF wall on
+// every datacenter route, no API/RSS (per-series RSS owner-blocked),
+// chapters free on-site. TOC rides the session as one in-page ajax
+// POST (pagenum=-1, parsers/scribblehub.js); chapters batch 5/interact
+// through the queue below. Spend is bounded by the global cap.
+const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "novelcool.com", "alicesw.com", "crushnovelpo.blog", "crushread.com", "royalroad.com", "indowebnovel.com", "indowebnovel.id", "scribblehub.com"];
 const HOSTS = (process.env.FIRECRAWL_HOSTS || "")
   .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 // Env hosts extend the defaults instead of replacing them, so a host
@@ -309,18 +314,28 @@ if (len <= 1000) {
 return JSON.stringify({ unlocked: len > 1000, len });
 `;
 
-const FETCH_BODY = (urls, pacingMs = PACING_MS) => `
-const urls = ${JSON.stringify(urls)};
+// Items are { url, method?, body?, contentType? }: a POST item runs the
+// site's own ajax call inside the session page (same-origin, cookies
+// included) — ScribbleHub's whole-TOC admin-ajax call is the user.
+const FETCH_BODY = (items, pacingMs = PACING_MS) => `
+const items = ${JSON.stringify(items)};
 const out = [];
-for (const url of urls) {
+for (const item of items) {
+  const url = item.url;
   const t = Date.now();
   try {
-    const f = await page.evaluate(async (u) => {
-      const r = await fetch(u, { credentials: 'include' });
+    const f = await page.evaluate(async (it) => {
+      const init = { credentials: 'include' };
+      if (it.method && it.method !== 'GET') {
+        init.method = it.method;
+        if (it.body != null) init.body = it.body;
+        if (it.contentType) init.headers = { 'Content-Type': it.contentType };
+      }
+      const r = await fetch(it.url, init);
       const text = await r.text();
       const wall = /quick check|security verification|browsing very quickly|just a moment/i.test(text.slice(0, 3000));
       return { status: r.status, wall, html: text };
-    }, url);
+    }, item);
     out.push({ url, status: f.status, wall: f.wall, html: f.html, ms: Date.now() - t });
   } catch (e) {
     out.push({ url, error: String(e).slice(0, 120), ms: Date.now() - t });
@@ -428,7 +443,7 @@ async function flush(sess) {
       // Charge elapsed session time as we go so a restart cannot lose it.
       const elapsedCharge = Math.max(0, Math.round((Date.now() - sess.createdAt) / 30000) - 2 - (sess.chargedTime || 0));
       if (elapsedCharge > 0) { charge(elapsedCharge, sess.host, "time"); sess.chargedTime = (sess.chargedTime || 0) + elapsedCharge; }
-      let results = await interact(sess.scrapeId, FETCH_BODY(batch.map((b) => b.url), sess.host === "royalroad.com" ? 600 : PACING_MS));
+      let results = await interact(sess.scrapeId, FETCH_BODY(batch.map((b) => ({ url: b.url, method: b.method, body: b.body, contentType: b.contentType })), sess.host === "royalroad.com" ? 600 : PACING_MS));
       sess.lastUsed = Date.now();
       if (!Array.isArray(results)) {
         // Session may have died (600 s cap / 502): reopen once and retry.
@@ -512,7 +527,7 @@ export async function firecrawlScrapeHtml(url) {
   return html;
 }
 
-export async function firecrawlFetchHtml(url) {
+export async function firecrawlFetchHtml(url, opts = {}) {
   const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
   if (!firecrawlHost(host)) throw blockedError(`Firecrawl route not enabled for ${host}`);
   let sess = sessions.get(host);
@@ -523,7 +538,7 @@ export async function firecrawlFetchHtml(url) {
     sess = await opening.get(host);
   }
   return new Promise((resolve, reject) => {
-    sess.queue.push({ url, resolve, reject, retry: false });
+    sess.queue.push({ url, method: opts.method, body: opts.body, contentType: opts.contentType, resolve, reject, retry: false });
     // Small coalescing delay so parallel chapter fetches batch together.
     setTimeout(() => { flush(sess).catch(() => {}); }, 300);
   });

@@ -94,7 +94,7 @@ console.log(`sites.html: wrote ${count} sites`);
 // and only when the number differs from the registry count. CSS values,
 // entity codes (&#8240;) etc. never match these patterns.
 const COUNT_FILES = [
-  "public/alternatives.html",
+  "index.html", "public/llms.txt", "public/alternatives.html",
   "public/convert.html",
   "public/converter.html",
   "public/guide.html",

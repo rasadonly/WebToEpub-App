@@ -96,7 +96,7 @@ export async function efictionSearchPost(origin, searchPath, params, limit) {
         lastErr = new Error(`eFiction search failed: HTTP ${res.status}`);
         continue;
       }
-      return efictionSearchResults(await decodeBodyText(res), target, limit);
+      return efictionSearchResults((await decodeBodyText(res)).text, target, limit);
     } catch (e) {
       lastErr = e;
     }

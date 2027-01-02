@@ -74,7 +74,7 @@ export function hostNeedsHeroku(url: string | undefined): boolean {
   return HEROKU_ONLY_HOSTS.some(h => host === h || host.endsWith(`.${h}`));
 }
 
-/** Domains reported live by the backend's /api/sites (408 entries). */
+/** Domains reported live by the backend's /api/sites (403 entries). */
 const SITES_CACHE_KEY = 'backend_sites_v1';
 let dynamicHosts: Set<string> | null = null;
 let dynamicHostsPromise: Promise<Set<string>> | null = null;
@@ -128,7 +128,7 @@ function matches(host: string, hosts: Iterable<string>): boolean {
   return false;
 }
 
-/** Synchronous check — returns true for any valid web URL. Backend handles all sites (408 site parsers + generic fallback). */
+/** Synchronous check — returns true for any valid web URL. Backend handles all sites (403 site parsers + generic fallback). */
 export function isBackendSupportedUrl(url: string): boolean {
   try {
     const u = new URL(url);
@@ -886,6 +886,28 @@ export async function searchUtopiastoriesBooks(
 ): Promise<NoveliSearchResult[]> {
   const data = await api<{ results: NoveliSearchResult[] }>(
     `/api/utopiastories/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/** Search literotica.com catalogue on the server (generated, Step 9). */
+export async function searchLiteroticaBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/literotica/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/** Search inkitt.com catalogue on the server (generated, Step 9). */
+export async function searchInkittBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/inkitt/search?q=${encodeURIComponent(query)}&limit=${limit}`
   );
   return data?.results || [];
 }

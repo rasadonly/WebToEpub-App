@@ -51,6 +51,8 @@ import { searchAlicesw } from "./alicesw.js";
 import { searchWebNovelOnline } from "./webnovelonline.js";
 import { searchSonako } from "./sonako.js";
 import { searchUtopiastories } from "./utopiastories.js";
+import { searchLiterotica } from "./literotica.js";
+import { searchInkitt } from "./inkitt.js";
 
 export const SEARCH_SITES = [
   { slug: "noveli", domain: "noveli.to", fn: searchNoveli },
@@ -94,6 +96,10 @@ export const SEARCH_SITES = [
   { slug: "webnovelonline", domain: "webnovelonline.com", fn: searchWebNovelOnline },
   { slug: "sonako", domain: "sonako.fandom.com", fn: searchSonako },
   { slug: "utopiastories", domain: "utopiastories.com", fn: searchUtopiastories },
+  { slug: "literotica", domain: "literotica.com", fn: searchLiterotica },
+  // Inkitt search is an attempt (site search page scrape): VM egress
+  // CF-walls inkitt, so it needs the prod real+nonsense proof gate.
+  { slug: "inkitt", domain: "inkitt.com", fn: searchInkitt },
   // Many small sites in one: their books are in bookList.json.
   { slug: "booklist", domain: "translation sites", fn: searchBookList },
 ];

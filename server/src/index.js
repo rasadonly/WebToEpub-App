@@ -1542,7 +1542,7 @@ async function convertJob(job, { tocUrl, providedChapters, metadata, options, se
   // lives inside the session, chapters just wait in its queue. The
   // wall-pause gate below is already shared job-wide, so concurrent
   // walled chapters share one pause instead of burning budget each.
-  const solo = /shanghaifantasy\.com|fanfiction\.net|trxs\.cc|fanmtl\.com|fannovel\.com|fannovels\.com|fansmtl\.com|novelcool\.com/i.test(list[0]?.url || "");
+  const solo = /shanghaifantasy\.com|fanfiction\.net|trxs\.cc|fanmtl\.com|fannovel\.com|fannovels\.com|fansmtl\.com|novelcool\.com|scribblehub\.com/i.test(list[0]?.url || "");
   // novelnice.com joins the gentle pool (2026-12-20): at full
   // concurrency its Cloudflare wall trips after ~50 chapter fetches
   // and the job dies mid-book; batches of 25 with pauses between jobs

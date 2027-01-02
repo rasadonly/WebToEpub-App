@@ -50,7 +50,7 @@ import { tocReadhive } from "./parsers/readhive.js";
 import { bodyFictionLive, tocFictionLive } from "./parsers/fictionlive.js";
 import { ao3Meta, bodyAo3, tocAo3 } from "./parsers/ao3.js";
 import { bodyRoyalRoad, royalRoadMeta, tocRoyalRoad } from "./parsers/royalroad.js";
-import { tocScribbleHub } from "./parsers/scribblehub.js";
+import { scribbleHubLockedChapter, scribbleHubMeta, tocScribbleHub, tocScribbleHubFirecrawl } from "./parsers/scribblehub.js";
 import { tocFanFiction } from "./parsers/fanfiction.js";
 import { tocParahumans } from "./parsers/parahumans.js";
 import { tocLightNovelWorld } from "./parsers/lightnovelworld.js";
@@ -82,9 +82,10 @@ import { tocTtshu8 } from "./parsers/ttshu8.js";
 import { tocXpaoshuba } from "./parsers/xpaoshuba.js";
 import { tocIlwxsMobile } from "./parsers/ilwxs.js";
 import { bodyWuxiaWorld, tocWuxiaWorld } from "./parsers/wuxiaworld.js";
-import { bodyInkitt, tocInkitt } from "./parsers/inkitt.js";
+import { bodyInkitt, inkittMeta, tocInkitt } from "./parsers/inkitt.js";
+import { bodyFimfiction, fimfictionMeta, tocFimfiction } from "./parsers/fimfiction.js";
 import { bodyReadLightNovel, tocReadLightNovel } from "./parsers/readlightnovel.js";
-import { bodyLiterotica, tocLiterotica } from "./parsers/literotica.js";
+import { bodyLiterotica, literoticaMeta, tocLiterotica } from "./parsers/literotica.js";
 import { body69shuba, toc69shuba } from "./parsers/shuba69.js";
 import { tocMvlempyr } from "./parsers/mvlempyr.js";
 import { tocLunox } from "./parsers/lunox.js";
@@ -413,6 +414,7 @@ const MAJOR_SITES = [
   [/(^|\.)inkitt\.com$/, "inkitt"],
   [/(^|\.)akknovel\.com$/, "readlightnovel"],
   [/(^|\.)literotica\.com$/, "literotica"],
+  [/(^|\.)fimfiction\.net$/, "fimfiction"],
   [/(^|\.)69shuba\.com$/, "69shuba"],
 ];
 
@@ -558,6 +560,10 @@ function cleanJonaxxToc(items) {
 // HTML, plus fanfiction.net's chapter-select dropdown.
 async function firecrawlToc(tocUrl) {
   const host = new URL(tocUrl).hostname;
+  // ScribbleHub TOC paginates 15/page: a one-page sweep would ship a
+  // 15-chapter stub of a 100+ chapter book. Its parser rides the
+  // session with the site's whole-list ajax call instead (bounded).
+  if (/scribblehub\.com$/i.test(host)) return tocScribbleHubFirecrawl(tocUrl);
   const html = await firecrawlFetchHtml(tocUrl);
   const doc = parseHtml(html);
   if (/fanfiction\.net$/i.test(host)) {
@@ -926,6 +932,8 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "", ctx = null) {
         return tocReadLightNovel(tocUrl, ctx);
       case "literotica":
         return tocLiterotica(tocUrl, ctx);
+      case "fimfiction":
+        return tocFimfiction(tocUrl, ctx);
       case "69shuba":
         return toc69shuba(tocUrl);
       case "novelight":
@@ -1055,6 +1063,10 @@ export async function fetchWholePage(url) {
 
 async function firecrawlChapter(chapterUrl, key, selector) {
   const html = await firecrawlFetchHtml(chapterUrl);
+  // Scheduled/premium interstitials never ship as chapter text.
+  if (key === "scribblehub" && scribbleHubLockedChapter(html)) {
+    throw Object.assign(new Error("ScribbleHub chapter is scheduled/premium — not published free yet"), { lockedChapter: true });
+  }
   const out = extractChapterFromHtml(html, chapterUrl, key, selector);
   if (!out || out.replace(/<[^>]+>/g, "").trim().length < 20) {
     const e = new Error("Firecrawl session returned no readable chapter text");
@@ -1219,6 +1231,8 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyReadLightNovel(chapterUrl);
       case "literotica":
         return bodyLiterotica(chapterUrl);
+      case "fimfiction":
+        return bodyFimfiction(chapterUrl);
       case "69shuba":
         return body69shuba(chapterUrl);
       case "ixdzs8":
@@ -1748,6 +1762,23 @@ export async function fetchBookMeta(tocUrl) {
   } catch {
     /* fall through to HTML scraping */
   }
+  // Literotica (bare-domain API), Fimfiction (story API) and Inkitt
+  // (story API; generic meta picked the "Author Subscriptions" nav link
+  // as author): meta from the same APIs their TOC parsers use. A
+  // restricted (mature/charged) answer is final, not a fall-through.
+  try {
+    const host = new URL(tocUrl).hostname;
+    const metaFn = host.includes("literotica.com") ? literoticaMeta
+      : host.includes("fimfiction.net") ? fimfictionMeta
+      : host.includes("inkitt.com") ? inkittMeta : null;
+    if (metaFn) {
+      const meta = await metaFn(tocUrl);
+      if (meta?.title) return meta;
+    }
+  } catch (e) {
+    if (e?.restricted || e?.lockedChapter) throw e;
+    /* fall through to HTML scraping */
+  }
   try {
     const doc = parseHtml(await getText(tocUrl));
     const pick = (sels) => {
@@ -1807,6 +1838,16 @@ export async function fetchBookMeta(tocUrl) {
     // A shutdown error is a real answer, not a fetch failure — let it
     // through so the caller shows it instead of an empty title.
     if (e && /has shut down — it no longer hosts novels/.test(e.message)) throw e;
+    // ScribbleHub meta is CF-walled direct; read it through the same
+    // Firecrawl session the TOC/chapters use (only on direct failure,
+    // so a lifted wall never spends credits for meta).
+    try {
+      const host = new URL(tocUrl).hostname;
+      if (/scribblehub\.com$/i.test(host) && firecrawlHost(host)) {
+        const meta = await scribbleHubMeta(tocUrl);
+        if (meta?.title) return { ...meta, title: cleanBookTitle(meta.title) };
+      }
+    } catch { /* empty meta below */ }
     return { title: "", author: "", cover: "", description: "" };
   }
 }

@@ -37,8 +37,25 @@ class NoblemtlParser extends Parser {
             (dom.querySelector(".thumbook, .sertothumb") != null);
     }
 
+    // Jobnib coin-locks chapters and splits them into locked parts
+    // ("🔒 Tap to start reading in Jobnib / Read Part 1 to unlock",
+    // Step 4B). Drop locked rows; only fully-free chapters ship.
+    // Markers are specific enough to apply on every Noblemtl host.
+    static isLockedRow(link) {
+        // Parent text only when the parent wraps just this row — the
+        // eplister container's text would lock every chapter.
+        let parent = link.parentElement;
+        let rowText = `${link.textContent || ""} ${parent && parent.querySelectorAll("a[href]").length <= 1 ? parent.textContent || "" : ""} ${link.getAttribute?.("class") || ""} ${parent?.getAttribute?.("class") || ""}`;
+        return /🔒|tap to start reading in jobnib|read part \d+ to unlock|unlock (this|with|for) (chapter|coins?)|\bcoins? to unlock\b/i.test(rowText);
+    }
+
+    static freeChapterLinks(dom) {
+        return [...dom.querySelectorAll("div.eplister a")]
+            .filter(a => !NoblemtlParser.isLockedRow(a));
+    }
+
     async getChapterUrls(dom) {
-        let chapters = [...dom.querySelectorAll("div.eplister a")]
+        let chapters = NoblemtlParser.freeChapterLinks(dom)
             .map(this.linkToChapter)
             .reverse();
         if (0 < chapters.length) {
@@ -57,7 +74,7 @@ class NoblemtlParser extends Parser {
             if (slug) {
                 try {
                     let seriesDom = (await HttpClient.wrapFetch(`${url.origin}/series/${slug}/`)).responseXML;
-                    return [...seriesDom.querySelectorAll("div.eplister a")]
+                    return NoblemtlParser.freeChapterLinks(seriesDom)
                         .map(this.linkToChapter)
                         .reverse();
                 } catch (e) { /* fall through to empty list */ }
@@ -85,7 +102,14 @@ class NoblemtlParser extends Parser {
     }
 
     findContent(dom) {
-        return dom.querySelector(".entry-content");
+        let content = dom.querySelector(".entry-content");
+        // A locked part-half carries the unlock prompt in its body;
+        // shipping the free half as a whole chapter is wrong, so a
+        // direct locked-part URL fails honest instead.
+        if (/🔒|tap to start reading in jobnib|read part \d+ to unlock/i.test(content?.textContent || "")) {
+            throw new Error("Jobnib chapter part is coin-locked — only fully free chapters can be converted");
+        }
+        return content;
     }
 
     extractTitleImpl(dom) {
@@ -177,7 +201,7 @@ class WhitemoonlightnovelsParser extends NoblemtlParser {
     }
 
     async getChapterUrls(dom) {
-        return [...dom.querySelectorAll("div.eplister a")]
+        return NoblemtlParser.freeChapterLinks(dom)
             .map(this.linkToChapter);
     }
 
