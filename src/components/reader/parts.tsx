@@ -2,8 +2,8 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Coffee, Columns2, Minimize2, Minus, Moon, Pause, Play, Plus, ScrollText, Search,
-  SkipBack, SkipForward, Square, Sun, X, type LucideIcon,
+  Check, ChevronDown, Coffee, Columns2, Minimize2, Minus, Moon, Pause, Play, Plus, ScrollText, Search,
+  SkipBack, SkipForward, Square, Sun, Volume2, X, type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -271,6 +271,186 @@ export function ChapterDrawer({ onClose, ...list }: {
   );
 }
 
+function langLabel(lang: string): string {
+  try {
+    const name = new Intl.DisplayNames(['en'], { type: 'language' }).of(lang);
+    return name && name !== lang ? `${name} · ${lang}` : lang;
+  } catch {
+    return lang;
+  }
+}
+
+/**
+ * Voice choice as a sheet, not native selects: on a phone the two selects
+ * plus the speed slider squeezed the voice select to an empty-looking box,
+ * and the system list gave no search, preview or clear selected row.
+ */
+function VoicePicker({ voices, prefs, setPrefs, playing, children }: {
+  voices: SpeechSynthesisVoice[];
+  prefs: ReaderPrefs;
+  setPrefs: SetPrefs;
+  playing: boolean;
+  children?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState('');
+  const [previewing, setPreviewing] = useState('');
+  const previewingRef = useRef('');
+  const listRef = useRef<HTMLDivElement>(null);
+  const selectedRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const selected = voices.find((v) => v.voiceURI === prefs.voiceURI) || voices[0];
+  const neural = prefs.engine === 'ttsb';
+
+  const stopPreview = () => {
+    if (!previewingRef.current) return;
+    previewingRef.current = '';
+    setPreviewing('');
+    window.speechSynthesis?.cancel();
+  };
+  const close = () => { stopPreview(); setOpen(false); };
+  useEffect(() => () => { if (previewingRef.current) window.speechSynthesis?.cancel(); }, []);
+
+  // Start at the selected voice, and only pop the keyboard up where a
+  // keyboard is likely (it would cover half the sheet on a phone).
+  useEffect(() => {
+    if (!open) return;
+    const list = listRef.current;
+    const row = selectedRef.current;
+    if (list && row) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
+    if (window.matchMedia?.('(pointer: fine)').matches) searchRef.current?.focus();
+  }, [open]);
+
+  const preview = (voice: SpeechSynthesisVoice) => {
+    if (playing || !('speechSynthesis' in window)) return;
+    if (previewingRef.current === voice.voiceURI) return stopPreview();
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance('Hello, this is how I will read your book.');
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+    utterance.rate = prefs.rate;
+    utterance.pitch = prefs.pitch;
+    const done = () => {
+      if (previewingRef.current === voice.voiceURI) { previewingRef.current = ''; setPreviewing(''); }
+    };
+    utterance.onend = done;
+    utterance.onerror = done;
+    previewingRef.current = voice.voiceURI;
+    setPreviewing(voice.voiceURI);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const shown = useMemo(() => {
+    const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return voices;
+    return voices.filter((v) => {
+      const text = `${v.name} ${v.lang} ${langLabel(v.lang)}`.toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
+  }, [voices, filter]);
+
+  return (
+    <>
+      <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-label="Choose a voice"
+        onClick={() => (open ? close() : setOpen(true))}
+        className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-border bg-background px-3 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring sm:max-w-72">
+        <Volume2 className="h-4 w-4 shrink-0 text-primary" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium leading-tight">
+            {neural ? 'TTS-b neural voice' : selected?.name || 'Browser voice'}
+          </span>
+          <span className="block truncate text-[11px] leading-tight text-muted-foreground">
+            {neural ? 'Tap to change voice' : selected ? langLabel(selected.lang) : 'Tap to choose a voice'}
+          </span>
+        </span>
+        <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-20" onClick={close} />
+          <section role="dialog" aria-label="Choose a voice"
+            className="absolute inset-x-2 bottom-full z-30 mb-2 flex max-h-[min(72dvh,36rem)] flex-col rounded-2xl border border-border bg-popover shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200 sm:inset-x-auto sm:right-4 sm:w-96">
+            <div className="flex shrink-0 items-center justify-between px-4 pb-1 pt-3">
+              <h3 className="text-sm font-semibold">Voice</h3>
+              <IconButton icon={X} label="Close voice picker" onClick={close} className="h-8 w-8 sm:w-8" />
+            </div>
+            <div role="group" aria-label="Voice engine" className="mx-3 flex shrink-0 gap-1 rounded-lg border border-border bg-background p-1">
+              {([['browser', 'Browser voices'], ['ttsb', 'TTS-b neural']] as const).map(([engine, text]) => (
+                <button key={engine} type="button" aria-pressed={prefs.engine === engine}
+                  onClick={() => { stopPreview(); setPrefs({ engine }); }}
+                  className={cn(
+                    'h-9 min-w-0 flex-1 rounded-md px-1 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                    prefs.engine === engine ? 'bg-accent text-primary' : 'text-muted-foreground hover:text-foreground',
+                  )}>
+                  {text}
+                </button>
+              ))}
+            </div>
+            {neural ? (
+              <p className="px-4 py-4 text-sm text-muted-foreground">
+                One neural voice, generated as you listen. Pick Browser voices to choose from this device's voices.
+              </p>
+            ) : (
+              <>
+                <div className="relative mx-3 mb-1 mt-3 shrink-0">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input ref={searchRef} value={filter} onChange={(e) => setFilter(e.target.value)}
+                    placeholder={`Search ${voices.length} voices or languages`} aria-label="Search voices"
+                    className="h-11 bg-background pl-9" />
+                </div>
+                {playing && <p className="shrink-0 px-4 pb-1 text-xs text-muted-foreground">Pause reading to preview a voice.</p>}
+                <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
+                  {shown.map((voice) => {
+                    const isSelected = voice.voiceURI === selected?.voiceURI;
+                    return (
+                      <div key={voice.voiceURI} ref={isSelected ? selectedRef : undefined}
+                        className={cn('flex items-center gap-1 rounded-xl', isSelected && 'bg-accent')}>
+                        <button type="button" aria-pressed={isSelected}
+                          onClick={() => setPrefs({ voiceURI: voice.voiceURI })}
+                          className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                            {isSelected && <Check className="h-5 w-5 text-primary" />}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className={cn('block truncate text-sm leading-snug', isSelected && 'font-semibold text-primary')}>
+                              {voice.name}
+                            </span>
+                            <span className="block truncate text-xs leading-snug text-muted-foreground">
+                              {langLabel(voice.lang)}{voice.default ? ' · Default' : ''}{voice.localService ? '' : ' · Online'}
+                            </span>
+                          </span>
+                        </button>
+                        <button type="button" disabled={playing}
+                          aria-label={`Preview ${voice.name}`} title={playing ? 'Pause reading to preview' : `Preview ${voice.name}`}
+                          onClick={() => preview(voice)}
+                          className={cn(
+                            'flex h-11 w-11 shrink-0 items-center justify-center rounded-full outline-none transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35',
+                            previewing === voice.voiceURI ? 'animate-pulse text-primary' : 'text-muted-foreground',
+                          )}>
+                          {previewing === voice.voiceURI ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                        </button>
+                      </div>
+                    );
+                  })}
+                  {!shown.length && (
+                    <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+                      {voices.length
+                        ? 'No voice matches that search.'
+                        : 'No browser voices loaded yet. Some phones load them late — close this, tap Play once, then reopen.'}
+                    </p>
+                  )}
+                </div>
+                {children}
+              </>
+            )}
+          </section>
+        </>
+      )}
+    </>
+  );
+}
+
 interface ListenBarProps {
   status: 'idle' | 'playing' | 'paused';
   index: number;
@@ -288,7 +468,7 @@ interface ListenBarProps {
 export function ListenBar({ status, index, total, voices, notice, prefs, setPrefs, onToggle, onSkip, onStop, onClose }: ListenBarProps) {
   const playing = status === 'playing';
   const slider = (name: 'rate' | 'pitch', text: string, min: number) => (
-    <label className={cn('items-center gap-2 text-xs text-muted-foreground', name === 'pitch' ? 'hidden sm:flex' : 'flex')}>
+    <label className="flex items-center gap-2 text-xs text-muted-foreground">
       <span className="whitespace-nowrap tabular-nums">{text} {prefs[name].toFixed(1)}</span>
       <input type="range" min={min} max={2} step={0.1} value={prefs[name]} className="w-20 cursor-pointer accent-primary sm:w-24"
         onChange={(e) => setPrefs({ [name]: parseFloat(e.target.value) })} />
@@ -296,7 +476,7 @@ export function ListenBar({ status, index, total, voices, notice, prefs, setPref
   );
   return (
     <section aria-label="Read aloud"
-      className="z-10 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border bg-card px-2 py-2 sm:px-4">
+      className="relative z-10 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border bg-card px-2 py-2 sm:px-4">
       <div className="flex w-full items-center sm:w-auto">
         <IconButton icon={SkipBack} label="Previous paragraph" onClick={() => onSkip(-1)} />
         <Button type="button" size="sm" onClick={onToggle} title={playing ? 'Pause' : 'Play'} className="mx-1 w-24">
@@ -310,23 +490,13 @@ export function ListenBar({ status, index, total, voices, notice, prefs, setPref
         {notice && <span className="ml-2 text-xs text-muted-foreground">{notice}</span>}
         <IconButton icon={X} label="Close read aloud" onClick={onClose} className="ml-auto sm:hidden" />
       </div>
-      <div className="flex min-w-0 flex-1 items-center gap-4">
-        <select aria-label="Voice engine" value={prefs.engine}
-          onChange={(e) => setPrefs({ engine: e.target.value as ReaderPrefs['engine'] })}
-          className="h-9 shrink-0 rounded-lg border border-border bg-background px-2 text-xs text-foreground">
-          <option value="browser">Browser voice</option>
-          <option value="ttsb">TTS-b neural voice</option>
-        </select>
-        {prefs.engine === 'browser' && (
-          <select aria-label="Voice" value={voices.some((v) => v.voiceURI === prefs.voiceURI) ? prefs.voiceURI : voices[0]?.voiceURI || ''}
-            onChange={(e) => setPrefs({ voiceURI: e.target.value })}
-            className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-xs text-foreground sm:max-w-60">
-            {!voices.length && <option value="">Default voice</option>}
-            {voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
-          </select>
-        )}
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <VoicePicker voices={voices} prefs={prefs} setPrefs={setPrefs} playing={playing}>
+          <div className="flex shrink-0 justify-end border-t border-border px-4 py-2.5">
+            {slider('pitch', 'Pitch', 0.5)}
+          </div>
+        </VoicePicker>
         {slider('rate', 'Speed', 0.5)}
-        {prefs.engine === 'browser' && slider('pitch', 'Pitch', 0.5)}
         <IconButton icon={X} label="Close read aloud" onClick={onClose} className="ml-auto hidden sm:inline-flex" />
       </div>
     </section>

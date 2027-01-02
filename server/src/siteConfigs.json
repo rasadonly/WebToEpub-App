@@ -2045,5 +2045,14 @@
       "div#content",
       "div.entry-content"
     ]
+  },
+  "xtruyen.vn": {
+    "parser": "XtruyenParser",
+    "toc": [
+      "#chapterListSection .xt-chap-ul a"
+    ],
+    "content": [
+      ".reading-content"
+    ]
   }
 }

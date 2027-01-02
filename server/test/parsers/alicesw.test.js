@@ -93,6 +93,22 @@ test("alicesw: a paid chapter is locked, never a teaser", async (t) => {
   await assert.rejects(bodyAlicesw(`${SITE}/read/103`), (e) => e.lockedChapter === true);
 });
 
+test("alicesw: guest login wall past the free chapters is locked, no Firecrawl burn", async (t) => {
+  _resetAliceswTicketCache();
+  const requests = mockSite(t, {
+    [`${SITE}/api/v1/reader/ticket`]: { data: { token: "test-token", expires_in: 1200 } },
+    [`${SITE}/api/v1/chapters/104`]: new Response(JSON.stringify({
+      code: "GUEST_LOGIN_REQUIRED", guest_free_chapters: 30, guest_mode: "first_chapters",
+      chapter: { is_free: true },
+    }), { status: 401, headers: { "Content-Type": "application/json" } }),
+  });
+  await assert.rejects(
+    bodyAlicesw(`${SITE}/read/104`),
+    (e) => e.lockedChapter === true && e.loginRequired === true && /first 30 chapters/.test(e.message)
+  );
+  assert.ok(!requests.some((r) => r.url.includes("firecrawl")), "login wall must not open a Firecrawl session");
+});
+
 test("alicesw: direct refusal falls back to one bounded browser session", async (t) => {
   _resetAliceswTicketCache();
   const requests = mockSite(t, {

@@ -1,6 +1,6 @@
 {
  "_generated": "from server/src/sites/registry.json by scripts/sync-registry.mjs — do not edit",
- "count": 403,
+ "count": 404,
  "domains": [
   "69shuba.com",
   "87percenttranslation.wordpress.com",
@@ -398,6 +398,7 @@
   "xiaxuenovels.xyz",
   "xpaoshuba.com",
   "xperimentalhamid.com",
+  "xtruyen.vn",
   "yeduge.com",
   "yumeneijiworks.com",
   "yunyuntranslations.wordpress.com",

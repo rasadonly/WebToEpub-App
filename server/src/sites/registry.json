@@ -4,9 +4,9 @@
   "note": "Step 2 seed (26 Dec 2026). App does NOT read this yet. Regenerate mechanically; do not hand-edit.",
   "schemaVersion": 1,
   "counts": {
-   "domains": 824,
-   "supported": 403,
-   "siteConfigs": 194,
+   "domains": 825,
+   "supported": 404,
+   "siteConfigs": 195,
    "pluginParserFiles": 320,
    "pluginRegisteredDomains": 433,
    "pluginDeadSiteDomains": 11,
@@ -18,26 +18,26 @@
    "proxyMapFrontendKeys": 440,
    "popupParserScripts": 320,
    "liveReaderParserScripts": 320,
-   "firecrawlHosts": 15,
+   "firecrawlHosts": 16,
    "localWorkerDomains": 14,
    "localWorkerKeys": 15,
    "duplicateCounts": {
     "single-plugin": 248,
     "generic-only": 301,
-    "custom-superset": 125,
+    "custom-superset": 126,
     "single-custom": 71,
     "exact-duplicate": 76,
     "single-config": 2,
     "partial-overlap": 1
    },
-   "customHandlerDomains": 196,
+   "customHandlerDomains": 197,
    "generatedWrappers": 40,
    "customInventory": {
     "siteKeyRules": 103,
-    "majorSiteRules": 73,
-    "tocHandlerKeys": 146,
+    "majorSiteRules": 74,
+    "tocHandlerKeys": 147,
     "bodyHandlerKeys": 85,
-    "majorBodySelectorKeys": 87,
+    "majorBodySelectorKeys": 88,
     "metaRules": 12,
     "throttlePatterns": 17,
     "cfProtectedPatterns": 14
@@ -48615,6 +48615,64 @@
    },
    "flags": {
     "firecrawl": false,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": true
+   }
+  },
+  "xtruyen.vn": {
+   "domain": "xtruyen.vn",
+   "supported": true,
+   "conversion": {
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "xtruyen",
+     "tocFn": "tocXtruyen",
+     "bodyFn": null,
+     "bodySelector": ".reading-content",
+     "metaFn": null,
+     "throttled": false,
+     "cfProtected": false
+    },
+    "siteConfig": {
+     "parser": "XtruyenParser",
+     "toc": [
+      "#chapterListSection .xt-chap-ul a"
+     ],
+     "content": [
+      ".reading-content"
+     ]
+    },
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "custom-superset"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": true,
+    "tocMode": "single",
+    "readerBudgetMs": 25000,
+    "paced": false,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": true,
     "herokuOnly": false,
     "altareProxy": false,
     "backendSupported": false,

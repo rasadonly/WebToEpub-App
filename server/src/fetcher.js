@@ -169,6 +169,7 @@ import { bodyMtlNovel, metaMtlNovel, tocMtlNovel } from "./parsers/mtl-novel.js"
 import { tocIndowebnovelId } from "./parsers/indowebnovel.js";
 import { tocWuxiasky } from "./parsers/wuxiasky.js";
 import { bodyNovelight, tocNovelight } from "./parsers/novelight.js";
+import { tocXtruyen } from "./parsers/xtruyen.js";
 // bodyNoveli recurses into dispatch via parsers/_shared.js (no import cycle).
 setFetchChapterContent(fetchChapterContent);
 
@@ -243,6 +244,7 @@ const MAJOR_DOMAINS = [
   "trekfanfiction.net",
   "utopiastories.com",
   "asexstories.com",
+  "xtruyen.vn",
 ];
 
 /** Chapter-body selectors for the dedicated sites, tried in order. */
@@ -337,10 +339,12 @@ const MAJOR_BODY_SELECTORS = {
   masseffect2: "div[itemprop=articleBody]",
   asexstories: "div.story-block",
   bloodshedverse: ".storytext",
+  xtruyen: ".reading-content",
 };
 
 const MAJOR_SITES = [
   [/(^|\.)scribblehub\.com$/, "scribblehub"],
+  [/(^|\.)xtruyen\.vn$/, "xtruyen"],
   [/(^|\.)(fanfiction|fictionpress)\.net$/, "fanfiction"],
   [/(^|\.)parahumans\.wordpress\.com$/, "parahumans"],
   [/(^|\.)fictionpress\.com$/, "fanfiction"],
@@ -950,6 +954,8 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "", ctx = null) {
         return tocNovelnow(tocUrl, ctx);
       case "xiaxuenovels":
         return tocXiaxueNovels(tocUrl, ctx);
+      case "xtruyen":
+        return tocXtruyen(tocUrl);
 
       default:
         return [];

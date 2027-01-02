@@ -63,7 +63,7 @@ const IDLE_CLOSE_MS = Number.isFinite(Number(process.env.FIRECRAWL_IDLE_CLOSE_MS
 // chapters free on-site. TOC rides the session as one in-page ajax
 // POST (pagenum=-1, parsers/scribblehub.js); chapters batch 5/interact
 // through the queue below. Spend is bounded by the global cap.
-const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "novelcool.com", "alicesw.com", "crushnovelpo.blog", "crushread.com", "royalroad.com", "indowebnovel.com", "indowebnovel.id", "scribblehub.com"];
+const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "novelcool.com", "alicesw.com", "crushnovelpo.blog", "crushread.com", "royalroad.com", "indowebnovel.com", "indowebnovel.id", "scribblehub.com", "xtruyen.vn"];
 const HOSTS = (process.env.FIRECRAWL_HOSTS || "")
   .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 // Env hosts extend the defaults instead of replacing them, so a host

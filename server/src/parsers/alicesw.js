@@ -236,6 +236,19 @@ async function bodyAliceswDirect(id) {
     ticketCache = null; // stale ticket: next chapter re-mints instead of looping
     throw new Error("AliceSW reader ticket refused");
   }
+  // Guest login wall (2 Jan 2027, books/594021): guests read only the
+  // first N chapters; the rest answer 401 GUEST_LOGIN_REQUIRED with
+  // guest_free_chapters=N, no can_read, chapter.is_free still true
+  // (free after a free login, not paid). Classify locked so the job
+  // packs the readable chapters instead of burning a Firecrawl session
+  // per chapter and dying as "anti-bot" (13 consecutive failures).
+  const guestLimit = j?.guest_free_chapters ?? d?.guest_free_chapters;
+  if (r.status === 401 && (j?.code === "GUEST_LOGIN_REQUIRED" || d?.code === "GUEST_LOGIN_REQUIRED" || guestLimit != null)) {
+    throw Object.assign(
+      new Error(`AliceSW: guest reading stops after the first ${guestLimit ?? "few"} chapters — the rest require a free AliceSW login`),
+      { lockedChapter: true, loginRequired: true }
+    );
+  }
   if (!r.ok || !d) throw new Error(`AliceSW chapter API failed (HTTP ${r.status})`);
   // Premium exclusion: a chapter the guest reader cannot read ships its
   // lock state, never a teaser. TOC already filters is_free === false;
