@@ -23,8 +23,11 @@ createRoot(document.getElementById("root")!).render(<App />);
 const warmLibrary = () => {
   import('./utils/webtoepub/bridge').then((m) => m.prefetchCommunityLibrary()).catch(() => {});
 };
-if ('requestIdleCallback' in window) {
-  window.requestIdleCallback(warmLibrary, { timeout: 1500 });
+const idleWindow = window as Window & {
+  requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+};
+if (idleWindow.requestIdleCallback) {
+  idleWindow.requestIdleCallback(warmLibrary, { timeout: 1500 });
 } else {
   window.setTimeout(warmLibrary, 800);
 }
