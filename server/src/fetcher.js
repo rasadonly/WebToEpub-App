@@ -155,6 +155,8 @@ import { bodyFictionmania, tocFictionmania } from "./parsers/fictionmania.js";
 import { bodyMasseffect2, tocMasseffect2 } from "./parsers/masseffect2.js";
 import { bodyBiquge, tocBiquge } from "./parsers/biquge.js";
 import { bodyCharvi, tocCharvi } from "./parsers/charvi.js";
+import { bodyHollywoodNovels, hollywoodNovelsMeta, tocHollywoodNovels } from "./parsers/hollywoodnovels.js";
+import { bodyPotionsandsnitches, tocPotionsandsnitches } from "./parsers/potionsandsnitches.js";
 import { bodyTrekfanfiction, tocTrekfanfiction } from "./parsers/trekfanfiction.js";
 import { bodyUtopiastories, tocUtopiastories } from "./parsers/utopiastories.js";
 import { tocAsexstories } from "./parsers/asexstories.js";
@@ -398,7 +400,7 @@ const MAJOR_SITES = [
   [/(^|\.)nineheavens\.org$/, "nineheavens"],
   [/(^|\.)ixdzs8\.com$/, "ixdzs8"],
   [/(^|\.)lnmtl\.com$/, "lnmtl"],
-  [/(^|\.)novel-bin\.(com|net)$/, "novelbinmirror"],
+  [/(^|\.)novel-bin\.(com|net|org)$/, "novelbinmirror"],
   [/(^|\.)ttshu8\.com$/, "ttshu8"],
   [/(^|\.)xpaoshuba\.com$/, "xpaoshuba"],
   [/(^|\.)forum\.questionablequesting\.com$/, "xenforo"],
@@ -476,7 +478,7 @@ export function siteKey(hostname) {
   if (host.includes("midnightwhispers.net")) return "efiction";
   if (host.includes("mtt.just-once.net")) return "efiction";
   if (host.includes("narutofic.org")) return "efiction";
-  if (host.includes("potionsandsnitches.org")) return "efiction";
+  if (host.includes("potionsandsnitches.org")) return "potionsandsnitches";
   if (host.includes("chaos.sycophanthex.com")) return "efiction";
   if (host.includes("erosnsappho.sycophanthex.com")) return "efiction";
   if (host.includes("walkingtheplank.org")) return "efiction";
@@ -504,6 +506,7 @@ export function siteKey(hostname) {
   if (host.includes("masseffect2.in")) return "masseffect2";
   if (host === "biquge.tw" || host.endsWith(".biquge.tw")) return "biquge";
   if (host === "charvi-novel.blogspot.com") return "charvi";
+  if (host === "hollywoodnovels.blogspot.com") return "hollywoodnovels";
   if (host.includes("trekfanfiction.net")) return "trekfanfiction";
   if (host.includes("utopiastories.com")) return "utopiastories";
   if (host.includes("asexstories.com")) return "asexstories";
@@ -896,6 +899,10 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "", ctx = null) {
         return tocBiquge(tocUrl);
       case "charvi":
         return tocCharvi(tocUrl);
+      case "hollywoodnovels":
+        return tocHollywoodNovels(tocUrl);
+      case "potionsandsnitches":
+        return tocPotionsandsnitches(tocUrl, ctx);
       case "trekfanfiction":
         return tocTrekfanfiction(tocUrl, ctx);
       case "utopiastories":
@@ -1146,6 +1153,10 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyBiquge(chapterUrl);
       case "charvi":
         return bodyCharvi(chapterUrl);
+      case "hollywoodnovels":
+        return bodyHollywoodNovels(chapterUrl);
+      case "potionsandsnitches":
+        return bodyPotionsandsnitches(chapterUrl);
       case "novelphoenix":
         return bodyGeneric(chapterUrl, "#content");
       case "truyenfull":
@@ -1528,7 +1539,7 @@ export async function fetchBookMeta(tocUrl) {
   // novel-bin.com/.net are parked shells ("Redirecting..."); meta comes
   // from the NovelPing successor archive instead.
   try {
-    if (/novel-bin\.(com|net)$/.test(new URL(tocUrl).hostname)) {
+    if (/novel-bin\.(com|net|org)$/.test(new URL(tocUrl).hostname)) {
       const meta = await novelBinMeta(tocUrl);
       if (meta?.title) return meta;
     }
@@ -1546,6 +1557,12 @@ export async function fetchBookMeta(tocUrl) {
   } catch {
     /* fall through to HTML scraping */
   }
+  try {
+    if (new URL(tocUrl).hostname === "hollywoodnovels.blogspot.com") {
+      const meta = await hollywoodNovelsMeta(tocUrl);
+      if (meta?.title) return meta;
+    }
+  } catch { /* fall through */ }
   // RealmRead pages title themselves "<Title> by <Author> — Read Free |
   // RealmRead"; take the title from the part before " by ".
   try {

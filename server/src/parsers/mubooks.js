@@ -2,8 +2,15 @@
 import { absoluteUrl, parseHtml } from "../fetch/html.js";
 import { smartGetText } from "../fetch/http.js";
 
-// --- MuBooks (mubooks.com): a Next.js App Router site (CF present but not
-// blocking; free, no login).
+// --- MuBooks (mubooks.com): a Next.js App Router site (free, no login).
+// Since the 2 Jan 2027 full-408 check it answers datacenter routes with
+// a Cloudflare firewall block ("Attention Required!") — novel, chapter,
+// /browse?q=, /api/*, /feed, /rss.xml and amp spellings, direct and
+// through the public proxies; robots.txt is the only public route that
+// answers and it carries no catalogue. There is no public API/RSS/
+// mobile route around the wall, so a walled fetch fails bounded and
+// honest (blocked) below; the parsing itself is unchanged for any
+// route that does answer (peer/browser).
 //   Novel page: /novel/<slug> — the chapter list is plain
 //     <a href="/novel/<slug>/<N>"> links on the novel page itself.
 //   Chapter URL: /novel/<slug>/<number>.
@@ -20,6 +27,28 @@ import { smartGetText } from "../fetch/http.js";
 // Verified live on Qin Di (15 chapters).
 export const MUBOOKS_ORIGIN = "https://mubooks.com";
 
+const walled = (cause) =>
+  Object.assign(
+    new Error(
+      "MuBooks is blocking server requests behind a Cloudflare " +
+        "firewall on every route, so this book cannot be converted " +
+        "server-side right now. Open it in your browser to read it there."
+    ),
+    { blocked: true, cause }
+  );
+
+/** Bounded fetch that turns a bot wall into the honest error above. */
+export async function mubooksFetch(url) {
+  try {
+    return await smartGetText(url, 7000, 20000);
+  } catch (e) {
+    if (e?.status === 404) throw e;
+    // Wall, deadline or route failure: one bounded attempt, then the
+    // honest error (the biquge precedent for CF-walled hosts).
+    throw walled(e);
+  }
+}
+
 export function mubooksNovelSlug(url) {
   const m = String(url || "").match(/\/novel\/([^/?#]+)/i);
   return m ? decodeURIComponent(m[1]) : null;
@@ -30,7 +59,7 @@ export async function tocMubooks(tocUrl) {
   if (!slug)
     throw new Error("MuBooks: could not read the novel slug from the URL");
   const base = `${MUBOOKS_ORIGIN}/novel/${encodeURIComponent(slug)}`;
-  const doc = parseHtml(await smartGetText(base, 15000, 45000));
+  const doc = parseHtml(await mubooksFetch(base));
   const byNumber = new Map();
   for (const a of doc.querySelectorAll("a[href]")) {
     const href = a.getAttribute("href") || "";
@@ -38,6 +67,12 @@ export async function tocMubooks(tocUrl) {
       new RegExp(`/novel/${slug}/(\\d+)(?:[/?#]|$)`, "i")
     );
     if (!m) continue;
+    // Premium/locked chapters are excluded, never shipped as stubs:
+    // a lock marker on the link itself (class/data attribute) or a
+    // lock glyph in its label. A chapter merely titled with the word
+    // "locked" has no marker and stays.
+    const marker = `${a.getAttribute("class") || ""} ${a.hasAttribute("data-locked") ? "locked" : ""} ${a.hasAttribute("data-premium") ? "premium" : ""}`;
+    if (/\b(locked|premium|paywall)\b/i.test(marker) || /🔒|🔐/.test(a.textContent || "")) continue;
     const n = parseInt(m[1], 10);
     if (byNumber.has(n)) continue;
     // The first link's text is a generic "Start reading" button; use
@@ -126,7 +161,7 @@ export function mubooksRscParagraphs(html) {
 }
 
 export async function bodyMubooks(chapterUrl) {
-  const html = await smartGetText(chapterUrl, 15000, 45000);
+  const html = await mubooksFetch(chapterUrl);
   let texts = mubooksRscParagraphs(html);
   if (!texts.length) {
     // Fallback: the static <article> (usually just paragraph 1).
@@ -154,7 +189,7 @@ export async function bodyMubooks(chapterUrl) {
  * "<Title> — MuBooks" — strip the suffix. The author is embedded in
  * og:description ("<Author>'s ongoing ... web novel"). */
 export async function mubooksMeta(tocUrl) {
-  const html = await smartGetText(tocUrl, 15000, 45000);
+  const html = await mubooksFetch(tocUrl);
   const ogTitle =
     (html.match(/property="og:title" content="([^"]*)"/) || [])[1] || "";
   const titleTag = (html.match(/<title>([^<]*)<\/title>/i) || [])[1] || "";

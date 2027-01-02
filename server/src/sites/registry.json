@@ -11,9 +11,9 @@
    "pluginRegisteredDomains": 433,
    "pluginDeadSiteDomains": 11,
    "engineSearchHosts": 66,
-   "serverSearchFns": 42,
-   "searchRoutes": 41,
-   "searchWrappers": 42,
+   "serverSearchFns": 44,
+   "searchRoutes": 42,
+   "searchWrappers": 43,
    "proxyMapServerKeys": 440,
    "proxyMapFrontendKeys": 440,
    "popupParserScripts": 320,
@@ -22,21 +22,21 @@
    "localWorkerDomains": 14,
    "localWorkerKeys": 15,
    "duplicateCounts": {
-    "single-plugin": 249,
-    "generic-only": 303,
-    "custom-superset": 123,
-    "single-custom": 71,
+    "single-plugin": 248,
+    "generic-only": 302,
+    "custom-superset": 124,
+    "single-custom": 72,
     "exact-duplicate": 77,
     "single-config": 2,
     "partial-overlap": 1
    },
-   "customHandlerDomains": 194,
+   "customHandlerDomains": 196,
    "generatedWrappers": 40,
    "customInventory": {
-    "siteKeyRules": 102,
+    "siteKeyRules": 103,
     "majorSiteRules": 72,
-    "tocHandlerKeys": 143,
-    "bodyHandlerKeys": 82,
+    "tocHandlerKeys": 145,
+    "bodyHandlerKeys": 84,
     "majorBodySelectorKeys": 87,
     "metaRules": 12,
     "throttlePatterns": 17,
@@ -330,6 +330,7 @@
  },
  "search": {
   "serverFns": [
+   "searchSkynovels",
    "searchAdultfanfiction",
    "searchAlicesw",
    "searchAll",
@@ -368,6 +369,7 @@
    "searchTouchfluffytail",
    "searchTrekfanfiction",
    "searchTruyenfull",
+   "searchUtopiastories",
    "searchWalkingtheplank",
    "searchWebNovelOnline",
    "searchWhofic",
@@ -411,6 +413,7 @@
    "/api/touchfluffytail/search",
    "/api/trekfanfiction/search",
    "/api/truyenfull/search",
+   "/api/utopiastories/search",
    "/api/walkingtheplank/search",
    "/api/webnovelonline/search",
    "/api/whofic/search",
@@ -458,6 +461,7 @@
    "searchAliceswBooks",
    "searchWebNovelOnlineBooks",
    "searchSonakoBooks",
+   "searchUtopiastoriesBooks",
    "searchBookListBooks"
   ],
   "sites": [
@@ -740,6 +744,13 @@
     "fn": "searchSonako",
     "wrapper": "searchSonakoBooks",
     "route": "/api/sonako/search"
+   },
+   {
+    "slug": "utopiastories",
+    "domain": "utopiastories.com",
+    "fn": "searchUtopiastories",
+    "wrapper": "searchUtopiastoriesBooks",
+    "route": "/api/utopiastories/search"
    },
    {
     "slug": "booklist",
@@ -1307,10 +1318,9 @@
    },
    "liveReader": {
     "serverFirst": true,
-    "tocMode": "sequential-allowlisted",
+    "tocMode": "single",
     "readerBudgetMs": 25000,
     "paced": false,
-    "sequentialReason": "candidate-fallback: tries catalogue URL shapes, single list fetch wins",
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -14044,9 +14054,17 @@
    "domain": "hollywoodnovels.blogspot.com",
    "supported": true,
    "conversion": {
-    "owner": "generic-fallback",
-    "customFetcher": false,
-    "custom": null,
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "hollywoodnovels",
+     "tocFn": "tocHollywoodNovels",
+     "bodyFn": "bodyHollywoodNovels",
+     "bodySelector": null,
+     "metaFn": null,
+     "throttled": false,
+     "cfProtected": false
+    },
     "siteConfig": null,
     "pluginParserFiles": [],
     "pluginDeadSite": false,
@@ -14056,7 +14074,7 @@
     "neverDelete": false,
     "frontendSiteConfig": false,
     "configPluginOverlap": null,
-    "duplicateClass": "generic-only"
+    "duplicateClass": "single-custom"
    },
    "search": {
     "engine": false,
@@ -14064,7 +14082,7 @@
    },
    "liveReader": {
     "serverFirst": true,
-    "tocMode": "generic",
+    "tocMode": "single",
     "readerBudgetMs": 25000,
     "paced": false,
     "pluginInPopupList": false,
@@ -22993,7 +23011,7 @@
      "tocFn": "tocMtlNovel",
      "bodyFn": "bodyMtlNovel",
      "bodySelector": null,
-     "metaFn": "realmreadMeta",
+     "metaFn": "hollywoodNovelsMeta",
      "throttled": false,
      "cfProtected": false
     },
@@ -25191,9 +25209,17 @@
    "domain": "novel-bin.org",
    "supported": false,
    "conversion": {
-    "owner": "plugin",
-    "customFetcher": false,
-    "custom": null,
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "novelbinmirror",
+     "tocFn": "tocNovelBinMirror",
+     "bodyFn": null,
+     "bodySelector": "#chr-content, #chapter-content, div.chapter-content, .chapter-c, #chapterContent",
+     "metaFn": null,
+     "throttled": false,
+     "cfProtected": false
+    },
     "siteConfig": null,
     "pluginParserFiles": [
      "NovelfullParser.js"
@@ -25205,7 +25231,7 @@
     "neverDelete": false,
     "frontendSiteConfig": false,
     "configPluginOverlap": null,
-    "duplicateClass": "single-plugin"
+    "duplicateClass": "custom-superset"
    },
    "search": {
     "engine": false,
@@ -32984,7 +33010,7 @@
    },
    "liveReader": {
     "serverFirst": true,
-    "tocMode": "single",
+    "tocMode": "ajax",
     "readerBudgetMs": 25000,
     "paced": false,
     "pluginInPopupList": false,
@@ -33097,9 +33123,9 @@
     "owner": "custom-fetcher",
     "customFetcher": true,
     "custom": {
-     "key": "efiction",
-     "tocFn": "tocEfiction",
-     "bodyFn": "bodyEfiction",
+     "key": "potionsandsnitches",
+     "tocFn": "tocPotionsandsnitches",
+     "bodyFn": "bodyPotionsandsnitches",
      "bodySelector": null,
      "metaFn": null,
      "throttled": false,
@@ -33122,10 +33148,9 @@
    },
    "liveReader": {
     "serverFirst": true,
-    "tocMode": "sequential-allowlisted",
+    "tocMode": "single",
     "readerBudgetMs": 25000,
     "paced": false,
-    "sequentialReason": "candidate-fallback: tries catalogue URL shapes, single list wins",
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -38792,7 +38817,9 @@
    },
    "search": {
     "engine": false,
-    "serverFns": []
+    "serverFns": [
+     "searchSkynovels"
+    ]
    },
    "liveReader": {
     "serverFirst": true,

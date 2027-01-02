@@ -27,6 +27,7 @@ export const SEQUENTIAL_ALLOWLIST = {
   // Blogger feed: start-index advances by entries actually returned.
   bloggerLabel: "cursor-offset: start-index advances by returned entry count",
   tocCharvi: "cursor-offset: Blogger feed start-index advances by returned entry count",
+  tocHollywoodNovels: "cursor-offset: Blogger feed start-index advances by returned entry count",
   // Candidate API bases / catalogue shapes: first that answers wins.
   wordpressArchive: "candidate-fallback: tries wp-json bases, single list wins",
   tocMadara: "candidate-fallback: tries list routes, first complete list wins",
@@ -35,7 +36,7 @@ export const SEQUENTIAL_ALLOWLIST = {
   tocNovelCool: "cursor-chain fallback: pre_page walk when hrefs are ad-wrapped",
   tocEfiction: "candidate-fallback: tries catalogue URL shapes, single list wins",
   // Loop is over candidate catalogue URLs (fallback), not TOC pages.
-  toc69shuba: "candidate-fallback: tries catalogue URL shapes, single list fetch wins",
+  toc69shuba: "single-fetch: novel page then catalogue link, bounded wall error",
   // Fallback only: sequential /N/ probe until first 404, unknown total.
   tocReadonlymind: "probe-until-404 fallback: sequential chapter-number probe, unknown total",
   // Next-link chain: each chapter URL is only known from the previous page.

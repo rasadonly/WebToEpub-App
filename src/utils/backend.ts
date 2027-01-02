@@ -879,6 +879,17 @@ export async function searchSonakoBooks(
   return data?.results || [];
 }
 
+/** Search utopiastories.com catalogue on the server (generated, Step 9). */
+export async function searchUtopiastoriesBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/utopiastories/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
 /** Search translation sites catalogue on the server (generated, Step 9). */
 export async function searchBookListBooks(
   query: string,

@@ -50,6 +50,7 @@ import { searchMtlNovel } from "./mtlnovel.js";
 import { searchAlicesw } from "./alicesw.js";
 import { searchWebNovelOnline } from "./webnovelonline.js";
 import { searchSonako } from "./sonako.js";
+import { searchUtopiastories } from "./utopiastories.js";
 
 export const SEARCH_SITES = [
   { slug: "noveli", domain: "noveli.to", fn: searchNoveli },
@@ -92,6 +93,7 @@ export const SEARCH_SITES = [
   { slug: "alicesw", domain: "alicesw.com", fn: searchAlicesw },
   { slug: "webnovelonline", domain: "webnovelonline.com", fn: searchWebNovelOnline },
   { slug: "sonako", domain: "sonako.fandom.com", fn: searchSonako },
+  { slug: "utopiastories", domain: "utopiastories.com", fn: searchUtopiastories },
   // Many small sites in one: their books are in bookList.json.
   { slug: "booklist", domain: "translation sites", fn: searchBookList },
 ];

@@ -63,3 +63,24 @@ test("mubooks: keeps repeated lines and styled words, and drops only a whole sec
   assert.equal(await bodyMubooks(`${BOOK}/1`), expected);
   assert.equal(await bodyMubooks(`${BOOK}/2`), expected);
 });
+
+test("mubooks: locked/premium chapters are excluded, a chapter titled Locked stays", async (t) => {
+  mockSite(t, {
+    [BOOK]: `<a href="/novel/demo-book/1">Open</a>
+      <a href="/novel/demo-book/2" class="chapter locked">Coins only</a>
+      <a href="/novel/demo-book/3" data-premium="1">Paid</a>
+      <a href="/novel/demo-book/4">🔒 Sealed</a>
+      <a href="/novel/demo-book/5">The Locked Door</a>`,
+  });
+  assert.deepEqual((await tocMubooks(BOOK)).map((i) => i.title), ["Open", "The Locked Door"]);
+});
+
+test("mubooks: a Cloudflare firewall block is a bounded blocked error", async (t) => {
+  const wall = () => new Response("<title>Attention Required! | Cloudflare</title>", { status: 403 });
+  mockSite(t, { [BOOK]: wall });
+  await assert.rejects(
+    tocMubooks(BOOK),
+    (e) => e.blocked === true && /Cloudflare\s+firewall/.test(e.message)
+  );
+});
+
