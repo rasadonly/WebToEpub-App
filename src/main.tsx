@@ -20,6 +20,11 @@ releaseStaleScrollLocks();
 createRoot(document.getElementById("root")!).render(<App />);
 
 // Warm the Community Library list in the background so the tab opens instantly.
-window.setTimeout(() => {
+const warmLibrary = () => {
   import('./utils/webtoepub/bridge').then((m) => m.prefetchCommunityLibrary()).catch(() => {});
-}, 2500);
+};
+if ('requestIdleCallback' in window) {
+  window.requestIdleCallback(warmLibrary, { timeout: 1500 });
+} else {
+  window.setTimeout(warmLibrary, 800);
+}

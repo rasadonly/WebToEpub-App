@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Archive, Download, Search, BookOpen, CheckCircle2, RefreshCw, HardDriveDownload, Database, CalendarDays, Loader2 } from 'lucide-react';
+import { X, Archive, Download, Search, BookOpen, CheckCircle2, RefreshCw, HardDriveDownload, Database, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -105,7 +105,7 @@ interface BookCardProps {
 }
 
   const BookCard = memo(function BookCard({ book, onDownload }: BookCardProps) {
-  const [state, setState] = useState<'idle' | 'loading' | 'reading' | 'done'>('idle');
+  const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle');
   const [progress, setProgress] = useState(0);
   const [imgFailed, setImgFailed] = useState(false);
   const hue = titleToHue(book.title);
@@ -126,18 +126,9 @@ interface BookCardProps {
     }
   };
 
-  const handleRead = async () => {
-    if (state !== 'idle') return;
-    setState('reading');
-    setProgress(0);
-    try {
-      await openLibraryBookInReader(book, (pct) => setProgress(pct));
-      setState('idle');
-      setProgress(0);
-    } catch {
-      setState('idle');
-      setProgress(0);
-    }
+  const handleRead = () => {
+    // Instant: reader opens now, EPUB downloads inside it with progress.
+    openLibraryBookInReader(book);
   };
 
   const { label: chapterLabel, cleanTitle } = parseChapterInfo(book.title);
@@ -193,7 +184,7 @@ interface BookCardProps {
           )}
           {book.author && <span className="truncate min-w-0">{book.author}</span>}
         </div>
-        {(state === 'loading' || state === 'reading') && (
+        {state === 'loading' && (
           <div className="mt-2 w-full h-1 rounded-full bg-muted overflow-hidden">
             <div
               className="h-full rounded-full bg-primary transition-all duration-300 ease-out"
@@ -209,7 +200,7 @@ interface BookCardProps {
           <Button
             type="button"
             onClick={handleClick}
-            disabled={state === 'loading' || state === 'reading'}
+            disabled={state === 'loading'}
             aria-label={`Download ${book.title}`}
             variant="outline"
             className={cn(
@@ -227,13 +218,13 @@ interface BookCardProps {
           <Button
             type="button"
             onClick={handleRead}
-            disabled={state === 'loading' || state === 'reading'}
+            disabled={state === 'loading'}
             aria-label={`Read ${book.title}`}
             className="flex-1 min-w-0 h-10 rounded-xl px-2 text-sm font-semibold gap-1.5"
           >
-            {state === 'reading' ? <Loader2 className="animate-spin" /> : <BookOpen />}
+            <BookOpen />
             <span className="truncate">
-              {state === 'reading' ? (progress > 0 ? `Opening ${progress}%` : 'Opening…') : 'Read EPUB'}
+              'Read EPUB'
             </span>
           </Button>
       </div>
@@ -289,7 +280,6 @@ export function LibraryModal({ open, onClose }: LibraryModalProps) {
     const gen = ++loadGen.current;
     setLoading(true);
     setError(null);
-    setBooks([]);
     setVisibleCount(INITIAL_VISIBLE);
     try {
       let list: LibraryBook[] = [];
@@ -464,7 +454,7 @@ export function LibraryModal({ open, onClose }: LibraryModalProps) {
       <div ref={scrollRef} className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 sm:px-6 py-4 bg-muted/30">
 
         {/* Loading skeletons */}
-        {loading && (
+        {loading && books.length === 0 && (
           <div className="grid gap-2 xl:grid-cols-2 max-w-6xl mx-auto w-full">
             {Array.from({ length: 14 }).map((_, i) => <SkeletonCard key={i} />)}
           </div>
@@ -496,7 +486,7 @@ export function LibraryModal({ open, onClose }: LibraryModalProps) {
         )}
 
         {/* Grid */}
-        {!loading && !error && filtered.length > 0 && (
+        {!error && filtered.length > 0 && (
           <>
             <div className="grid gap-2 xl:grid-cols-2 max-w-6xl mx-auto w-full">
               {visibleBooks.map((book) => (

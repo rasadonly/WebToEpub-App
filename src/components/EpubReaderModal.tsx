@@ -7,6 +7,7 @@ import { fontCss, useReaderPrefs, type ViewMode } from '@/components/reader/pref
 import { canReadAloud, useReadAloud } from '@/components/reader/useReadAloud';
 import { applyReaderDocumentTheme } from '@/utils/epubReaderTheme';
 import { trackLibraryReaderEvent } from '@/utils/backend';
+import type { LibraryBookLoad } from '@/utils/readLibraryBook';
 
 interface EpubReaderModalProps {
   open: boolean;
@@ -15,6 +16,9 @@ interface EpubReaderModalProps {
    *  Counted as a live-reader viewer (library host, 200-unique goal);
    *  a file the user picks/drops themselves is never counted. */
   initialFile?: File;
+  /** Library book still downloading: reader is already open showing
+   *  progress; the file is fetched here, never behind the card button. */
+  initialLoad?: LibraryBookLoad;
 }
 
 interface Place {
@@ -65,7 +69,7 @@ function flattenToc(book: Book, items: NavItem[], depth = 0): TocEntry[] {
   });
 }
 
-export function EpubReaderModal({ open, onClose, initialFile }: EpubReaderModalProps) {
+export function EpubReaderModal({ open, onClose, initialFile, initialLoad }: EpubReaderModalProps) {
   const [prefs, setPrefs] = useReaderPrefs();
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
@@ -85,7 +89,9 @@ export function EpubReaderModal({ open, onClose, initialFile }: EpubReaderModalP
   const countedSectionsRef = useRef<Set<string>>(new Set());
   const tocFilesRef = useRef<Set<string>>(new Set());
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(initialLoad || initialFile));
+  const [downloadPct, setDownloadPct] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [bookLoaded, setBookLoaded] = useState(false);
   const [title, setTitle] = useState('');
@@ -293,12 +299,25 @@ export function EpubReaderModal({ open, onClose, initialFile }: EpubReaderModalP
   };
 
   const openedInitial = useRef(false);
-  useEffect(() => {
-    if (!initialFile || openedInitial.current) return;
-    openedInitial.current = true;
-    void openFile(initialFile, true);
+  const startInitialLoad = useCallback(() => {
+    if (!initialLoad) return;
+    setLoadError(null);
+    setLoading(true);
+    setDownloadPct(0);
+    initialLoad.load((pct) => setDownloadPct(pct))
+      .then((file) => openFile(file, true))
+      .catch((e) => {
+        setLoading(false);
+        setLoadError(e instanceof Error ? e.message : 'The book could not be downloaded.');
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialFile]);
+  }, [initialLoad]);
+  useEffect(() => {
+    if (openedInitial.current) return;
+    if (initialLoad) { openedInitial.current = true; startInitialLoad(); }
+    else if (initialFile) { openedInitial.current = true; void openFile(initialFile, true); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile, initialLoad]);
 
   // Colours, font and spacing change on the open page straight away.
   const { theme, font, size, lineHeight, viewMode } = prefs;
@@ -440,9 +459,33 @@ export function EpubReaderModal({ open, onClose, initialFile }: EpubReaderModalP
         {!bookLoaded && (
           <div className="absolute inset-0 flex overflow-y-auto bg-background p-5">
             {loading ? (
-              <p role="status" className="m-auto flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-5 w-5 animate-spin text-primary" /> Opening the book…
-              </p>
+              <div role="status" className="m-auto w-full max-w-sm space-y-3 text-center">
+                <p className="flex items-center justify-center gap-2 text-sm font-medium">
+                  <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                  {initialLoad ? `Opening ${initialLoad.title}` : 'Opening the book…'}
+                </p>
+                {initialLoad && (
+                  <>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-primary transition-all duration-300"
+                        style={{ width: `${Math.max(downloadPct, 3)}%` }} />
+                    </div>
+                    <p className="text-xs tabular-nums text-muted-foreground">
+                      {downloadPct > 0 ? `Downloading ${downloadPct}%` : 'Downloading…'}
+                    </p>
+                  </>
+                )}
+              </div>
+            ) : loadError ? (
+              <div className="m-auto w-full max-w-sm space-y-4 text-center">
+                <p role="alert" className="rounded-xl border border-border bg-card p-4 text-sm">
+                  Could not open {initialLoad?.title || 'the book'}. {loadError}
+                </p>
+                <div className="flex justify-center gap-2">
+                  <Button onClick={startInitialLoad}>Try again</Button>
+                  <Button variant="outline" onClick={onClose}>Close</Button>
+                </div>
+              </div>
             ) : (
               <div className="m-auto w-full max-w-xl space-y-6 py-6 text-center">
                 <div className="space-y-2">

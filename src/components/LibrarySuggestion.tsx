@@ -14,7 +14,7 @@ interface Props {
 export default function LibrarySuggestion({ query }: Props) {
   const [matches, setMatches] = useState<LibraryBook[]>([]);
   const [dismissed, setDismissed] = useState('');
-  const [downloading, setDownloading] = useState<Record<string, 'loading' | 'reading' | 'done'>>({});
+  const [downloading, setDownloading] = useState<Record<string, 'loading' | 'done'>>({});
   const { toast } = useToast();
 
   useEffect(() => {
@@ -61,16 +61,9 @@ export default function LibrarySuggestion({ query }: Props) {
     }
   };
 
-  const read = async (book: LibraryBook) => {
-    if (downloading[book.id]) return;
-    setDownloading((d) => ({ ...d, [book.id]: 'reading' }));
-    try {
-      await openLibraryBookInReader(book);
-      setDownloading((d) => { const n = { ...d }; delete n[book.id]; return n; });
-    } catch (e) {
-      setDownloading((d) => { const n = { ...d }; delete n[book.id]; return n; });
-      toast({ title: 'Could not open the book', description: e instanceof Error ? e.message : 'Please try again.', variant: 'destructive' });
-    }
+  const read = (book: LibraryBook) => {
+    // Instant: reader opens now, EPUB downloads inside it with progress.
+    openLibraryBookInReader(book);
   };
 
   const formatDate = (iso?: string) => {
@@ -144,8 +137,8 @@ export default function LibrarySuggestion({ query }: Props) {
                   aria-label={`Read ${b.title}`}
                   className="flex-1 min-w-0 h-10 rounded-xl px-1.5 text-[13px] sm:text-sm font-semibold gap-1"
                 >
-                  {state === 'reading' ? <Loader2 className="animate-spin" /> : <BookOpen />}
-                  <span className="truncate">{state === 'reading' ? 'Opening…' : 'Read EPUB'}</span>
+                  <BookOpen />
+                  <span className="truncate">Read EPUB</span>
                 </Button>
               </div>
             </div>

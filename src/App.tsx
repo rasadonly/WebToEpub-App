@@ -24,6 +24,8 @@ const AlternativesPage = lazy(() => import("./pages/AlternativesPage"));
 /** Dispatch a custom event that ConversionForm listens for */
 const openModal = (name: string) =>
   window.dispatchEvent(new CustomEvent("open-modal", { detail: name }));
+const preloadModal = (name: string) =>
+  window.dispatchEvent(new CustomEvent("preload-modal", { detail: name }));
 
 function NavBar() {
   const loc = useLocation();
@@ -43,14 +45,14 @@ function NavBar() {
         <nav className="hidden sm:flex items-center gap-5">
           <Link to="/" className={linkClass("/")}>Home</Link>
           <Link to="/sites" className={linkClass("/sites")}>Sites</Link>
-          <button type="button" onClick={() => openModal("library")} className={linkClass("/library")}>Library</button>
+          <button type="button" onClick={() => openModal("library")} onMouseEnter={() => preloadModal("library")} onTouchStart={() => preloadModal("library")} className={linkClass("/library")}>Library</button>
           <button type="button" onClick={() => openModal("forum")} className={linkClass("/forum")}>Forum</button>
           <Link to="/guide" className={linkClass("/guide")}>Guide</Link>
         </nav>
 
         {/* Mobile quick nav */}
         <nav className="flex sm:hidden items-center gap-1.5">
-          <button type="button" onClick={() => openModal("library")} className="text-xs px-2 py-1 bg-secondary rounded-md text-secondary-foreground hover:bg-secondary/80 transition-colors font-medium">Library</button>
+          <button type="button" onClick={() => openModal("library")} onTouchStart={() => preloadModal("library")} className="text-xs px-2 py-1 bg-secondary rounded-md text-secondary-foreground hover:bg-secondary/80 transition-colors font-medium">Library</button>
           <button type="button" onClick={() => openModal("forum")} className="text-xs px-2 py-1 bg-secondary rounded-md text-secondary-foreground hover:bg-secondary/80 transition-colors font-medium">Forum</button>
         </nav>
 

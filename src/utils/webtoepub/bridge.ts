@@ -1250,14 +1250,19 @@ const COMMUNITY_LS_KEY = 'community_library_v5';
 const COMMUNITY_FRESH_MS = 5 * 60_000;
 const COMMUNITY_STALE_MS = 7 * 24 * 3600_000;
 
+let persistedMemo: { at: number; books: LibraryBook[] } | null = null;
 function readPersisted(): { at: number; books: LibraryBook[] } | null {
+  // Parsing + deduping ~57k paths is the slow part of first open; do it
+  // once per saved copy, not on every prefetch/open/refresh check.
+  if (persistedMemo && Date.now() - persistedMemo.at < COMMUNITY_STALE_MS) return persistedMemo;
   try {
     const raw = localStorage.getItem(COMMUNITY_LS_KEY);
     if (!raw) return null;
     const d = JSON.parse(raw);
     if (d && Array.isArray(d.f) && d.f.length && Date.now() - d.at < COMMUNITY_STALE_MS) {
       const list = (d.f as [string, number | null][]).map(([p, size]) => ({ type: 'file', path: p, size: size ?? undefined, repoId: d.repo || HF_COMMUNITY_REPO_ID }));
-      return { at: d.at, books: buildCommunityBooks(list) };
+      persistedMemo = { at: d.at, books: buildCommunityBooks(list) };
+      return persistedMemo;
     }
   } catch { /* ignore */ }
   return null;
@@ -1274,7 +1279,7 @@ function refreshCommunity(): Promise<LibraryBook[]> {
     } else {
       try { // Paths + sizes only (~2 MB for 30k books) so it fits browser storage.
         const f = b.map((x) => [(x.handle as { epubPath: string }).epubPath, x.size ?? null]);
-        localStorage.setItem(COMMUNITY_LS_KEY, JSON.stringify({ at: Date.now(), repo: HF_COMMUNITY_REPO_ID, f })); } catch { /* quota */ }
+        const at = Date.now(); localStorage.setItem(COMMUNITY_LS_KEY, JSON.stringify({ at, repo: HF_COMMUNITY_REPO_ID, f })); persistedMemo = { at, books: b }; } catch { /* quota */ }
     }
     return b;
   }, (e) => { communityCache = null; throw e; });
@@ -1287,8 +1292,12 @@ export function libraryGetCommunity(onUpdate?: (books: LibraryBook[]) => void): 
   if (communityCache && Date.now() - communityCache.at < COMMUNITY_FRESH_MS) return communityCache.books;
   const saved = readPersisted();
   if (saved) {
-    // Show the saved list now; fetch the latest and push new books/count to the UI.
-    refreshCommunity().then((b) => { if (onUpdate && b.length) onUpdate(b); }).catch(() => {});
+    // Show the saved list now. Refresh in background only when it is
+    // older than the fresh window — re-downloading/rebuilding 57k books
+    // on every open was the first-open jank.
+    if (Date.now() - saved.at >= COMMUNITY_FRESH_MS) {
+      refreshCommunity().then((b) => { if (onUpdate && b.length) onUpdate(b); }).catch(() => {});
+    }
     return Promise.resolve(saved.books);
   }
   return refreshCommunity();
