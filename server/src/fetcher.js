@@ -77,7 +77,7 @@ import { tocNaver } from "./parsers/naver.js";
 import { tocNovelCeo } from "./parsers/novelceo.js";
 import { tocNineHeavens } from "./parsers/nineheavens.js";
 import { tocLnmtl } from "./parsers/lnmtl.js";
-import { tocNovelBinMirror } from "./parsers/novelbin.js";
+import { novelBinMeta, tocNovelBinMirror } from "./parsers/novelbin.js";
 import { tocTtshu8 } from "./parsers/ttshu8.js";
 import { tocXpaoshuba } from "./parsers/xpaoshuba.js";
 import { tocIlwxsMobile } from "./parsers/ilwxs.js";
@@ -118,12 +118,13 @@ import { tocScifiStories } from "./parsers/scifistories.js";
 import { tocOntimestory } from "./parsers/ontimestory.js";
 import { tocAsianovel } from "./parsers/asianovel.js";
 import { tocXiaxueNovels } from "./parsers/xiaxuenovels.js";
-import { tocSonako } from "./parsers/sonako.js";
+import { bodySonako, tocSonako } from "./parsers/sonako.js";
 import { bodyReadingpia } from "./parsers/readingpia.js";
 import { bodyNeobook, tocNeobook } from "./parsers/neobook.js";
 import { tocTruyenNhabo } from "./parsers/truyennhabo.js";
 import { bodyIxdzs8 } from "./parsers/ixdzs8.js";
 import { bodyAlicesw, tocAlicesw } from "./parsers/alicesw.js";
+import { bodyCrushnovel } from "./parsers/crushnovel.js";
 import { tocMatchaNovels } from "./parsers/matchanovels.js";
 import { bodyShanghaiFantasy, tocShanghaiFantasy } from "./parsers/shanghaifantasy.js";
 import { bodyNovelNice, tocNovelNice } from "./parsers/novelnice.js";
@@ -150,8 +151,10 @@ import { bodyReadonlymind, tocReadonlymind } from "./parsers/readonlymind.js";
 import { tocAdultFanfiction } from "./parsers/adultfanfiction.js";
 import { bodyMoboreader, tocMoboreader } from "./parsers/moboreader.js";
 import { bodyAnystories, tocAnystories } from "./parsers/anystories.js";
-import { tocFictionmania } from "./parsers/fictionmania.js";
-import { tocMasseffect2 } from "./parsers/masseffect2.js";
+import { bodyFictionmania, tocFictionmania } from "./parsers/fictionmania.js";
+import { bodyMasseffect2, tocMasseffect2 } from "./parsers/masseffect2.js";
+import { bodyBiquge, tocBiquge } from "./parsers/biquge.js";
+import { bodyCharvi, tocCharvi } from "./parsers/charvi.js";
 import { bodyTrekfanfiction, tocTrekfanfiction } from "./parsers/trekfanfiction.js";
 import { bodyUtopiastories, tocUtopiastories } from "./parsers/utopiastories.js";
 import { tocAsexstories } from "./parsers/asexstories.js";
@@ -160,6 +163,8 @@ import { tocMtlnovel } from "./parsers/mtlnovel.js";
 import { bodyWntl, tocWntl } from "./parsers/wntl.js";
 import { bodyNovelnow, tocNovelnow } from "./parsers/novelnow.js";
 import { bodyMtlNovel, metaMtlNovel, tocMtlNovel } from "./parsers/mtl-novel.js";
+import { tocIndowebnovelId } from "./parsers/indowebnovel.js";
+import { tocWuxiasky } from "./parsers/wuxiasky.js";
 import { bodyNovelight, tocNovelight } from "./parsers/novelight.js";
 // bodyNoveli recurses into dispatch via parsers/_shared.js (no import cycle).
 setFetchChapterContent(fetchChapterContent);
@@ -437,6 +442,7 @@ export function siteKey(hostname) {
   if (host.includes("readnovelmtl.com")) return "readnovelmtl";
   if (host.includes("shanghaifantasy.com")) return "shanghaifantasy";
   if (host.includes("alicesw.")) return "alicesw";
+  if (host === "crushnovelpo.blog" || host === "crushread.com" || host.endsWith(".crushread.com")) return "crushnovel";
   if (host.includes("matchanovels.com")) return "matchanovels";
   // New sites
   if (host === "wuxiaworld.com" || host.endsWith(".wuxiaworld.com")) return "wuxiaworld";
@@ -496,6 +502,8 @@ export function siteKey(hostname) {
   if (host.includes("anystories.app")) return "anystories";
   if (host.includes("fictionmania.tv")) return "fictionmania";
   if (host.includes("masseffect2.in")) return "masseffect2";
+  if (host === "biquge.tw" || host.endsWith(".biquge.tw")) return "biquge";
+  if (host === "charvi-novel.blogspot.com") return "charvi";
   if (host.includes("trekfanfiction.net")) return "trekfanfiction";
   if (host.includes("utopiastories.com")) return "utopiastories";
   if (host.includes("asexstories.com")) return "asexstories";
@@ -884,6 +892,10 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "", ctx = null) {
         return tocFictionmania(tocUrl, ctx);
       case "masseffect2":
         return tocMasseffect2(tocUrl, ctx);
+      case "biquge":
+        return tocBiquge(tocUrl);
+      case "charvi":
+        return tocCharvi(tocUrl);
       case "trekfanfiction":
         return tocTrekfanfiction(tocUrl, ctx);
       case "utopiastories":
@@ -932,6 +944,26 @@ async function fetchChapterLinksInner(tocUrl, linkSelector = "", ctx = null) {
       // Nor may a list known to be partial be swapped for a guessed one.
       if (e?.blocked || e?.restricted || e?.premiumSite || isIncomplete(e)) throw e;
       console.warn("[fetcher] dedicated TOC parser failed", key, e?.message || e);
+    }
+  }
+
+  // Slow-first-batch hosts with a proven faster complete list
+  // (indowebnovel.id, wuxiasky.net, 2 Jan 2027): their parsers emit the
+  // opening chapters after page 1. Host-scoped here, not in siteKey, so
+  // chapter body/meta keep their existing generic/config paths. A plain
+  // or incomplete failure falls through to the generic complete list
+  // below (the sink dedupes any preview already emitted); a proven bot
+  // wall rethrows so the Firecrawl TOC route can answer.
+  const fastHost = new URL(tocUrl).hostname.toLowerCase().replace(/^www\./, "");
+  const fastToc = fastHost === "indowebnovel.id" ? tocIndowebnovelId
+    : fastHost === "wuxiasky.net" ? tocWuxiasky : null;
+  if (fastToc) {
+    try {
+      const items = await fastToc(tocUrl, ctx);
+      if (items?.length) { recordToc("custom", items.length); return items; }
+    } catch (e) {
+      if (e?.blocked || e?.restricted || e?.premiumSite) throw e;
+      console.warn("[fetcher] fast TOC parser failed, generic list decides", fastHost, e?.message || e);
     }
   }
 
@@ -1102,6 +1134,18 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
         return bodyNovelCool(chapterUrl);
       case "alicesw":
         return bodyAlicesw(chapterUrl);
+      case "crushnovel":
+        return bodyCrushnovel(chapterUrl);
+      case "sonako":
+        return bodySonako(chapterUrl);
+      case "fictionmania":
+        return bodyFictionmania(chapterUrl);
+      case "masseffect2":
+        return bodyMasseffect2(chapterUrl);
+      case "biquge":
+        return bodyBiquge(chapterUrl);
+      case "charvi":
+        return bodyCharvi(chapterUrl);
       case "novelphoenix":
         return bodyGeneric(chapterUrl, "#content");
       case "truyenfull":
@@ -1231,6 +1275,11 @@ export async function fetchChapterContent(chapterUrl, contentSelector = "") {
       }
     } catch (e) {
       if (e?.blocked) {
+        // Bounded host parsers (alicesw/crushnovel) already spent their
+        // route + Firecrawl budget inside one attempt; a second session
+        // or generic sweep here is what pushed the reader past Heroku's
+        // 30 s router limit (HTTP 503, 2 Jan 2027).
+        if (e?.chapterRouteBounded) { recordContent("failed"); throw e; }
         // Bot wall on every datacenter route: the Firecrawl session route
         // (mobile-carrier egress) is the proven way through for its hosts.
         if (firecrawlHost(hostname)) { recordFetch("firecrawl"); recordContent("firecrawl"); return firecrawlChapter(chapterUrl, key, contentSelector); }
@@ -1471,6 +1520,16 @@ export async function fetchBookMeta(tocUrl) {
   try {
     if (new URL(tocUrl).hostname.includes("readnovel.eu")) {
       const meta = await readnovelEuMeta(tocUrl);
+      if (meta?.title) return meta;
+    }
+  } catch {
+    /* fall through to HTML scraping */
+  }
+  // novel-bin.com/.net are parked shells ("Redirecting..."); meta comes
+  // from the NovelPing successor archive instead.
+  try {
+    if (/novel-bin\.(com|net)$/.test(new URL(tocUrl).hostname)) {
+      const meta = await novelBinMeta(tocUrl);
       if (meta?.title) return meta;
     }
   } catch {

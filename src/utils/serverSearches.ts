@@ -38,6 +38,9 @@ import {
   searchFictionLiveBooks,
   searchBakaTsukiBooks,
   searchMtlNovelBooks,
+  searchAliceswBooks,
+  searchWebNovelOnlineBooks,
+  searchSonakoBooks,
   searchBookListBooks,
   type NoveliSearchResult,
 } from "./backend";
@@ -86,5 +89,8 @@ export const SERVER_SEARCHES: ServerSearch[] = [
   { domain: "fiction.live", search: searchFictionLiveBooks },
   { domain: "baka-tsuki.org", search: searchBakaTsukiBooks },
   { domain: "mtl-novel.com", search: searchMtlNovelBooks },
+  { domain: "alicesw.com", search: searchAliceswBooks },
+  { domain: "webnovelonline.com", search: searchWebNovelOnlineBooks },
+  { domain: "sonako.fandom.com", search: searchSonakoBooks },
   { domain: "translation sites", search: searchBookListBooks },
 ];

@@ -846,6 +846,39 @@ export async function searchMtlNovelBooks(
   return data?.results || [];
 }
 
+/** Search alicesw.com catalogue on the server (generated, Step 9). */
+export async function searchAliceswBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/alicesw/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/** Search webnovelonline.com catalogue on the server (generated, Step 9). */
+export async function searchWebNovelOnlineBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/webnovelonline/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
+/** Search sonako.fandom.com catalogue on the server (generated, Step 9). */
+export async function searchSonakoBooks(
+  query: string,
+  limit = 10
+): Promise<NoveliSearchResult[]> {
+  const data = await api<{ results: NoveliSearchResult[] }>(
+    `/api/sonako/search?q=${encodeURIComponent(query)}&limit=${limit}`
+  );
+  return data?.results || [];
+}
+
 /** Search translation sites catalogue on the server (generated, Step 9). */
 export async function searchBookListBooks(
   query: string,

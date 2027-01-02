@@ -1,6 +1,25 @@
-// Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { guardedFetch } from "../fetch/guard.js";
+import { absoluteUrl, parseHtml, sanitizeHtml, stripInside } from "../fetch/html.js";
 import { DEFAULT_HEADERS, tocPaginated } from "../fetch/http.js";
+
+const SONAKO_ORIGIN = "https://sonako.fandom.com";
+
+// The rendered wiki HTML is Cloudflare-walled for server fetches (403
+// "Just a moment...", verified 2 Jan 2027) while api.php answers direct
+// in ~1 s — so TOC and chapter both go through the MediaWiki API, never
+// the HTML page. Bounded, so a hung API cannot stall the reader.
+async function sonakoApi(params) {
+  const r = await guardedFetch(`${SONAKO_ORIGIN}/api.php?${params}`, {
+    headers: { ...DEFAULT_HEADERS, Accept: "application/json" },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!r.ok) {
+    const e = new Error(`Sonako API: HTTP ${r.status}`);
+    if (r.status === 403 || r.status === 429) e.blocked = true;
+    throw e;
+  }
+  return r.json();
+}
 
 // --- Sonako wiki (sonako.fandom.com / sonako.wikia.com): series pages are
 // MediaWiki project pages; the sweep harvests wiki furniture. The series
@@ -12,11 +31,7 @@ export async function tocSonako(startUrl) {
   const origin = 'https://sonako.fandom.com';
   const series = decodeURIComponent(u.pathname.split('/wiki/')[1] || '').replace(/_/g, ' ').trim();
   if (!series) return [];
-  const api = async (params) => {
-    const r = await guardedFetch(`${origin}/api.php?${params}`, { headers: { ...DEFAULT_HEADERS, Accept: 'application/json' } });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return r.json();
-  };
+  const api = sonakoApi;
   const j = await api(`action=parse&page=${encodeURIComponent(series)}&prop=wikitext&format=json`);
   const wikitext = j?.parse?.wikitext?.['*'] || '';
   const seen = new Set();
@@ -68,4 +83,38 @@ export async function tocSonako(startUrl) {
     .map((t, i) => ({ t, i }))
     .sort((a, b) => (volOf(a.t) - volOf(b.t)) || (a.i - b.i))
     .map(({ t }) => ({ url: `${origin}/vi/wiki/${encodeURIComponent(t.replace(/ /g, '_')).replace(/%3A/gi, ':')}`, title: t }));
+}
+
+// Chapter body from the API's rendered text (prop=text): the same
+// div.mw-content-ltr the plugin reads, without the CF-walled HTML page.
+export async function bodySonako(chapterUrl) {
+  const u = new URL(chapterUrl);
+  const page = decodeURIComponent(u.pathname.split("/wiki/")[1] || "").replace(/_/g, " ").trim();
+  if (!page) throw new Error("Sonako: no wiki page in URL");
+  const j = await sonakoApi(
+    `action=parse&page=${encodeURIComponent(page)}&prop=text&format=json&disabletoc=1`
+  );
+  if (j?.error) {
+    const missing = j.error.code === "missingtitle";
+    throw Object.assign(
+      new Error(missing ? `Sonako: page "${page}" does not exist` : `Sonako API: ${j.error.info || j.error.code}`),
+      missing ? { status: 404 } : {}
+    );
+  }
+  const doc = parseHtml(j?.parse?.text?.["*"] || "");
+  const root = doc.querySelector("div.mw-content-ltr") || doc.querySelector(".mw-parser-output");
+  if (!root) throw new Error("Sonako: chapter text not found");
+  stripInside(root, "script, style, noscript, span.editsection, .mw-editsection, div#toc, .toc, table.navbox, .printfooter, .noprint");
+  root.querySelectorAll("img").forEach((img) => {
+    const src = img.getAttribute("data-src") || img.getAttribute("src") || "";
+    if (src) img.setAttribute("src", absoluteUrl(SONAKO_ORIGIN, src));
+    img.removeAttribute("data-src");
+    img.removeAttribute("srcset");
+  });
+  root.querySelectorAll("a[href]").forEach((a) => {
+    a.setAttribute("href", absoluteUrl(SONAKO_ORIGIN, a.getAttribute("href") || ""));
+  });
+  const html = sanitizeHtml(root.innerHTML);
+  if (html.replace(/<[^>]+>/g, "").trim().length < 20) throw new Error("Sonako: chapter text not found");
+  return html;
 }

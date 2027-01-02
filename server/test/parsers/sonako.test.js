@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { tocSonako } from "../../src/parsers/sonako.js";
+import { bodySonako, tocSonako } from "../../src/parsers/sonako.js";
 import { mockSite } from "./_harness.js";
 
 const SITE = "https://sonako.fandom.com";
@@ -36,4 +36,27 @@ test("sonako: a series named like a wiki section keeps its chapters", async (t) 
     [`${SITE}/api.php?action=query&titles=${encodeURIComponent(title)}&format=json`]: { query: { pages: { 1: { title } } } },
   });
   assert.deepEqual((await tocSonako(`${SITE}/vi/wiki/Special_A`)).map((i) => i.title), [title]);
+});
+
+test("sonako: chapter body comes from the API, not the CF-walled HTML page", async (t) => {
+  const page = "Demo Tale Tập 1 Chương 1";
+  const requests = mockSite(t, {
+    [`${SITE}/api.php?action=parse&page=${encodeURIComponent(page)}&prop=text&format=json&disabletoc=1`]: {
+      parse: { text: { "*": `<div class="mw-content-ltr mw-parser-output"><span class="editsection">edit</span><p>First line of the chapter.</p><p><img data-src="//static.example/pic.jpg"></p><table class="navbox"><tr><td>Nav</td></tr></table></div>` } },
+    },
+  });
+  const html = await bodySonako(`${SITE}/vi/wiki/Demo_Tale_Tập_1_Chương_1`);
+  assert.match(html, /First line of the chapter/);
+  assert.match(html, /src="https:\/\/static\.example\/pic\.jpg"/);
+  assert.doesNotMatch(html, /editsection|Nav/);
+  assert.ok(requests.every((r) => r.url.includes("/api.php?")));
+});
+
+test("sonako: a missing chapter page is a 404, not empty text", async (t) => {
+  mockSite(t, {
+    [`${SITE}/api.php?action=parse&page=Gone&prop=text&format=json&disabletoc=1`]: {
+      error: { code: "missingtitle", info: "The page you specified doesn't exist." },
+    },
+  });
+  await assert.rejects(bodySonako(`${SITE}/vi/wiki/Gone`), (e) => e.status === 404);
 });

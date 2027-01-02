@@ -1,6 +1,7 @@
 // Custom parser(s) moved from fetcher.js (Step 8, 26 Dec 2026) — pure move, no logic change.
 import { textOf, tryText } from "../fetch/generic.js";
 import { absoluteUrl, extractWithSelector, parseHtml, sanitizeHtml, stripInside } from "../fetch/html.js";
+import { guardedFetch } from "../fetch/guard.js";
 import { getText, smartGetText } from "../fetch/http.js";
 
 // --- eFiction family (wpd.my build, 6 Dec 2026) ---
@@ -21,9 +22,13 @@ import { getText, smartGetText } from "../fetch/http.js";
 // chapter= matching must run AFTER absoluteUrl, never on raw hrefs.
 export function efictionGate(html, sid) {
   if (!html || !sid) return "";
+  // A rewriting proxy encodes the whole href (viewstory.php%3Fsid%3D…%26
+  // warning%3D18); decode those separators so the gate still harvests
+  // (erosnsappho chapter via proxy, 2 Jan 2027).
+  const text = String(html).replace(/%3f/gi, "?").replace(/%3d/gi, "=").replace(/%26/gi, "&");
   const re = new RegExp("viewstory\\.php\\?sid=" + sid + "([^\"'\\s]*)", "g");
   let m;
-  while ((m = re.exec(html))) {
+  while ((m = re.exec(text))) {
     const tail = m[1].replace(/&amp;/g, "&");
     if (/[?&](warning|ageconsent)=/.test("?" + tail)) {
       const params = tail
@@ -86,6 +91,33 @@ function efictionProse(doc, host) {
   return extractWithSelector(doc, host.includes("whofic.com") ? "div.col-12.box.BGWhite > span" : "#story");
 }
 
+// Sycophanthex hosts (erosnsappho/chaos/lumos) answer direct in <0.5 s
+// when they answer at all, but hang ~1 fetch in 4–5 (verified erosnsappho
+// 2 Jan 2027: warning interstitial -> &warning=18 -> chapter list and
+// #story all fine direct). The unbounded getText ladder turned one hang
+// into 3 sweeps x every proxy, past the TOC-stream timeout, and the
+// browse-page gate harvest added two more unbounded fetches. Bound every
+// sycophanthex fetch; other eFiction hosts keep their proven path.
+const isSycophanthex = (host) => /(^|\.)sycophanthex\.com$/i.test(host);
+// The sycophanthex server 403s Chrome/Firefox user-agent strings outright
+// (224-byte Apache 403, verified 2 Jan 2027: every Chrome/Firefox UA in
+// the pool, plain "Mozilla/5.0" and Safari UAs answer 200). The route
+// ladder therefore mostly churned proxies against a UA wall. Fetch
+// direct with a Safari UA first; the bounded ladder is only a fallback.
+const SYCOPHANT_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15";
+async function efictionFetch(host, url) {
+  if (!isSycophanthex(host)) return getText(url);
+  try {
+    const r = await guardedFetch(url, {
+      headers: { "User-Agent": SYCOPHANT_UA, Accept: "text/html,*/*;q=0.8" },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (r.ok) return await r.text();
+  } catch { /* fall through to the bounded ladder */ }
+  return smartGetText(url, 8000, 25000);
+}
+
 export async function tocEfiction(url) {
   const u = new URL(url);
   const sid = u.searchParams.get("sid");
@@ -95,7 +127,7 @@ export async function tocEfiction(url) {
     if (k === "warning" || k === "ageconsent") gate += `&${k}=${v}`;
   }
   const base = `${u.origin}${u.pathname}`;
-  let html = await getText(url);
+  let html = await efictionFetch(u.hostname, url);
   let links = efictionChapterLinks(parseHtml(html), url, sid);
   if (!links.length) {
     // Gated story: the plain page is the warning interstitial with no
@@ -108,21 +140,23 @@ export async function tocEfiction(url) {
       // (efictionGate matches this sid specifically).
       const storyDir = u.pathname.slice(0, u.pathname.lastIndexOf("/") + 1);
       for (const cand of [u.origin + storyDir, u.origin + "/"]) {
-        const html2 = await tryText(cand);
+        const html2 = isSycophanthex(u.hostname)
+          ? await efictionFetch(u.hostname, cand).catch(() => "")
+          : await tryText(cand);
         if (!html2) continue;
         gate = efictionGate(html2, sid);
         if (gate) break;
       }
     }
     if (gate) {
-      html = await getText(`${base}?sid=${sid}${gate}`);
+      html = await efictionFetch(u.hostname, `${base}?sid=${sid}${gate}`);
       links = efictionChapterLinks(parseHtml(html), url, sid);
     }
   }
   if (!links.length) {
     // Sycophanthex skin also lists chapters under ?sid=N&index=1.
     try {
-      const idxHtml = await getText(`${base}?sid=${sid}${gate}&index=1`);
+      const idxHtml = await efictionFetch(u.hostname, `${base}?sid=${sid}${gate}&index=1`);
       links = efictionChapterLinks(parseHtml(idxHtml), url, sid);
     } catch {}
   }
@@ -172,7 +206,10 @@ export async function bodyEfiction(chapterUrl) {
     }
     return efictionProse(doc, host);
   };
-  let raw = await smartGetText(chapterUrl, 20000, 75000);
+  const fetchChapter = (url) => isSycophanthex(host)
+    ? efictionFetch(host, url)
+    : smartGetText(url, 20000, 75000);
+  let raw = await fetchChapter(chapterUrl);
   let html = proseFrom(parseHtml(raw));
   if ((!html || textLen(html) < 20) && !hasGate && sid) {
     // Possibly a gated chapter fetched without its gate: harvest it from
@@ -182,10 +219,20 @@ export async function bodyEfiction(chapterUrl) {
       const gated = chapterUrl.includes("?")
         ? chapterUrl + gate
         : chapterUrl + "?" + gate.slice(1);
-      raw = await smartGetText(gated, 20000, 75000);
+      raw = await fetchChapter(gated);
       html = proseFrom(parseHtml(raw));
     }
   }
-  if (!html || textLen(html) < 20) throw new Error("eFiction: chapter prose not found");
+  if (!html || textLen(html) < 20) {
+    // Still on the age/warning interstitial after the gate retry: say so,
+    // instead of a generic empty-chapter error the job retries blindly.
+    if (sid && efictionGate(raw, sid)) {
+      throw Object.assign(
+        new Error("This story is behind the site's age/warning confirmation and the chapter could not be opened server-side — open it in your browser to confirm, then try again."),
+        { restricted: true }
+      );
+    }
+    throw new Error("eFiction: chapter prose not found");
+  }
   return html;
 }

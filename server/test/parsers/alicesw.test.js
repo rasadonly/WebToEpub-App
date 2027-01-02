@@ -11,7 +11,8 @@ process.env.FIRECRAWL_API_KEY = "fake-key-for-tests";
 process.env.FIRECRAWL_HOSTS = "alicesw.com";
 process.env.JOB_STATE_DIR = stateDir;
 test.after(() => fs.rmSync(stateDir, { recursive: true, force: true }));
-const { bodyAlicesw, tocAlicesw } = await import("../../src/parsers/alicesw.js");
+const { bodyAlicesw, tocAlicesw, _resetAliceswTicketCache } = await import("../../src/parsers/alicesw.js");
+const { searchAlicesw } = await import("../../src/search/alicesw.js");
 
 const SITE = "https://www.alicesw.com";
 const entry = (id, index, title) => ({ id, chapter_no: id, book_id: 7, title, chapter_index: index, display_number: index, display_title: title });
@@ -60,15 +61,73 @@ test("alicesw: without the API, walks next links to fill the gap between embedde
   ]);
 });
 
-test("alicesw: reads the chapter through the browser session", async (t) => {
-  const requests = mockSite(t, browserSession(() => JSON.stringify({ data: { content: "First invented paragraph.\n\nSecond invented paragraph." } })));
+test("alicesw: reads the chapter through the direct reader-ticket route, no browser session", async (t) => {
+  _resetAliceswTicketCache();
+  // content_encoded vector computed independently (RC4-drop256,
+  // key "nb-rs-v1:testnonce:test-token") for the two paragraphs below.
+  const requests = mockSite(t, {
+    [`${SITE}/api/v1/reader/ticket`]: { data: { token: "test-token", expires_in: 1200 } },
+    [`${SITE}/api/v1/chapters/101`]: { data: {
+      can_read: true, chapter: { is_free: true }, content: "",
+      content_nonce: "testnonce",
+      content_encoded: "ZpXAqNnnQXY0qGIab3O8z2Td7LYsUyvo3ef6GFh2nb8IyPiDWY+6pyP+JY7zaWWDI+jWdmAiZwI9Xkbd+kcjK+A=",
+    } },
+  });
+  assert.equal(await bodyAlicesw(`${SITE}/read/101`), "<p>First invented paragraph.</p><p>Second invented paragraph.</p>");
+  assert.ok(!requests.some((r) => r.url.includes("firecrawl")), "direct route must not open a Firecrawl session");
+  const ticketReq = requests.find((r) => r.url.endsWith("/reader/ticket"));
+  assert.equal(ticketReq.headers.get("x-reader-client"), "web-reader-1");
+  const body = JSON.parse(ticketReq.body);
+  assert.ok(body.ts && body.nonce && /^[0-9a-f]{16}$/.test(body.sig));
+  const chapterReq = requests.find((r) => r.url.endsWith("/chapters/101"));
+  assert.equal(chapterReq.headers.get("x-reader-token"), "test-token");
+  assert.equal(chapterReq.headers.get("x-reader-shield"), "1");
+});
+
+test("alicesw: a paid chapter is locked, never a teaser", async (t) => {
+  _resetAliceswTicketCache();
+  mockSite(t, {
+    [`${SITE}/api/v1/reader/ticket`]: { data: { token: "test-token", expires_in: 1200 } },
+    [`${SITE}/api/v1/chapters/103`]: { data: { can_read: false, chapter: { is_free: false }, content: "teaser" } },
+  });
+  await assert.rejects(bodyAlicesw(`${SITE}/read/103`), (e) => e.lockedChapter === true);
+});
+
+test("alicesw: direct refusal falls back to one bounded browser session", async (t) => {
+  _resetAliceswTicketCache();
+  const requests = mockSite(t, {
+    [`${SITE}/api/v1/reader/ticket`]: new Response("no", { status: 403 }),
+    ...browserSession(() => JSON.stringify({ data: { content: "First invented paragraph.\n\nSecond invented paragraph." } })),
+  });
   assert.equal(await bodyAlicesw(`${SITE}/read/101`), "<p>First invented paragraph.</p><p>Second invented paragraph.</p>");
   assert.ok(requests.some((r) => r.body?.includes(`${SITE}/api/v1/chapters/101`)));
 });
 
-test("alicesw: a refused reader ticket is reported as blocked, not as text", async (t) => {
-  mockSite(t, browserSession(() => JSON.stringify({ error: "READER_TICKET_REQUIRED", detail: textOf(prose("Notice")) })));
-  await assert.rejects(bodyAlicesw(`${SITE}/read/102`), (e) => e.blocked === true && /reader ticket/.test(e.message));
+test("alicesw: a refused reader ticket is bounded blocked, not text or a hang", async (t) => {
+  _resetAliceswTicketCache();
+  mockSite(t, {
+    [`${SITE}/api/v1/reader/ticket`]: new Response("no", { status: 403 }),
+    ...browserSession(() => JSON.stringify({ error: "READER_TICKET_REQUIRED", detail: textOf(prose("Notice")) })),
+  });
+  await assert.rejects(
+    bodyAlicesw(`${SITE}/read/102`),
+    (e) => e.blocked === true && e.chapterRouteBounded === true && /reader ticket/.test(e.message)
+  );
+});
+
+test("alicesw: search maps book_no to the book URL and nonsense to []", async (t) => {
+  mockSite(t, {
+    [`${SITE}/api/v1/search/books?q=demo`]: { data: { items: [
+      { book_no: 42, title: "Demo Book", chapter_count: 7, author_name: "Ann" },
+      { id: 9, title: "No book number" },
+    ] } },
+    [`${SITE}/api/v1/search/books?q=zzqqxx`]: { data: { items: [] } },
+  });
+  assert.deepEqual(await searchAlicesw("demo"), [{
+    title: "Demo Book", url: `${SITE}/books/42`, chapters: 7,
+    author: "Ann", language: "zh", source: "alicesw.com",
+  }]);
+  assert.deepEqual(await searchAlicesw("zzqqxx"), []);
 });
 
 test("alicesw: a gap that cannot be filled is an error, not a short book", async (t) => {

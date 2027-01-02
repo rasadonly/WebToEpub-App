@@ -37,3 +37,49 @@ test("novelbuddy: returns the chapter content from the API", async (t) => {
   mockSite(t, { [url]: { data: { chapter: { name: "One", content: "<p>Invented text.</p>" } } } });
   assert.equal(await bodyNovelBuddy(url), "<p>Invented text.</p>");
 });
+
+test("webnovelonline: underscore slug normalises to the API hyphen slug", async (t) => {
+  const requests = mockSite(t, {
+    [`${API}/titles/by-slug/the-beginning-after-the-end`]: { data: { new_url: "/titles/rLDgJxYv-the-beginning-after-the-end", title_sqid: "rLDgJxYv" } },
+    [`${API}/titles/rLDgJxYv/chapters`]: { data: { chapters: [
+      { id: "c2", name: "Chapter 1", number: 2 },
+      { id: "c1", name: "Prologue", number: 1 },
+    ] } },
+  });
+  const batches = [];
+  const items = await tocNovelBuddy(
+    "https://webnovelonline.com/novel/the_beginning_after_the_end",
+    { emit: (batch) => batches.push(batch.map((i) => i.title)) }
+  );
+  assert.deepEqual(items.map((i) => i.title), ["Prologue", "Chapter 1"]);
+  assert.deepEqual(batches, [["Prologue", "Chapter 1"]]); // emitted early, in order
+  assert.ok(!requests.some((r) => r.url.includes("the_beginning")));
+});
+
+test("novelbuddy: premium/locked chapters are excluded, dupes dropped", async (t) => {
+  mockSite(t, { [`${API}/titles/ab12/chapters`]: { data: { chapters: [
+    { id: "c3", name: "Three", number: 3, is_premium: true },
+    { id: "c2", name: "Two", number: 2 },
+    { id: "c2", name: "Two again", number: 2 },
+    { id: "c1", name: "One", number: 1, is_free: true },
+  ] } } });
+  assert.deepEqual(
+    (await tocNovelBuddy("https://novelbuddy.me/titles/ab12-demo")).map((i) => i.title),
+    ["One", "Two"]
+  );
+});
+
+test("webnovelonline search: API hits become /novel/{slug} addresses", async (t) => {
+  const { searchWebNovelOnline } = await import("../../src/search/webnovelonline.js");
+  mockSite(t, {
+    [`${API}/titles/search?q=demo%20book&page=1&limit=10`]: { success: true, data: { items: [
+      { name: "Demo Book", slug: "demo-book", stats: { chapters_count: 42 }, authors: [{ name: "An Author" }] },
+      { name: "No Slug" },
+    ] } },
+    [`${API}/titles/search?q=zzzzqqqq&page=1&limit=10`]: { success: true, data: { items: [] } },
+  });
+  assert.deepEqual(await searchWebNovelOnline("demo book"), [
+    { title: "Demo Book", url: "https://webnovelonline.com/novel/demo-book", chapters: 42, author: "An Author", language: "", source: "" },
+  ]);
+  assert.deepEqual(await searchWebNovelOnline("zzzzqqqq"), []);
+});

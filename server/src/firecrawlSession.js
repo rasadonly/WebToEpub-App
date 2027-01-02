@@ -41,7 +41,7 @@ const IDLE_CLOSE_MS = 10 * 60 * 1000;
 // parsers/fucknovelpia.js.
 // indowebnovel.com/.id added 2 Jan 2027: 401/Cloudflare on every
 // datacenter route (live reader dead), same WP parser both domains.
-const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "novelcool.com", "alicesw.com", "royalroad.com", "indowebnovel.com", "indowebnovel.id"];
+const DEFAULT_HOSTS = ["shanghaifantasy.com", "fanfiction.net", "trxs.cc", "fanmtl.com", "fannovel.com", "fannovels.com", "fansmtl.com", "novelcool.com", "alicesw.com", "crushnovelpo.blog", "crushread.com", "royalroad.com", "indowebnovel.com", "indowebnovel.id"];
 const HOSTS = (process.env.FIRECRAWL_HOSTS || "")
   .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 // Env hosts extend the defaults instead of replacing them, so a host

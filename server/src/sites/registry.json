@@ -4,39 +4,39 @@
   "note": "Step 2 seed (26 Dec 2026). App does NOT read this yet. Regenerate mechanically; do not hand-edit.",
   "schemaVersion": 1,
   "counts": {
-   "domains": 825,
+   "domains": 826,
    "supported": 408,
    "siteConfigs": 194,
    "pluginParserFiles": 320,
    "pluginRegisteredDomains": 433,
    "pluginDeadSiteDomains": 11,
    "engineSearchHosts": 66,
-   "serverSearchFns": 39,
-   "searchRoutes": 38,
-   "searchWrappers": 39,
+   "serverSearchFns": 42,
+   "searchRoutes": 41,
+   "searchWrappers": 42,
    "proxyMapServerKeys": 440,
    "proxyMapFrontendKeys": 440,
    "popupParserScripts": 320,
    "liveReaderParserScripts": 320,
-   "firecrawlHosts": 12,
+   "firecrawlHosts": 14,
    "localWorkerDomains": 14,
    "localWorkerKeys": 15,
    "duplicateCounts": {
     "single-plugin": 249,
-    "generic-only": 304,
-    "custom-superset": 121,
-    "single-custom": 69,
-    "exact-duplicate": 79,
+    "generic-only": 303,
+    "custom-superset": 123,
+    "single-custom": 71,
+    "exact-duplicate": 77,
     "single-config": 2,
     "partial-overlap": 1
    },
-   "customHandlerDomains": 190,
+   "customHandlerDomains": 194,
    "generatedWrappers": 40,
    "customInventory": {
-    "siteKeyRules": 99,
+    "siteKeyRules": 102,
     "majorSiteRules": 72,
-    "tocHandlerKeys": 141,
-    "bodyHandlerKeys": 76,
+    "tocHandlerKeys": 143,
+    "bodyHandlerKeys": 82,
     "majorBodySelectorKeys": 87,
     "metaRules": 12,
     "throttlePatterns": 17,
@@ -331,6 +331,7 @@
  "search": {
   "serverFns": [
    "searchAdultfanfiction",
+   "searchAlicesw",
    "searchAll",
    "searchAlphapolis",
    "searchAlthistory",
@@ -362,16 +363,19 @@
    "searchReadNovelEu",
    "searchReadonlymind",
    "searchSiye",
+   "searchSonako",
    "searchStoriesofarda",
    "searchTouchfluffytail",
    "searchTrekfanfiction",
    "searchTruyenfull",
    "searchWalkingtheplank",
+   "searchWebNovelOnline",
    "searchWhofic",
    "searchXperimentalhamid"
   ],
   "routes": [
    "/api/adultfanfiction/search",
+   "/api/alicesw/search",
    "/api/alphapolis/search",
    "/api/althistory/search",
    "/api/asianovel/search",
@@ -402,11 +406,13 @@
    "/api/readnoveleu/search",
    "/api/readonlymind/search",
    "/api/siye/search",
+   "/api/sonako/search",
    "/api/storiesofarda/search",
    "/api/touchfluffytail/search",
    "/api/trekfanfiction/search",
    "/api/truyenfull/search",
    "/api/walkingtheplank/search",
+   "/api/webnovelonline/search",
    "/api/whofic/search",
    "/api/xperimentalhamid/search"
   ],
@@ -449,6 +455,9 @@
    "searchFictionLiveBooks",
    "searchBakaTsukiBooks",
    "searchMtlNovelBooks",
+   "searchAliceswBooks",
+   "searchWebNovelOnlineBooks",
+   "searchSonakoBooks",
    "searchBookListBooks"
   ],
   "sites": [
@@ -710,6 +719,27 @@
     "fn": "searchMtlNovel",
     "wrapper": "searchMtlNovelBooks",
     "route": "/api/mtlnovel/search"
+   },
+   {
+    "slug": "alicesw",
+    "domain": "alicesw.com",
+    "fn": "searchAlicesw",
+    "wrapper": "searchAliceswBooks",
+    "route": "/api/alicesw/search"
+   },
+   {
+    "slug": "webnovelonline",
+    "domain": "webnovelonline.com",
+    "fn": "searchWebNovelOnline",
+    "wrapper": "searchWebNovelOnlineBooks",
+    "route": "/api/webnovelonline/search"
+   },
+   {
+    "slug": "sonako",
+    "domain": "sonako.fandom.com",
+    "fn": "searchSonako",
+    "wrapper": "searchSonakoBooks",
+    "route": "/api/sonako/search"
    },
    {
     "slug": "booklist",
@@ -2113,7 +2143,9 @@
    },
    "search": {
     "engine": false,
-    "serverFns": []
+    "serverFns": [
+     "searchAlicesw"
+    ]
    },
    "liveReader": {
     "serverFirst": true,
@@ -4383,7 +4415,7 @@
    },
    "liveReader": {
     "serverFirst": true,
-    "tocMode": "paginated",
+    "tocMode": "single",
     "readerBudgetMs": 25000,
     "paced": false,
     "pluginInPopupList": false,
@@ -4908,16 +4940,17 @@
    "domain": "biquge.tw",
    "supported": true,
    "conversion": {
-    "owner": "site-config",
-    "customFetcher": false,
-    "custom": null,
-    "pluginSpec": null,
-    "pluginSpecDeferred": [
-     "method getChapterUrls: not a simple pattern",
-     "method fetchChapter: not a simple pattern",
-     "method moreChapterTextUrl: not a simple pattern",
-     "no toc spec"
-    ],
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "biquge",
+     "tocFn": "tocBiquge",
+     "bodyFn": "bodyBiquge",
+     "bodySelector": null,
+     "metaFn": null,
+     "throttled": false,
+     "cfProtected": false
+    },
     "siteConfig": {
      "parser": "BiqugetwParser",
      "toc": [
@@ -4960,7 +4993,7 @@
      "contentOverall": "full",
      "overall": "full"
     },
-    "duplicateClass": "exact-duplicate"
+    "duplicateClass": "custom-superset"
    },
    "search": {
     "engine": false,
@@ -4968,7 +5001,7 @@
    },
    "liveReader": {
     "serverFirst": true,
-    "tocMode": "generic",
+    "tocMode": "single",
     "readerBudgetMs": 25000,
     "paced": false,
     "pluginInPopupList": true,
@@ -6452,9 +6485,17 @@
    "domain": "charvi-novel.blogspot.com",
    "supported": true,
    "conversion": {
-    "owner": "generic-fallback",
-    "customFetcher": false,
-    "custom": null,
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "charvi",
+     "tocFn": "tocCharvi",
+     "bodyFn": "bodyCharvi",
+     "bodySelector": null,
+     "metaFn": null,
+     "throttled": false,
+     "cfProtected": false
+    },
     "siteConfig": null,
     "pluginParserFiles": [],
     "pluginDeadSite": false,
@@ -6464,7 +6505,7 @@
     "neverDelete": false,
     "frontendSiteConfig": false,
     "configPluginOverlap": null,
-    "duplicateClass": "generic-only"
+    "duplicateClass": "single-custom"
    },
    "search": {
     "engine": false,
@@ -6472,9 +6513,10 @@
    },
    "liveReader": {
     "serverFirst": true,
-    "tocMode": "generic",
+    "tocMode": "sequential-allowlisted",
     "readerBudgetMs": 25000,
     "paced": false,
+    "sequentialReason": "cursor-offset: Blogger feed start-index advances by returned entry count",
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -7684,16 +7726,17 @@
    "domain": "crushnovelpo.blog",
    "supported": true,
    "conversion": {
-    "owner": "site-config",
-    "customFetcher": false,
-    "custom": null,
-    "pluginSpec": null,
-    "pluginSpecDeferred": [
-     "method getChapterUrls: not a simple pattern",
-     "method getNumberOfPages: not a simple pattern",
-     "method preprocessRawDom: not a simple pattern",
-     "no toc spec"
-    ],
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "crushnovel",
+     "tocFn": null,
+     "bodyFn": "bodyCrushnovel",
+     "bodySelector": null,
+     "metaFn": null,
+     "throttled": false,
+     "cfProtected": false
+    },
     "siteConfig": {
      "parser": "CrushnovelParser",
      "toc": [
@@ -7731,7 +7774,7 @@
      "contentOverall": "full",
      "overall": "full"
     },
-    "duplicateClass": "exact-duplicate"
+    "duplicateClass": "custom-superset"
    },
    "search": {
     "engine": false,
@@ -7759,11 +7802,61 @@
     ]
    },
    "flags": {
-    "firecrawl": false,
+    "firecrawl": true,
     "herokuOnly": false,
     "altareProxy": false,
     "backendSupported": false,
     "inSupportedHostsTs": true
+   }
+  },
+  "crushread.com": {
+   "domain": "crushread.com",
+   "supported": false,
+   "conversion": {
+    "owner": "custom-fetcher",
+    "customFetcher": true,
+    "custom": {
+     "key": "crushnovel",
+     "tocFn": null,
+     "bodyFn": "bodyCrushnovel",
+     "bodySelector": null,
+     "metaFn": null,
+     "throttled": false,
+     "cfProtected": false
+    },
+    "siteConfig": null,
+    "pluginParserFiles": [],
+    "pluginDeadSite": false,
+    "localWorker": false,
+    "localWorkerKey": null,
+    "soleBrowserFallback": false,
+    "neverDelete": false,
+    "frontendSiteConfig": false,
+    "configPluginOverlap": null,
+    "duplicateClass": "single-custom"
+   },
+   "search": {
+    "engine": false,
+    "serverFns": []
+   },
+   "liveReader": {
+    "serverFirst": false,
+    "tocMode": null,
+    "readerBudgetMs": null,
+    "paced": false,
+    "pluginInPopupList": false,
+    "pluginInLiveReaderList": false
+   },
+   "proxies": {
+    "server": null,
+    "frontend": null
+   },
+   "flags": {
+    "firecrawl": true,
+    "herokuOnly": false,
+    "altareProxy": false,
+    "backendSupported": false,
+    "inSupportedHostsTs": false
    }
   },
   "czbooks.net": {
@@ -10793,7 +10886,7 @@
     "custom": {
      "key": "fictionmania",
      "tocFn": "tocFictionmania",
-     "bodyFn": null,
+     "bodyFn": "bodyFictionmania",
      "bodySelector": "pre",
      "metaFn": null,
      "throttled": false,
@@ -21478,7 +21571,7 @@
     "custom": {
      "key": "masseffect2",
      "tocFn": "tocMasseffect2",
-     "bodyFn": null,
+     "bodyFn": "bodyMasseffect2",
      "bodySelector": "div[itemprop=articleBody]",
      "metaFn": null,
      "throttled": false,
@@ -21503,10 +21596,9 @@
    },
    "liveReader": {
     "serverFirst": true,
-    "tocMode": "sequential-allowlisted",
+    "tocMode": "single",
     "readerBudgetMs": 25000,
     "paced": false,
-    "sequentialReason": "cursor-graph: prev/next BFS, each URL known only from a found page",
     "pluginInPopupList": false,
     "pluginInLiveReaderList": false
    },
@@ -24961,7 +25053,7 @@
    },
    "liveReader": {
     "serverFirst": true,
-    "tocMode": "single",
+    "tocMode": "ajax",
     "readerBudgetMs": 25000,
     "paced": false,
     "pluginInPopupList": true,
@@ -25068,7 +25160,7 @@
    },
    "liveReader": {
     "serverFirst": true,
-    "tocMode": "single",
+    "tocMode": "ajax",
     "readerBudgetMs": 25000,
     "paced": false,
     "pluginInPopupList": true,
@@ -26139,7 +26231,8 @@
    "search": {
     "engine": false,
     "serverFns": [
-     "searchNovelbuddy"
+     "searchNovelbuddy",
+     "searchWebNovelOnline"
     ]
    },
    "liveReader": {
@@ -39183,7 +39276,7 @@
     "custom": {
      "key": "sonako",
      "tocFn": "tocSonako",
-     "bodyFn": null,
+     "bodyFn": "bodySonako",
      "bodySelector": "div.mw-content-ltr",
      "metaFn": null,
      "throttled": false,
@@ -39232,7 +39325,9 @@
    },
    "search": {
     "engine": false,
-    "serverFns": []
+    "serverFns": [
+     "searchSonako"
+    ]
    },
    "liveReader": {
     "serverFirst": true,
@@ -44790,7 +44885,9 @@
    },
    "search": {
     "engine": false,
-    "serverFns": []
+    "serverFns": [
+     "searchWebNovelOnline"
+    ]
    },
    "liveReader": {
     "serverFirst": true,

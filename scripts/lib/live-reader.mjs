@@ -26,6 +26,7 @@ export const SEQUENTIAL_ALLOWLIST = {
   tocNovelFrance: "cursor-api fallback: skip advances by returned count, parallel pages would misalign",
   // Blogger feed: start-index advances by entries actually returned.
   bloggerLabel: "cursor-offset: start-index advances by returned entry count",
+  tocCharvi: "cursor-offset: Blogger feed start-index advances by returned entry count",
   // Candidate API bases / catalogue shapes: first that answers wins.
   wordpressArchive: "candidate-fallback: tries wp-json bases, single list wins",
   tocMadara: "candidate-fallback: tries list routes, first complete list wins",

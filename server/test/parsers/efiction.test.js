@@ -76,3 +76,24 @@ test("efiction: a page with neither chapters nor a story is an error", async (t)
   mockSite(t, { [STORY]: '<div id="story">Not found</div>' });
   await assert.rejects(tocEfiction(STORY), /no chapters found/);
 });
+
+test("efiction: erosnsappho age interstitial harvests warning and gates chapters", async (t) => {
+  const story = "https://erosnsappho.sycophanthex.com/viewstory.php?sid=3234";
+  mockSite(t, {
+    [story]: `<div id="storyerror">confirm</div><a href="viewstory.php?sid=3234&amp;warning=18">I agree</a>`,
+    [`${story}&warning=18`]: `<a href="viewstory.php?sid=3234&amp;chapter=1">Chapter 1</a>`,
+    [`${story}&chapter=1`]: `<div id="storyerror">confirm</div><a href="viewstory.php?sid=3234&amp;warning=18">I agree</a>`,
+    [`${story}&chapter=1&warning=18`]: `<div id="story">${prose("Story")}</div>`,
+  });
+  assert.deepEqual(await tocEfiction(story), [
+    { url: `${story}&chapter=1&warning=18`, title: "Chapter 1" },
+  ]);
+  assert.match(textOf(await bodyEfiction(`${story}&chapter=1`)), /^Story line 1 /);
+});
+
+test("efiction: consent harvests from a proxy-encoded href too", () => {
+  assert.equal(
+    efictionGate('<a href="https://proxy.example/api/proxy?url=https%3A%2F%2Ferosnsappho.sycophanthex.com%2Fviewstory.php%3Fsid%3D3234%26warning%3D18">x</a>', "3234"),
+    "&warning=18"
+  );
+});

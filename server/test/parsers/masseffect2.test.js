@@ -27,3 +27,20 @@ test("masseffect2: follows links both ways and orders by chapter number", async 
 test("masseffect2: an address without a chapter id is an error", async () => {
   await assert.rejects(tocMasseffect2(`${SITE}/forum/1`), /no \/publ\/ chapter id/);
 });
+
+test("masseffect2: http/bare addresses canonicalise to https://www", async (t) => {
+  const requests = mockSite(t, {
+    "https://www.masseffect2.in/publ/22-1-0-5297": chapter("1", []),
+  });
+  const items = await tocMasseffect2("http://masseffect2.in/publ/22-1-0-5297");
+  assert.deepEqual(items, [{ url: "https://www.masseffect2.in/publ/22-1-0-5297", title: "Demo. 1" }]);
+  assert.ok(requests.every((r) => r.url.startsWith("https://www.masseffect2.in/")));
+});
+
+test("masseffect2: a linked chapter that cannot be fetched fails incomplete, not missing", async (t) => {
+  mockSite(t, {
+    [`${SITE}/publ/1-2-3-10`]: chapter("30.2", [["1-2-3-11", NEXT]]),
+    [`${SITE}/publ/1-2-3-11`]: () => new Response("down", { status: 503 }),
+  });
+  await assert.rejects(tocMasseffect2(`${SITE}/publ/1-2-3-10`), /^Error: Incomplete chapter list/);
+});
