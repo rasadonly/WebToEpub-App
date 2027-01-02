@@ -27,6 +27,8 @@ export interface ReaderPrefs {
   lineHeight: number;
   viewMode: ViewMode;
   autoAdvance: boolean;
+  /** 'browser' = device voices, 'ttsb' = TTS-b neural voice. */
+  engine: 'browser' | 'ttsb';
   voiceURI: string;
   rate: number;
   pitch: number;
@@ -34,7 +36,7 @@ export interface ReaderPrefs {
 
 const DEFAULTS: ReaderPrefs = {
   theme: 'dark', font: 'serif', size: 110, lineHeight: 1.7, viewMode: 'scroll',
-  autoAdvance: true, voiceURI: '', rate: 1, pitch: 1,
+  autoAdvance: true, engine: 'browser', voiceURI: '', rate: 1, pitch: 1,
 };
 const KEY = 'reader-prefs';
 
@@ -50,6 +52,7 @@ function load(): ReaderPrefs {
     if (LINE_HEIGHTS.some((l) => l.value === saved.lineHeight)) p.lineHeight = saved.lineHeight;
     if (['single', 'double', 'scroll'].includes(saved.viewMode)) p.viewMode = saved.viewMode;
     if (typeof saved.autoAdvance === 'boolean') p.autoAdvance = saved.autoAdvance;
+    if (saved.engine === 'ttsb' || saved.engine === 'browser') p.engine = saved.engine;
     if (typeof saved.voiceURI === 'string') p.voiceURI = saved.voiceURI;
     if (between(saved.rate, 0.5, 2)) p.rate = saved.rate;
     if (between(saved.pitch, 0.5, 2)) p.pitch = saved.pitch;

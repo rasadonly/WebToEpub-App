@@ -276,6 +276,7 @@ interface ListenBarProps {
   index: number;
   total: number;
   voices: SpeechSynthesisVoice[];
+  notice?: string;
   prefs: ReaderPrefs;
   setPrefs: SetPrefs;
   onToggle: () => void;
@@ -284,7 +285,7 @@ interface ListenBarProps {
   onClose: () => void;
 }
 
-export function ListenBar({ status, index, total, voices, prefs, setPrefs, onToggle, onSkip, onStop, onClose }: ListenBarProps) {
+export function ListenBar({ status, index, total, voices, notice, prefs, setPrefs, onToggle, onSkip, onStop, onClose }: ListenBarProps) {
   const playing = status === 'playing';
   const slider = (name: 'rate' | 'pitch', text: string, min: number) => (
     <label className={cn('items-center gap-2 text-xs text-muted-foreground', name === 'pitch' ? 'hidden sm:flex' : 'flex')}>
@@ -306,17 +307,26 @@ export function ListenBar({ status, index, total, voices, prefs, setPrefs, onTog
         <span className="ml-2 text-xs text-muted-foreground tabular-nums">
           {index >= 0 && total > 0 ? `${index + 1} of ${total}` : ''}
         </span>
+        {notice && <span className="ml-2 text-xs text-muted-foreground">{notice}</span>}
         <IconButton icon={X} label="Close read aloud" onClick={onClose} className="ml-auto sm:hidden" />
       </div>
       <div className="flex min-w-0 flex-1 items-center gap-4">
-        <select aria-label="Voice" value={voices.some((v) => v.voiceURI === prefs.voiceURI) ? prefs.voiceURI : voices[0]?.voiceURI || ''}
-          onChange={(e) => setPrefs({ voiceURI: e.target.value })}
-          className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-xs text-foreground sm:max-w-60">
-          {!voices.length && <option value="">Default voice</option>}
-          {voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
+        <select aria-label="Voice engine" value={prefs.engine}
+          onChange={(e) => setPrefs({ engine: e.target.value as ReaderPrefs['engine'] })}
+          className="h-9 shrink-0 rounded-lg border border-border bg-background px-2 text-xs text-foreground">
+          <option value="browser">Browser voice</option>
+          <option value="ttsb">TTS-b neural voice</option>
         </select>
+        {prefs.engine === 'browser' && (
+          <select aria-label="Voice" value={voices.some((v) => v.voiceURI === prefs.voiceURI) ? prefs.voiceURI : voices[0]?.voiceURI || ''}
+            onChange={(e) => setPrefs({ voiceURI: e.target.value })}
+            className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-xs text-foreground sm:max-w-60">
+            {!voices.length && <option value="">Default voice</option>}
+            {voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
+          </select>
+        )}
         {slider('rate', 'Speed', 0.5)}
-        {slider('pitch', 'Pitch', 0.5)}
+        {prefs.engine === 'browser' && slider('pitch', 'Pitch', 0.5)}
         <IconButton icon={X} label="Close read aloud" onClick={onClose} className="ml-auto hidden sm:inline-flex" />
       </div>
     </section>
