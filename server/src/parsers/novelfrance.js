@@ -42,7 +42,7 @@ export async function tocNovelFrance(url, ctx = null) {
     await tocPaginated({
       ctx, host: "novelfrance.fr", firstPage: 0, firstItems: [],
       totalPages: Math.ceil(Math.min(total, 20000) / 100) - 1,
-      loadPage: (p) => load((p + 1) * 100, 100),
+      loadPage: (p) => load(p * 100, 100),
       collect: (d) => { const before = new Set(byNum.keys()); collect(d?.chapters || []);
         return { rawCount: (d?.chapters || []).length,
           items: [...byNum.entries()].filter(([n]) => !before.has(n)).map(([, v]) => v) }; },

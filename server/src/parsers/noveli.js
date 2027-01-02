@@ -99,8 +99,9 @@ export async function tocNoveli(url) {
   const chaps = data?.chapters || [];
   if (!chaps.length)
     throw new Error("Noveli: no chapters found for this novel");
+  const seenSlugs = new Set();
   return chaps
-    .filter((ch) => ch?.slug)
+    .filter((ch) => ch?.slug && !seenSlugs.has(ch.slug) && seenSlugs.add(ch.slug))
     .map((ch) => ({
       url: `https://noveli.to/novel/${novelSlug}/${ch.slug}`,
       title: ch.title || `Chapter ${ch.chapter_number ?? ""}`.trim(),

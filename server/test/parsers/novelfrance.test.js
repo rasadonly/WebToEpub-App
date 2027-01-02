@@ -44,3 +44,16 @@ test("novelfrance: a list page that cannot be loaded is an error, not a shorter 
   mockSite(t, { [api(0)]: { total: 9, hasMore: false, chapters: [row(1)] } });
   await assert.rejects(tocNovelFrance(`${SITE}/novel/demo`), /Incomplete chapter list/);
 });
+
+test("novelfrance: large books page from skip=100 without an empty tail page", async (t) => {
+  const page = (from, count) => Array.from({ length: count }, (_, i) => row(from + i));
+  mockSite(t, {
+    [api(0)]: { total: 250, hasMore: true, chapters: page(0, 100) },
+    [api(100)]: { total: 250, hasMore: true, chapters: page(100, 100) },
+    [api(200)]: { total: 250, hasMore: false, chapters: page(200, 50) },
+  });
+  const items = await tocNovelFrance(`${SITE}/novel/demo`);
+  assert.equal(items.length, 250);
+  assert.equal(items[100].url, `${SITE}/novel/demo/chapitre-100`);
+  assert.equal(items.at(-1).url, `${SITE}/novel/demo/chapitre-249`);
+});

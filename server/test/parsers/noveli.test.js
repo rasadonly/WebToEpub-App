@@ -70,3 +70,14 @@ test("noveli: a chapter caught in a block is read once the block is over", async
   assert.equal(await bodyNoveli(`${SITE}/novel/demo/one-3`), `<p>${STORY}</p>`);
   assert.equal(calls, 3);
 });
+
+test("noveli: duplicate chapter slugs are listed once", async (t) => {
+  mockSite(t, {
+    [`${API}/chapters`]: { chapters: [
+      { slug: "one-3", title: "Arrival", chapter_number: 1 },
+      { slug: "one-3", title: "Arrival", chapter_number: 2 },
+      { slug: "two-4", title: "Next", chapter_number: 3 },
+    ] },
+  });
+  assert.deepEqual((await tocNoveli(`${SITE}/novel/demo`)).map((i) => i.title), ["Arrival", "Next"]);
+});
