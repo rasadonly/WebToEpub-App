@@ -38,6 +38,7 @@ import { searchAll, searchSite } from "./search/all.js";
 import { createAttemptLimit } from "./attemptLimit.js";
 import { newJobTelemetry, withJobTelemetry, finishJobTelemetry, telemetryTotals, recordToc, recordTocTiming } from "./telemetry.js";
 import { createTocCrawlCache } from "./tocStream.js";
+import { createReaderTrackingStore, normaliseReaderEvent } from "./readerTracking.js";
 import { buildEpub, sanitizeFilename, writeChapterFile, missingChapterContent, countEpubChapters, epubTitle } from "./epub.js";
 import { createWorkPool, DEFAULT_MAX_ACTIVE_JOBS } from "./workPool.js";
 import { uploadToLibrary, uploadToLibraryWithJobState, libraryEnabled, deleteFromLibrary, downloadFromLibrary, saveJobState, saveJobStatesBatch, deleteJobState, listJobStates } from "./library.js";
@@ -468,6 +469,28 @@ app.post("/api/library/share", express.raw({ type: "*/*", limit: "45mb" }), asyn
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
+});
+
+// Live-reader tracking (2 Jan 2027): unique readers toward the
+// owner's 200-unique goal. The browser sends its random visitor id +
+// event (open|chapter) + source host only; the store hashes the id
+// and persists host+counts in Supabase (see readerTracking.js).
+// Best-effort: a tracking failure must never break reading, so the
+// answer is always a small ok (or a plain 400 for junk input).
+const readerTracking = createReaderTrackingStore();
+const readerEventHits = new Map(); // ip -> [timestamps], abuse brake
+app.post("/api/reader/event", async (req, res) => {
+  const event = normaliseReaderEvent(req.body);
+  if (!event) return res.status(400).json({ error: "invalid reader event" });
+  const ip = String(req.ip || "");
+  const now = Date.now();
+  const hits = (readerEventHits.get(ip) || []).filter((t) => now - t < 60_000);
+  if (hits.length >= 120) return res.status(429).json({ error: "too many reader events" });
+  hits.push(now);
+  readerEventHits.set(ip, hits);
+  if (readerEventHits.size > 5000) readerEventHits.clear();
+  await readerTracking.record(event);
+  res.json({ ok: true });
 });
 
 app.get("/api/stats", (req, res) => {
@@ -2059,6 +2082,9 @@ app.get("/api/jobs", async (req, res) => {
     count: all.length,
     jobs: all.map(publicJob),
     telemetryTotals,
+    // Unique live readers vs the 200 goal (durable Supabase counts;
+    // durable:false = in-process fallback since the last restart).
+    readerTracking: await readerTracking.summary(),
     server: { uptime: Math.round(process.uptime()), memoryMb: Math.round(process.memoryUsage().rss / 1048576) },
   });
 });

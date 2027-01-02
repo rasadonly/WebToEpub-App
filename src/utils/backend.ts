@@ -1149,6 +1149,43 @@ export async function backendStartJob(payload: {
  * same one LiveStats reports to /api/stats. Not personal data — it only
  * lets the Admin Panel group jobs by the browser that submitted them.
  */
+/**
+ * Live-reader tracking (2 Jan 2027): count unique readers toward the
+ * 200-unique goal. Sends only this browser's random visitor id, the
+ * event kind, and the source HOST — never the book URL, title, or
+ * chapter. The server hashes the id before storing. Fire-and-forget:
+ * tracking must never delay or break reading.
+ */
+function postReaderEvent(event: 'open' | 'chapter', host: string): void {
+  void fetch(`${getBackendUrl()}/api/reader/event`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ uid: getVisitorId(), event, host }),
+    keepalive: true,
+  }).catch(() => { /* best effort */ });
+}
+
+export function trackReaderEvent(event: 'open' | 'chapter', sourceUrl: string): void {
+  try {
+    const host = new URL(sourceUrl).hostname.toLowerCase().replace(/^www\./, '');
+    if (host) postReaderEvent(event, host);
+  } catch { /* not a URL: nothing to track */ }
+}
+
+/**
+ * Read EPUB (library/community cards) counts as a live-reader viewer
+ * toward the same 200-unique goal (user's word, 2 Jan 2027). The
+ * source is reported under this fixed library host — never the book
+ * title/handle — so Admin by-host shows library readers separately
+ * from source-site readers, while the unique count stays one person
+ * across both.
+ */
+export const LIBRARY_READER_HOST = 'library.linktoepub.com';
+
+export function trackLibraryReaderEvent(event: 'open' | 'chapter'): void {
+  try { postReaderEvent(event, LIBRARY_READER_HOST); } catch { /* best effort */ }
+}
+
 export function getVisitorId(): string {
   try {
     let id = localStorage.getItem('visitorId');
@@ -1167,6 +1204,17 @@ export interface AdminSnapshot {
   jobs: BackendJob[];
   /** Counts since the last restart: { jobs: { done, error, … }, toc: { … }, … }. */
   telemetryTotals?: Record<string, Record<string, number>>;
+  /** Unique live readers vs the 200 goal (durable Supabase counts). */
+  readerTracking?: {
+    uniqueReaders: number;
+    goal: number;
+    remaining: number;
+    goalReached: boolean;
+    opens: number;
+    chapters: number;
+    byHost: { host: string; uniqueReaders: number; opens: number; chapters: number }[];
+    durable: boolean;
+  };
   server?: { uptime: number; memoryMb: number };
 }
 

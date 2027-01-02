@@ -43,6 +43,7 @@ export function OverviewTab({ snapshot }: { snapshot: AdminSnapshot | null }) {
   };
 
   const totals = snapshot?.telemetryTotals?.jobs || {};
+  const reader = snapshot?.readerTracking;
   return (
     <div className="space-y-6">
       <Section title="Server">
@@ -71,6 +72,32 @@ export function OverviewTab({ snapshot }: { snapshot: AdminSnapshot | null }) {
           <Figure label="Failed" value={totals.error || 0} />
           <Figure label="Cancelled" value={totals.cancelled || 0} />
         </dl>
+      </Section>
+
+      <Section title="Live readers">
+        {reader ? (
+          <div className="space-y-3">
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Figure label={`Unique readers (goal ${reader.goal})`} value={reader.uniqueReaders} />
+              <Figure label={reader.goalReached ? 'Goal reached — ads time' : 'Still needed'} value={reader.goalReached ? '🎉' : reader.remaining} />
+              <Figure label="Reader opens" value={reader.opens} />
+              <Figure label="Chapters read" value={reader.chapters} />
+            </dl>
+            <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.min(reader.uniqueReaders, reader.goal)} aria-valuemin={0} aria-valuemax={reader.goal}>
+              <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, (reader.uniqueReaders / reader.goal) * 100)}%` }} />
+            </div>
+            <Note>
+              {reader.durable
+                ? 'Durable count across both backends. Host + counts only — no book titles or chapters are stored.'
+                : 'Counting in server memory only right now (durable store not reached); the count resets on restart.'}
+              {reader.byHost.length > 0 && (
+                <> Top sites: {reader.byHost.slice(0, 5).map((h) => `${h.host} (${h.uniqueReaders})`).join(', ')}.</>
+              )}
+            </Note>
+          </div>
+        ) : (
+          <Note>Reader tracking numbers arrive with the next server snapshot.</Note>
+        )}
       </Section>
 
       <Section title="This browser">

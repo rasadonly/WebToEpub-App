@@ -7,7 +7,7 @@ import { chapterBlocks, type Block } from '@/components/reader/chapterHtml';
 import { fontCss, useReaderPrefs } from '@/components/reader/prefs';
 import { canReadAloud, useReadAloud } from '@/components/reader/useReadAloud';
 import { engineFetchTocLive, engineFetchChapter, engineGetBookInfo } from '@/utils/webtoepub/bridge';
-import { backendToc, backendChapter } from '@/utils/backend';
+import { backendToc, backendChapter, trackReaderEvent } from '@/utils/backend';
 
 interface LiveReaderModalProps {
   url?: string;
@@ -25,6 +25,17 @@ interface BookInfo {
 }
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+// Reader tracking dedupe: StrictMode/remounts must not double-count
+// one open or one chapter view (2s window, same target).
+let lastTracked = { key: '', at: 0 };
+function trackOnce(event: 'open' | 'chapter', sourceUrl: string) {
+  const key = `${event}:${sourceUrl}`;
+  const now = Date.now();
+  if (lastTracked.key === key && now - lastTracked.at < 2000) return;
+  lastTracked = { key, at: now };
+  trackReaderEvent(event, sourceUrl);
+}
 
 /** The link as typed, with https:// added when it is missing; null if it is not a link. */
 function asLink(typed: string): string | null {
@@ -84,6 +95,7 @@ export function LiveReaderModal({ url, open, onClose }: LiveReaderModalProps) {
       setTocLoading(loadingRest);
       setView('details');
     };
+    trackOnce('open', target);
     setError(null);
     setPanel(null);
     setChapterIndex(-1);
@@ -201,6 +213,7 @@ export function LiveReaderModal({ url, open, onClose }: LiveReaderModalProps) {
         next = chapterBlocks(c.html, title);
       }
       if (!next.length) throw new Error('The page has no chapter text');
+      trackOnce('chapter', chapter.url);
       setBlocks(next);
       setChapterTitle(title);
       viewportRef.current?.focus({ preventScroll: true });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { backendToc } from './backend.ts';
+import { backendToc, trackLibraryReaderEvent, LIBRARY_READER_HOST } from './backend.ts';
 
 globalThis.window = { setTimeout, clearTimeout };
 globalThis.localStorage = { getItem: () => null };
@@ -34,4 +34,23 @@ test('explicit streaming errors reach the buffered fallback', async () => {
   const result = await backendToc('https://novgo.net/fallback-test.html');
   assert.equal(requests.length, 2);
   assert.deepEqual(result.chapters, [chapter]);
+});
+test('Read EPUB library events count under the library host only', async () => {
+  const sent = [];
+  const store = new Map([['visitorId', 'v-library-reader']]);
+  globalThis.localStorage = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, v),
+  };
+  globalThis.fetch = async (url, init) => { sent.push({ url, body: JSON.parse(init.body) }); return new Response('{}'); };
+  trackLibraryReaderEvent('open');
+  trackLibraryReaderEvent('chapter');
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(LIBRARY_READER_HOST, 'library.linktoepub.com');
+  assert.equal(sent.length, 2);
+  for (const s of sent) assert.ok(s.url.endsWith('/api/reader/event'));
+  assert.deepEqual(sent.map((s) => s.body), [
+    { uid: 'v-library-reader', event: 'open', host: 'library.linktoepub.com' },
+    { uid: 'v-library-reader', event: 'chapter', host: 'library.linktoepub.com' },
+  ]);
 });

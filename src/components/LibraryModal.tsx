@@ -1,11 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Archive, Download, Search, BookOpen, CheckCircle2, RefreshCw, HardDriveDownload } from 'lucide-react';
+import { X, Archive, Download, Search, BookOpen, CheckCircle2, RefreshCw, HardDriveDownload, Database, CalendarDays, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { matchesLibrarySearch } from '@/utils/librarySearch';
+import { openLibraryBookInReader } from '@/utils/readLibraryBook';
 import {
   LibraryBook,
   libraryGetArchive,
@@ -83,13 +84,16 @@ function formatDate(iso?: string) {
 /* ── Skeleton row placeholder ──────────────────────────────── */
 function SkeletonCard() {
   return (
-    <div className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border animate-pulse">
-      <div className="w-10 h-12 rounded-md bg-muted shrink-0" />
-      <div className="flex-1 space-y-2">
-        <div className="h-3 bg-muted rounded w-3/5" />
-        <div className="h-3 bg-muted rounded w-1/4" />
+    <div className="flex flex-col gap-3 p-3 rounded-xl bg-card border border-border animate-pulse">
+      <div className="w-14 h-[4.5rem] sm:w-16 sm:h-20 rounded-xl bg-muted shrink-0" />
+      <div className="flex-1 min-w-0 space-y-2">
+        <div className="h-4 bg-muted rounded w-4/5" />
+        <div className="h-3 bg-muted rounded w-2/5" />
+        <div className="flex gap-2 pt-1">
+          <div className="h-10 flex-1 bg-muted rounded-xl" />
+          <div className="h-10 flex-1 bg-muted rounded-xl" />
+        </div>
       </div>
-      <div className="h-8 w-20 bg-muted rounded-md shrink-0" />
     </div>
   );
 }
@@ -101,7 +105,7 @@ interface BookCardProps {
 }
 
   const BookCard = memo(function BookCard({ book, onDownload }: BookCardProps) {
-  const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle');
+  const [state, setState] = useState<'idle' | 'loading' | 'reading' | 'done'>('idle');
   const [progress, setProgress] = useState(0);
   const [imgFailed, setImgFailed] = useState(false);
   const hue = titleToHue(book.title);
@@ -122,14 +126,29 @@ interface BookCardProps {
     }
   };
 
+  const handleRead = async () => {
+    if (state !== 'idle') return;
+    setState('reading');
+    setProgress(0);
+    try {
+      await openLibraryBookInReader(book, (pct) => setProgress(pct));
+      setState('idle');
+      setProgress(0);
+    } catch {
+      setState('idle');
+      setProgress(0);
+    }
+  };
+
   const { label: chapterLabel, cleanTitle } = parseChapterInfo(book.title);
   const hasCover = Boolean(book.coverUrl) && !imgFailed;
 
   return (
-    <div className="group flex items-center gap-3 p-3 rounded-xl bg-card border border-border hover:border-primary/40 hover:bg-muted/30 transition-colors min-w-0">
+    <div className="group flex flex-col gap-3 p-3 rounded-xl bg-card border border-border hover:border-primary/40 hover:bg-muted/30 transition-colors min-w-0">
+      <div className="flex gap-3 min-w-0">
       {/* Compact monogram chip (no cover art in this library) */}
       <div
-        className="w-10 h-12 shrink-0 rounded-md relative overflow-hidden flex items-center justify-center"
+        className="w-14 h-[4.5rem] sm:w-16 sm:h-20 shrink-0 rounded-xl relative overflow-hidden flex items-center justify-center"
         style={{ background: `linear-gradient(140deg, hsl(${hue}deg 45% 32%), hsl(${hueEnd}deg 50% 18%))` }}
       >
         {hasCover ? (
@@ -141,58 +160,83 @@ interface BookCardProps {
             onError={() => setImgFailed(true)}
           />
         ) : (
-          <span aria-hidden="true" className="font-display font-bold text-lg text-white/90 select-none">
+          <span aria-hidden="true" className="font-display font-bold text-2xl text-white/90 select-none">
             {(cleanTitle.trim()[0] || '?').toUpperCase()}
           </span>
         )}
       </div>
 
-      {/* Info */}
-      <div className="flex-1 min-w-0">
-        <h3 className="font-sans font-semibold text-sm sm:text-base tracking-normal leading-snug break-words line-clamp-3 sm:line-clamp-1" title={book.title}>
+      {/* Title on its own full line, size/date under it, buttons below —
+          nothing beside the name to cramp it. */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <h3 className="font-sans font-semibold text-base sm:text-lg tracking-normal leading-snug break-words" title={book.title}>
           {cleanTitle}
         </h3>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground min-w-0">
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm text-muted-foreground min-w-0">
           {chapterLabel && (
             <span className="shrink-0 px-1.5 py-px rounded bg-primary/10 text-primary font-semibold tabular-nums">
               {chapterLabel}
             </span>
           )}
+          {book.size !== undefined && (
+            <span className="inline-flex items-center gap-1 shrink-0 tabular-nums">
+              <Database className="w-3.5 h-3.5" aria-hidden="true" />
+              {formatSize(book.size)}
+            </span>
+          )}
+          {book.size !== undefined && book.uploadedAt && <span aria-hidden="true">|</span>}
+          {book.uploadedAt && (
+            <span className="inline-flex items-center gap-1 shrink-0">
+              <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
+              {formatDate(book.uploadedAt)}
+            </span>
+          )}
           {book.author && <span className="truncate min-w-0">{book.author}</span>}
-          {book.author && book.size !== undefined && <span aria-hidden="true">·</span>}
-          {book.size !== undefined && <span className="shrink-0 tabular-nums">{formatSize(book.size)}</span>}
-          {book.uploadedAt && <span aria-hidden="true">·</span>}
-          {book.uploadedAt && <span className="shrink-0">{formatDate(book.uploadedAt)}</span>}
         </div>
-        {state === 'loading' && (
-          <div className="mt-1.5 w-full h-1 rounded-full bg-muted overflow-hidden">
+        {(state === 'loading' || state === 'reading') && (
+          <div className="mt-2 w-full h-1 rounded-full bg-muted overflow-hidden">
             <div
               className="h-full rounded-full bg-primary transition-all duration-300 ease-out"
               style={{ width: `${Math.max(progress, 3)}%` }}
             />
           </div>
         )}
+
+      </div>
       </div>
 
-      {/* Button */}
-      <Button
-        size="sm"
-        onClick={handleClick}
-        disabled={state === 'loading'}
-        aria-label={`Download ${book.title}`}
-        className={cn(
-          'shrink-0 text-xs font-semibold min-w-[5rem] gap-1.5',
-          state === 'idle' && 'border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground',
-          state === 'done' && 'border-success bg-success text-success-foreground hover:bg-success hover:text-success-foreground',
-        )}
-        variant="outline"
-      >
-        {state === 'loading' && progress > 0 && <span className="tabular-nums">{progress}%</span>}
-        {state === 'loading' && progress === 0 && <RefreshCw className="animate-spin" />}
-        {state === 'done' && <CheckCircle2 />}
-        {state === 'idle' && <Download />}
-        {state === 'done' ? 'Done' : state === 'idle' ? 'EPUB' : ''}
-      </Button>
+      <div className="flex gap-2 w-full">
+          <Button
+            type="button"
+            onClick={handleClick}
+            disabled={state === 'loading' || state === 'reading'}
+            aria-label={`Download ${book.title}`}
+            variant="outline"
+            className={cn(
+              'flex-1 min-w-0 h-10 rounded-xl px-2 text-sm font-semibold gap-1.5',
+              state === 'idle' && 'border-primary/40 text-primary hover:bg-primary hover:text-primary-foreground',
+              state === 'done' && 'border-success bg-success text-success-foreground hover:bg-success hover:text-success-foreground',
+            )}
+          >
+            {state === 'loading' && progress > 0 && <span className="tabular-nums">{progress}%</span>}
+            {state === 'loading' && progress === 0 && <RefreshCw className="animate-spin" />}
+            {state === 'done' && <CheckCircle2 />}
+            {state !== 'loading' && state !== 'done' && <Download />}
+            <span className="truncate">{state === 'done' ? 'Done' : state === 'loading' ? 'Downloading' : 'Download EPUB'}</span>
+          </Button>
+          <Button
+            type="button"
+            onClick={handleRead}
+            disabled={state === 'loading' || state === 'reading'}
+            aria-label={`Read ${book.title}`}
+            className="flex-1 min-w-0 h-10 rounded-xl px-2 text-sm font-semibold gap-1.5"
+          >
+            {state === 'reading' ? <Loader2 className="animate-spin" /> : <BookOpen />}
+            <span className="truncate">
+              {state === 'reading' ? (progress > 0 ? `Opening ${progress}%` : 'Opening…') : 'Read EPUB'}
+            </span>
+          </Button>
+      </div>
     </div>
   );
 });
@@ -224,7 +268,11 @@ export function LibraryModal({ open, onClose }: LibraryModalProps) {
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('.reader-shell')) return; // reader handles it
+      onClose();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);

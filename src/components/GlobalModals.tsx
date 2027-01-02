@@ -13,6 +13,7 @@ export function GlobalModals() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [epubReaderOpen, setEpubReaderOpen] = useState(false);
+  const [epubFile, setEpubFile] = useState<File | undefined>(undefined);
   const [liveReaderOpen, setLiveReaderOpen] = useState(false);
   const [forumOpen, setForumOpen] = useState(false);
   const [forumEntry, setForumEntry] = useState<'list' | 'rankings' | 'requests'>('list');
@@ -24,7 +25,7 @@ export function GlobalModals() {
       if (detail === 'supported-sites') setSupportedOpen(true);
       else if (detail === 'admin') setAdminOpen(true);
       else if (detail === 'library') setLibraryOpen(true);
-      else if (detail === 'epub-reader') setEpubReaderOpen(true);
+      else if (detail === 'epub-reader') { setEpubFile(undefined); setEpubReaderOpen(true); }
       else if (detail === 'forum') {
         setForumEntry('list');
         setForumOpen(true);
@@ -40,8 +41,19 @@ export function GlobalModals() {
         setLiveReaderOpen(true);
       }
     };
+    // Read buttons on library/search cards hand over the fetched EPUB.
+    const handleOpenBook = (e: Event) => {
+      const file = (e as CustomEvent<{ file?: File }>).detail?.file;
+      if (!file) return;
+      setEpubFile(file);
+      setEpubReaderOpen(true);
+    };
     window.addEventListener('open-modal', handleOpenModal);
-    return () => window.removeEventListener('open-modal', handleOpenModal);
+    window.addEventListener('open-epub-book', handleOpenBook);
+    return () => {
+      window.removeEventListener('open-modal', handleOpenModal);
+      window.removeEventListener('open-epub-book', handleOpenBook);
+    };
   }, []);
 
   // Shareable deep links: /#/rankings and /#/requests open the forum at the
@@ -68,7 +80,14 @@ export function GlobalModals() {
       {supportedOpen && <SupportedSites open={supportedOpen} onOpenChange={setSupportedOpen} hideTrigger />}
       {adminOpen && <AdminPanel open={adminOpen} onOpenChange={setAdminOpen} />}
       {libraryOpen && <LibraryModal open={libraryOpen} onClose={() => setLibraryOpen(false)} />}
-      {epubReaderOpen && <EpubReaderModal open={epubReaderOpen} onClose={() => setEpubReaderOpen(false)} />}
+      {epubReaderOpen && (
+        <EpubReaderModal
+          key={epubFile ? `${epubFile.name}-${epubFile.size}-${epubFile.lastModified}` : 'picker'}
+          open={epubReaderOpen}
+          initialFile={epubFile}
+          onClose={() => { setEpubReaderOpen(false); setEpubFile(undefined); }}
+        />
+      )}
       {liveReaderOpen && <LiveReaderModal open={liveReaderOpen} url={liveReaderUrl} onClose={() => setLiveReaderOpen(false)} />}
       {forumOpen && (
         <ForumModal

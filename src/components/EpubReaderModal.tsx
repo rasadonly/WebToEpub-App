@@ -6,10 +6,15 @@ import { ChapterDrawer, ExitFullPage, IconButton, ListenBar, ReaderHeader, Reade
 import { fontCss, useReaderPrefs, type ViewMode } from '@/components/reader/prefs';
 import { canReadAloud, useReadAloud } from '@/components/reader/useReadAloud';
 import { applyReaderDocumentTheme } from '@/utils/epubReaderTheme';
+import { trackLibraryReaderEvent } from '@/utils/backend';
 
 interface EpubReaderModalProps {
   open: boolean;
   onClose: () => void;
+  /** A library book handed over by a Read button; opened on mount.
+   *  Counted as a live-reader viewer (library host, 200-unique goal);
+   *  a file the user picks/drops themselves is never counted. */
+  initialFile?: File;
 }
 
 interface Place {
@@ -60,7 +65,7 @@ function flattenToc(book: Book, items: NavItem[], depth = 0): TocEntry[] {
   });
 }
 
-export function EpubReaderModal({ open, onClose }: EpubReaderModalProps) {
+export function EpubReaderModal({ open, onClose, initialFile }: EpubReaderModalProps) {
   const [prefs, setPrefs] = useReaderPrefs();
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
@@ -71,6 +76,14 @@ export function EpubReaderModal({ open, onClose }: EpubReaderModalProps) {
   const renditionRef = useRef<Rendition | null>(null);
   const placeRef = useRef<string | undefined>(undefined);
   const openRequest = useRef(0);
+  // Library Read-EPUB tracking: true only for the handed-over library
+  // book; sections already counted as chapter views this open, and
+  // the contents files (cover/nav sections are not chapters).
+  const libraryBookRef = useRef(false);
+  const libraryOpenCountedRef = useRef(false);
+  const pendingChaptersRef = useRef(0);
+  const countedSectionsRef = useRef<Set<string>>(new Set());
+  const tocFilesRef = useRef<Set<string>>(new Set());
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -194,6 +207,19 @@ export function EpubReaderModal({ open, onClose }: EpubReaderModalProps) {
 
     rendition.on('relocated', ({ start, atEnd }: { start?: Place; atEnd?: boolean }) => {
       if (!start) return;
+      // Library book: one chapter view per contents section reached
+      // (relocated fires per page; the set dedupes). Books with no
+      // contents list count spine sections instead.
+      if (libraryBookRef.current && start.href) {
+        const tocFiles = tocFilesRef.current;
+        if ((!tocFiles.size || tocFiles.has(start.href)) && !countedSectionsRef.current.has(start.href)) {
+          countedSectionsRef.current.add(start.href);
+          // The first section relocates during render, before the
+          // open is counted; hold it and flush on successful open.
+          if (libraryOpenCountedRef.current) trackLibraryReaderEvent('chapter');
+          else pendingChaptersRef.current += 1;
+        }
+      }
       placeRef.current = start.cfi || start.href;
       setFile(start.href || '');
       const sections = (book.spine as unknown as { length: number }).length || 1;
@@ -205,9 +231,14 @@ export function EpubReaderModal({ open, onClose }: EpubReaderModalProps) {
     await rendition.display(place);
   }, [paint]);
 
-  const openFile = async (picked: File) => {
+  const openFile = async (picked: File, fromLibrary = false) => {
     const id = ++openRequest.current;
     const current = () => id === openRequest.current;
+    libraryBookRef.current = fromLibrary;
+    libraryOpenCountedRef.current = false;
+    pendingChaptersRef.current = 0;
+    countedSectionsRef.current = new Set();
+    tocFilesRef.current = new Set();
     stop();
     setError(null);
     setPanel(null);
@@ -233,12 +264,25 @@ export function EpubReaderModal({ open, onClose }: EpubReaderModalProps) {
       const nav = await book.loaded.navigation;
       if (!current()) return;
       setTitle(meta?.title || picked.name);
-      setToc(flattenToc(book, nav?.toc || []));
+      const entries = flattenToc(book, nav?.toc || []);
+      tocFilesRef.current = new Set(entries.map((t) => t.file).filter(Boolean));
+      setToc(entries);
       setProgress(0);
       setFile('');
       placeRef.current = undefined;
       await render(book, prefsRef.current.viewMode);
-      if (current()) setBookLoaded(true);
+      if (current()) {
+        setBookLoaded(true);
+        // Counted only once the library book is actually on screen.
+        if (fromLibrary) {
+          libraryOpenCountedRef.current = true;
+          trackLibraryReaderEvent('open');
+          while (pendingChaptersRef.current > 0) {
+            pendingChaptersRef.current -= 1;
+            trackLibraryReaderEvent('chapter');
+          }
+        }
+      }
     } catch {
       if (!current()) return;
       freeBook();
@@ -247,6 +291,14 @@ export function EpubReaderModal({ open, onClose }: EpubReaderModalProps) {
       if (current()) setLoading(false);
     }
   };
+
+  const openedInitial = useRef(false);
+  useEffect(() => {
+    if (!initialFile || openedInitial.current) return;
+    openedInitial.current = true;
+    void openFile(initialFile, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
 
   // Colours, font and spacing change on the open page straight away.
   const { theme, font, size, lineHeight, viewMode } = prefs;
